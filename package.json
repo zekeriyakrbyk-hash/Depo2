@@ -1,0 +1,27 @@
+{
+  "name": "neon-sprint-3d",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "sync:android": "npm run build && npx cap sync android",
+    "build:aab": "npm run sync:android && cd android && ./gradlew bundleRelease"
+  },
+  "dependencies": {
+    "@capacitor-community/admob": "^9.0.0",
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/cli": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/geolocation": "^9.0.0",
+    "@fontsource/dm-mono": "^5.3.1",
+    "@fontsource/space-grotesk": "^5.3.1",
+    "@revenuecat/purchases-capacitor": "^15.2.0",
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.2"
+  }
+}
