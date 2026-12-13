@@ -42,6 +42,10 @@ const settingsClose = document.querySelector('#settings-close');
 const settingsStatus = document.querySelector('#settings-status');
 const tiltSensitivity = document.querySelector('#tilt-sensitivity');
 const tiltSensitivityValue = document.querySelector('#tilt-sensitivity-value');
+const masterVolume = document.querySelector('#master-volume');
+const masterVolumeValue = document.querySelector('#master-volume-value');
+const settingsSoundToggle = document.querySelector('#settings-sound-toggle');
+const settingsVibrationToggle = document.querySelector('#settings-vibration-toggle');
 const pauseButton = document.querySelector('#pause-toggle');
 const titleNode = document.querySelector('#title');
 const tagNode = document.querySelector('#tag');
@@ -453,11 +457,56 @@ let invulnerable = 0;
 let continueUsed = false;
 let audioContext;
 let soundEnabled = localStorage.getItem('neon-sprint-3d-sound') !== 'off';
+let vibrationEnabled = localStorage.getItem('neon-sprint-3d-vibration') !== 'off';
+const savedVolume = Number(localStorage.getItem('neon-sprint-3d-volume') || 70);
+let masterVolumeLevel = Number.isInteger(savedVolume) && savedVolume >= 0 && savedVolume <= 100 ? savedVolume : 70;
 let best = Number(localStorage.getItem('neon-sprint-3d-best') || 0);
 bestNode.textContent = String(best).padStart(5, '0');
 recordNode.textContent = String(best).padStart(5, '0');
 soundButton.textContent = soundEnabled ? '♫' : '♪';
 soundButton.setAttribute('aria-label', soundEnabled ? 'Sesi kapat' : 'Sesi aç');
+masterVolume.value = String(masterVolumeLevel);
+masterVolumeValue.textContent = `%${masterVolumeLevel}`;
+radioAudio.volume = masterVolumeLevel / 100;
+
+function updateAudioSettingsUi() {
+  settingsSoundToggle.textContent = `OYUN SESİ: ${soundEnabled ? 'AÇIK' : 'KAPALI'}`;
+  settingsSoundToggle.setAttribute('aria-pressed', String(soundEnabled));
+  settingsSoundToggle.classList.toggle('selected', soundEnabled);
+  settingsVibrationToggle.textContent = `TİTREŞİM: ${vibrationEnabled ? 'AÇIK' : 'KAPALI'}`;
+  settingsVibrationToggle.setAttribute('aria-pressed', String(vibrationEnabled));
+  settingsVibrationToggle.classList.toggle('selected', vibrationEnabled);
+}
+
+function vibrate(pattern) {
+  if (!vibrationEnabled || !navigator.vibrate) return;
+  navigator.vibrate(pattern);
+}
+
+updateAudioSettingsUi();
+
+function setSoundEnabled(enabled) {
+  soundEnabled = enabled;
+  localStorage.setItem('neon-sprint-3d-sound', enabled ? 'on' : 'off');
+  soundButton.textContent = enabled ? '♫' : '♪';
+  soundButton.setAttribute('aria-label', enabled ? 'Sesi kapat' : 'Sesi aç');
+  updateAudioSettingsUi();
+  if (enabled) playSound('gem');
+}
+
+masterVolume.addEventListener('input', () => {
+  masterVolumeLevel = Number(masterVolume.value);
+  masterVolumeValue.textContent = `%${masterVolumeLevel}`;
+  localStorage.setItem('neon-sprint-3d-volume', String(masterVolumeLevel));
+  radioAudio.volume = masterVolumeLevel / 100;
+});
+settingsSoundToggle.addEventListener('click', () => setSoundEnabled(!soundEnabled));
+settingsVibrationToggle.addEventListener('click', () => {
+  vibrationEnabled = !vibrationEnabled;
+  localStorage.setItem('neon-sprint-3d-vibration', vibrationEnabled ? 'on' : 'off');
+  updateAudioSettingsUi();
+  if (vibrationEnabled) vibrate(35);
+});
 
 function playSound(kind) {
   if (!soundEnabled) return;
@@ -482,7 +531,10 @@ function playSound(kind) {
     oscillator.frequency.setValueAtTime(frequency, start);
     oscillator.frequency.exponentialRampToValueAtTime(frequency * (kind === 'hit' ? .62 : 1.18), start + .12);
     gain.gain.setValueAtTime(.0001, start);
-    gain.gain.exponentialRampToValueAtTime(kind === 'gem' ? .11 : .075, start + .012);
+    gain.gain.exponentialRampToValueAtTime(
+      Math.max(.0001, (kind === 'gem' ? .11 : .075) * (masterVolumeLevel / 100)),
+      start + .012,
+    );
     gain.gain.exponentialRampToValueAtTime(.0001, start + .19);
     oscillator.connect(gain);
     gain.connect(audioContext.destination);
@@ -918,6 +970,7 @@ function finishGame() {
   status = 'over';
   runner.root.visible = true;
   shake = .22;
+  vibrate([90, 35, 90]);
   playSound('over');
   best = Math.max(best, Math.floor(score));
   localStorage.setItem('neon-sprint-3d-best', best);
@@ -982,11 +1035,7 @@ playButton.addEventListener('click', () => {
 });
 
 soundButton.addEventListener('click', () => {
-  soundEnabled = !soundEnabled;
-  localStorage.setItem('neon-sprint-3d-sound', soundEnabled ? 'on' : 'off');
-  soundButton.textContent = soundEnabled ? '♫' : '♪';
-  soundButton.setAttribute('aria-label', soundEnabled ? 'Sesi kapat' : 'Sesi aç');
-  if (soundEnabled) playSound('gem');
+  setSoundEnabled(!soundEnabled);
 });
 
 pauseButton.addEventListener('click', () => {
@@ -1137,7 +1186,7 @@ function animate() {
         const hit = item.kind === 'block' || runner.root.position.y < .82;
         item.hit = true;
         if (hit) takeHit();
-        if (hit && navigator.vibrate) navigator.vibrate(35);
+        if (hit) vibrate(45);
         if (status === 'over') break;
       }
       if (item.mesh.position.z > 4.7) {
@@ -1167,7 +1216,7 @@ function animate() {
         score += 50;
         store.addEarnedCrystals();
         playSound('gem');
-        if (navigator.vibrate) navigator.vibrate(12);
+        vibrate(12);
         announce('+1 KRİSTAL');
         scene.remove(item.mesh);
         objects.splice(i, 1);

@@ -67,6 +67,12 @@
         <p class="settings-note">Telefonu eğme modunda da ekrana dokunarak zıplayabilirsin. Klavye kontrolleri her zaman açık.</p>
         <label class="sensitivity-control" for="tilt-sensitivity">EĞİM HASSASİYETİ <span id="tilt-sensitivity-value">16°</span></label>
         <input id="tilt-sensitivity" type="range" min="10" max="30" step="1" value="16">
+        <label class="sensitivity-control" for="master-volume">SES SEVİYESİ <span id="master-volume-value">%70</span></label>
+        <input id="master-volume" type="range" min="0" max="100" step="5" value="70">
+        <div class="toggle-settings">
+          <button type="button" id="settings-sound-toggle" aria-pressed="true">OYUN SESİ: AÇIK</button>
+          <button type="button" id="settings-vibration-toggle" aria-pressed="true">TİTREŞİM: AÇIK</button>
+        </div>
         <div class="settings-status" id="settings-status" aria-live="polite"></div>
       </aside>
 

@@ -20,6 +20,7 @@ npm run build
 - Bilgisayar: `←` / `→` veya `A` / `D` ile şerit değiştir; `↑`, `W` veya `Boşluk` ile zıpla.
 - Telefon/tablet: Cihazı dikey veya yatay tut; oyun ekranla birlikte yeniden boyutlanır. Sağa-sola kaydırarak şerit değiştir; yukarı kaydırarak veya oyun alanına dokunarak zıpla.
 - Ayarlardan dokunmatik yön kontrolü, telefonu sağa-sola yatırma veya ikisini birlikte seçilebilir; eğim hassasiyeti de ayarlanabilir.
+- Ayarlardan oyun/radyo ses seviyesi belirlenebilir, oyun sesi tamamen açılıp kapatılabilir ve çarpma oyun sonu gibi olaylar için titreşim ayrı açılıp kapatılabilir.
 - Pembe bloklardan şerit değiştirerek kaç; alçak bariyerlerin üzerinden zıpla. Üç enerjin var.
 - Parkurda kristallerin yakınında çıkan zıplama ayakkabılarını topla; sonraki zıplama yüksek bir gökyüzü sıçrayışına dönüşür. Güç rastgele kullanılmaz ve ekrana dokunup zıplayarak etkinleştirilir.
 
