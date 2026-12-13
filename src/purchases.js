@@ -15,7 +15,7 @@ async function getPurchases() {
     throw new Error('Kristal paketleri Android uygulamasında satın alınabilir.');
   }
 
-  const apiKey = window.NEON_BILLING_CONFIG?.revenueCatAndroidApiKey?.trim();
+  const apiKey = import.meta.env.VITE_REVENUECAT_ANDROID_API_KEY?.trim();
   if (!apiKey) {
     throw new Error('Satın alma henüz hazır değil. RevenueCat Android anahtarı eklenmeli.');
   }
