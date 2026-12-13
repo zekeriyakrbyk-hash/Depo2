@@ -2,15 +2,18 @@ import { getCrystalProducts, purchaseCrystalProduct } from './purchases.js';
 
 const cosmetics = [
   { id: 'character_nova', slot: 'character', name: 'Kıvılcım', icon: '✦', description: 'Başlangıç karakterin', cost: 0, level: 1, earlyCost: 0 },
-  { id: 'hat_cap', slot: 'hat', name: 'Günlük şapka', icon: '⌂', description: 'Sade, hafif bir siperlik', cost: 90, level: 2, earlyCost: 160 },
-  { id: 'hat_beanie', slot: 'hat', name: 'Örgü bere', icon: '◒', description: 'Yumuşak dokulu şehir beresi', cost: 140, level: 4, earlyCost: 240 },
-  { id: 'jacket_tide', slot: 'jacket', name: 'Kıyı ceketi', icon: '▰', description: 'Serin mavi-yeşil bir üst', cost: 190, level: 6, earlyCost: 330 },
-  { id: 'shoes_mint', slot: 'shoes', name: 'Nane spor ayakkabı', icon: '⌁', description: 'Hafif ve rahat', cost: 240, level: 8, earlyCost: 420 },
-  { id: 'character_sage', slot: 'character', name: 'Ada', icon: '✧', description: 'Adaçayı tonlarında yeni bir koşucu', cost: 360, level: 10, earlyCost: 620 },
-  { id: 'jacket_clay', slot: 'jacket', name: 'Kil rengi kazak', icon: '▰', description: 'Sıcak, sade bir kazak', cost: 430, level: 12, earlyCost: 740 },
-  { id: 'shoes_amber', slot: 'shoes', name: 'Kehribar spor ayakkabı', icon: '⌁', description: 'Sıcak tonlu günlük ayakkabı', cost: 520, level: 15, earlyCost: 880 },
-  { id: 'board_moon', slot: 'board', name: 'Ay kaykayı', icon: '▱', description: 'Koşuna küçük bir kaykay dokunuşu', cost: 700, level: 18, earlyCost: 1180 },
-  { id: 'character_dusk', slot: 'character', name: 'Alacakaranlık', icon: '✦', description: 'Sıcak tonlarda farklı bir karakter', cost: 900, level: 22, earlyCost: 1500 },
+  { id: 'hat_park', slot: 'hat', name: 'Şehir şapkası', icon: '⌂', description: 'Ucuz ve sade başlangıç şapkası', cost: 25, level: 1, earlyCost: 40 },
+  { id: 'jacket_park', slot: 'jacket', name: 'Günlük ince ceket', icon: '▰', description: 'Temel renkli koşu ceketi', cost: 35, level: 1, earlyCost: 55 },
+  { id: 'shoes_park', slot: 'shoes', name: 'Basit koşu ayakkabısı', icon: '⌁', description: 'Yeni başlayanlar için hafif ayakkabı', cost: 30, level: 1, earlyCost: 50 },
+  { id: 'hat_cap', slot: 'hat', name: 'Günlük şapka', icon: '⌂', description: 'Sade, hafif bir siperlik', cost: 180, level: 2, earlyCost: 330 },
+  { id: 'hat_beanie', slot: 'hat', name: 'Örgü bere', icon: '◒', description: 'Yumuşak dokulu şehir beresi', cost: 300, level: 4, earlyCost: 520 },
+  { id: 'jacket_tide', slot: 'jacket', name: 'Kıyı ceketi', icon: '▰', description: 'Serin mavi-yeşil bir üst', cost: 420, level: 6, earlyCost: 720 },
+  { id: 'shoes_mint', slot: 'shoes', name: 'Nane spor ayakkabı', icon: '⌁', description: 'Hafif ve rahat', cost: 520, level: 8, earlyCost: 900 },
+  { id: 'character_sage', slot: 'character', name: 'Ada', icon: '✧', description: 'Adaçayı tonlarında yeni bir koşucu', cost: 800, level: 10, earlyCost: 1400 },
+  { id: 'jacket_clay', slot: 'jacket', name: 'Kil rengi kazak', icon: '▰', description: 'Sıcak, sade bir kazak', cost: 950, level: 12, earlyCost: 1600 },
+  { id: 'shoes_amber', slot: 'shoes', name: 'Kehribar spor ayakkabı', icon: '⌁', description: 'Sıcak tonlu günlük ayakkabı', cost: 1100, level: 15, earlyCost: 1900 },
+  { id: 'board_moon', slot: 'board', name: 'Ay kaykayı', icon: '▱', description: 'Koşuna küçük bir kaykay dokunuşu', cost: 1500, level: 18, earlyCost: 2500 },
+  { id: 'character_dusk', slot: 'character', name: 'Alacakaranlık', icon: '✦', description: 'Sıcak tonlarda farklı bir karakter', cost: 2000, level: 22, earlyCost: 3400 },
 ];
 
 const dailyOutfits = [
