@@ -22,7 +22,7 @@ jobs:
         run: |
           SDKMANAGER=$(find "${ANDROID_SDK_ROOT:-$ANDROID_HOME}/cmdline-tools" -type f -name sdkmanager | head -n 1)
           yes | "$SDKMANAGER" --licenses >/dev/null
-          "$SDKMANAGER" "platforms;android-37" "build-tools;37.0.0"
+          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0"
       - run: npm ci
       - run: npm run build
       - run: npx cap sync android
