@@ -1254,3 +1254,129 @@ function resizeGame() {
 window.addEventListener('resize', resizeGame);
 window.addEventListener('orientationchange', () => requestAnimationFrame(resizeGame));
 screen.orientation?.addEventListener('change', () => requestAnimationFrame(resizeGame));
+
+
+// ============================================
+// NEON SPRINT 3D - GRAFİK KALİTESİ GELİŞTİRMESİ
+// Mevcut oyun sistemlerine ve kontrollere dokunmaz.
+// ============================================
+
+(function upgradeGraphics() {
+  // Görüntü kalitesi
+  renderer.setPixelRatio(
+    Math.min(window.devicePixelRatio || 1, isLowPowerScreen() ? 1.5 : 2)
+  );
+
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.08;
+
+  // Yumuşak gölgeler
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  keyLight.castShadow = true;
+  keyLight.shadow.mapSize.set(
+    isLowPowerScreen() ? 1024 : 2048,
+    isLowPowerScreen() ? 1024 : 2048
+  );
+
+  keyLight.shadow.camera.left = -22;
+  keyLight.shadow.camera.right = 22;
+  keyLight.shadow.camera.top = 22;
+  keyLight.shadow.camera.bottom = -22;
+  keyLight.shadow.camera.near = 0.5;
+  keyLight.shadow.camera.far = 90;
+  keyLight.shadow.bias = -0.00015;
+  keyLight.shadow.normalBias = 0.025;
+  keyLight.shadow.radius = 5;
+  keyLight.shadow.camera.updateProjectionMatrix();
+
+  // Sahne genelinde gölge ayarları
+  scene.traverse((object) => {
+    if (!object.isMesh) return;
+
+    object.castShadow = true;
+    object.receiveShadow = true;
+
+    if (object.material) {
+      const materials = Array.isArray(object.material)
+        ? object.material
+        : [object.material];
+
+      materials.forEach((material) => {
+        if (material.isMeshStandardMaterial ||
+            material.isMeshPhysicalMaterial) {
+          material.needsUpdate = true;
+        }
+      });
+    }
+  });
+
+  // Daha doğal ortam ışığı
+  const fillLight = new THREE.DirectionalLight('#d7e8ff', 0.85);
+  fillLight.position.set(7, 8, 4);
+  scene.add(fillLight);
+
+  const rimLight = new THREE.DirectionalLight('#9b80ff', 1.1);
+  rimLight.position.set(0, 5, -12);
+  scene.add(rimLight);
+
+  const frontLight = new THREE.PointLight('#b9fff2', 9, 18, 2);
+  frontLight.position.set(0, 3, 5);
+  scene.add(frontLight);
+
+  // Yol materyali
+  mats.road.roughness = 0.94;
+  mats.road.metalness = 0.08;
+
+  // Neon materyaller
+  mats.cyan.roughness = 0.28;
+  mats.cyan.metalness = 0.32;
+  mats.cyan.emissiveIntensity = 0.8;
+
+  mats.purple.roughness = 0.3;
+  mats.purple.metalness = 0.28;
+  mats.purple.emissiveIntensity = 0.65;
+
+  mats.gold.roughness = 0.25;
+  mats.gold.metalness = 0.62;
+
+  mats.white.roughness = 0.24;
+
+  // Karakterin gölgeleri
+  runner.root.traverse((object) => {
+    if (object.isMesh) {
+      object.castShadow = true;
+      object.receiveShadow = true;
+    }
+  });
+
+  // Binaların gölgeleri
+  buildings.forEach(({ mesh }) => {
+    mesh.traverse((object) => {
+      if (object.isMesh) {
+        object.castShadow = true;
+        object.receiveShadow = true;
+      }
+    });
+  });
+
+  // Daha pürüzsüz ay
+  moon.geometry.dispose();
+  moon.geometry = new THREE.SphereGeometry(3.2, 48, 32);
+
+  // Ekran boyutu değiştiğinde grafik ayarlarını koru
+  window.addEventListener('resize', () => {
+    renderer.setPixelRatio(
+      Math.min(window.devicePixelRatio || 1, isLowPowerScreen() ? 1.5 : 2)
+    );
+
+    renderer.shadowMap.enabled = true;
+    keyLight.castShadow = true;
+
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  console.log('NEON SPRINT 3D: Grafik geliştirmeleri etkin.');
+})();
