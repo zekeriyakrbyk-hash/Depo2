@@ -1111,6 +1111,57 @@ renderer.domElement.addEventListener('pointerup', event => {
 });
 
 const clock = new THREE.Clock();
+
+// NEON SPRINT 3D - ADAPTIVE GRAPHICS
+let adaptiveLastCheck = 0;
+let adaptiveFrames = 0;
+let adaptivePixelRatio = 0;
+let adaptiveStableTime = 0;
+
+function updateAdaptiveGraphics(timestamp) {
+  adaptiveFrames++;
+
+  if (!adaptiveLastCheck) {
+    adaptiveLastCheck = timestamp;
+    return;
+  }
+
+  const elapsed = timestamp - adaptiveLastCheck;
+
+  if (elapsed < 2000) return;
+
+  const actualFPS = adaptiveFrames * 1000 / elapsed;
+  const maxRatio = Math.min(
+    window.devicePixelRatio || 1,
+    isLowPowerScreen() ? 1.5 : 2
+  );
+
+  let currentRatio = renderer.getPixelRatio();
+
+  if (actualFPS < 48) {
+    currentRatio = Math.max(0.75, currentRatio - 0.15);
+    adaptiveStableTime = 0;
+  } else if (actualFPS >= 56) {
+    adaptiveStableTime += elapsed;
+
+    if (adaptiveStableTime >= 8000) {
+      currentRatio = Math.min(maxRatio, currentRatio + 0.05);
+      adaptiveStableTime = 0;
+    }
+  } else {
+    adaptiveStableTime = 0;
+  }
+
+  if (Math.abs(currentRatio - renderer.getPixelRatio()) > 0.01) {
+    adaptivePixelRatio = currentRatio;
+    renderer.setPixelRatio(currentRatio);
+    renderer.setSize(window.innerWidth, window.innerHeight, false);
+  }
+
+  adaptiveFrames = 0;
+  adaptiveLastCheck = timestamp;
+}
+
 let animTime = 0;
 function animate() {
   requestAnimationFrame(animate);
