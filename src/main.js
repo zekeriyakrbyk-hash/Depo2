@@ -1179,7 +1179,7 @@ function animate() {
   if (status === 'running') {
     elapsed += dt;
     invulnerable = Math.max(0, invulnerable - dt);
-    speed = Math.min(28, 16 + elapsed * .22);
+    speed = Math.min(35, (16 + elapsed * .22)+(level-1)*0.05
     score += dt * speed * 1.35;
     scoreNode.textContent = String(Math.floor(score)).padStart(5, '0');
     const newLevel = Math.floor(score / 1200) + 1;
