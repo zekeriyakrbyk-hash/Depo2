@@ -633,7 +633,7 @@ let radioStartedAt = 0;
 let lastRadioCloseAd = 0;
 let radioSearchBusy = false;
 const LAST_STATION_KEY='last_radio_station';
-let autoPlayEnabled=true;
+let autoPlayEnabled = true;
 function radioMessage(text, status = 'Bir istasyon seç') {
   radioStatus.textContent = status;
   stationList.replaceChildren();
