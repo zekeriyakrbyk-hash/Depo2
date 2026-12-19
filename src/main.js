@@ -632,7 +632,8 @@ let currentStation = null;
 let radioStartedAt = 0;
 let lastRadioCloseAd = 0;
 let radioSearchBusy = false;
-
+const LAST_STATION_KEY='last_radio_station';
+let autoPlayEnabled=true;
 function radioMessage(text, status = 'Bir istasyon seç') {
   radioStatus.textContent = status;
   stationList.replaceChildren();
@@ -650,8 +651,16 @@ async function fetchRadioStations(path) {
       if (!response.ok) throw new Error(`Radyo listesi yanıt vermedi (${response.status}).`);
       const stations = await response.json();
       if (!Array.isArray(stations)) throw new Error('Radyo listesi okunamadı.');
-      const usable = stations.filter(station => station.name && station.url_resolved?.startsWith('https://'));
-      if (usable.length > 0) return usable;
+    const musicTags = /pop|rock|arabesk|türkü|müzik|music/i;
+const usable = stations.filter(station => {
+  const tags = (station.tags || '').toLowerCase();
+  return musicTags.test(tags);
+});
+
+if (usable.length > 0 && autoPlayEnabled && !currentStation) {
+  playStation(usable[0]);
+}
+
     } catch (error) {
       lastError = error;
     }
