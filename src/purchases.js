@@ -20,6 +20,11 @@ async function getPurchases() {
     throw new Error('Satın alma henüz hazır değil. RevenueCat Android anahtarı eklenmeli.');
   }
 
+  // RevenueCat, yayın sürümünde test anahtarı görürse uygulamayı kapatır; bunu önceden engelle.
+  if (apiKey.startsWith('test_') && import.meta.env.PROD) {
+    throw new Error('Satın alma henüz hazır değil. Yayın sürümü için RevenueCat production (goog_) anahtarı gerekli.');
+  }
+
   sdkPromise ??= import('@revenuecat/purchases-capacitor').then(async ({ Purchases }) => {
     await Purchases.configure({ apiKey });
     return Purchases;

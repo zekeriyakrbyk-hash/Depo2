@@ -6,7 +6,7 @@ import '@fontsource/space-grotesk/600.css';
 import '@fontsource/space-grotesk/700.css';
 import '@fontsource/dm-mono/400.css';
 import '@fontsource/dm-mono/500.css';
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import { showRadioCloseAd, showRewardedContinue } from './admob.js';
 import { createStore } from './store.js';
 import './style.css';
@@ -624,6 +624,7 @@ function announce(text) {
 }
 
 const radioApiHosts = [
+  'https://all.api.radio-browser.info',
   'https://de1.api.radio-browser.info',
   'https://nl1.api.radio-browser.info',
   'https://at1.api.radio-browser.info',
@@ -643,29 +644,46 @@ function radioMessage(text, status = 'Bir istasyon seç') {
   stationList.append(empty);
 }
 
+async function radioGetJson(url) {
+  // Android WebView'de CORS/ağ engellerine takılmamak için yerel HTTP istemcisi kullanılır.
+  if (Capacitor.isNativePlatform()) {
+    const response = await CapacitorHttp.get({
+      url,
+      headers: { Accept: 'application/json' },
+      connectTimeout: 9000,
+      readTimeout: 9000,
+    });
+    if (response.status < 200 || response.status >= 300) throw new Error(`Radyo listesi yanıt vermedi (${response.status}).`);
+    return typeof response.data === 'string' ? JSON.parse(response.data) : response.data;
+  }
+  const response = await fetch(url, { signal: AbortSignal.timeout(9000) });
+  if (!response.ok) throw new Error(`Radyo listesi yanıt vermedi (${response.status}).`);
+  return response.json();
+}
+
 async function fetchRadioStations(path) {
   let lastError;
   for (const host of radioApiHosts) {
     try {
-      const response = await fetch(`${host}${path}`, { signal: AbortSignal.timeout(9000) });
-      if (!response.ok) throw new Error(`Radyo listesi yanıt vermedi (${response.status}).`);
-      const stations = await response.json();
+      const stations = await radioGetJson(`${host}${path}`);
       if (!Array.isArray(stations)) throw new Error('Radyo listesi okunamadı.');
-    const musicTags = /pop|rock|arabesk|türkü|müzik|music/i;
-const usable = stations.filter(station => {
-  const tags = (station.tags || '').toLowerCase();
-  return musicTags.test(tags);
-});
 
-if (usable.length > 0 && autoPlayEnabled && !currentStation) {
-  playStation(usable[0]);
-}
+      const musicTags = /pop|rock|arabesk|türkü|müzik|music/i;
+      const usable = stations.filter(station => {
+        const tags = (station.tags || '').toLowerCase();
+        return musicTags.test(tags);
+      });
 
+      if (usable.length > 0 && autoPlayEnabled && !currentStation) {
+        playStation(usable[0]);
+      }
+
+      return stations;
     } catch (error) {
       lastError = error;
     }
   }
-  if (lastError) throw lastError;
+  if (lastError) throw new Error('Radyo sunucularına ulaşılamadı. İnternet bağlantını kontrol edip tekrar dene.');
   return [];
 }
 
