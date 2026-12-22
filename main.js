@@ -6,7 +6,7 @@ import '@fontsource/space-grotesk/600.css';
 import '@fontsource/space-grotesk/700.css';
 import '@fontsource/dm-mono/400.css';
 import '@fontsource/dm-mono/500.css';
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import { showRadioCloseAd, showRewardedContinue } from './admob.js';
 import { createStore } from './store.js';
 import './style.css';
@@ -116,11 +116,11 @@ const mats = {
 };
 
 const palettes = [
-  { accent: '#85bca9', secondary: '#a89bb8', hazard: '#c9828b', reward: '#d8bd79', sky: '#0d1220' },
-  { accent: '#8faabd', secondary: '#b294a6', hazard: '#cc8c79', reward: '#ddc493', sky: '#111421' },
-  { accent: '#b7a176', secondary: '#83aaa0', hazard: '#c77f86', reward: '#ddc579', sky: '#17131f' },
-  { accent: '#8d9fbd', secondary: '#ad93a8', hazard: '#c8877b', reward: '#d8c09a', sky: '#101622' },
-  { accent: '#8aafa0', secondary: '#b1a37f', hazard: '#c78193', reward: '#ddc07a', sky: '#14141f' },
+  { accent: '#85bca9', secondary: '#a89bb8', hazard: '#c9828b', reward: '#d8bd79', sky: '#8ec5ff' },
+  { accent: '#8faabd', secondary: '#b294a6', hazard: '#cc8c79', reward: '#ddc493', sky: '#9fd0ff' },
+  { accent: '#b7a176', secondary: '#83aaa0', hazard: '#c77f86', reward: '#ddc579', sky: '#c3b4ff' },
+  { accent: '#8d9fbd', secondary: '#ad93a8', hazard: '#c8877b', reward: '#d8c09a', sky: '#87bdf5' },
+  { accent: '#8aafa0', secondary: '#b1a37f', hazard: '#c78193', reward: '#ddc07a', sky: '#b5c8ff' },
 ];
 const theme = {
   accent: new THREE.Color(palettes[0].accent),
@@ -270,147 +270,58 @@ function makeRunner() {
   const hatMaterial = new THREE.MeshStandardMaterial({ color: '#85bca9', roughness: .48 });
   const shoeMaterial = new THREE.MeshStandardMaterial({ color: '#85bca9', roughness: .4, metalness: .12 });
 
-  const sole = mats.white;
-  const flameMat = new THREE.MeshBasicMaterial({ color: '#85bca9', transparent: true, opacity: .85 });
-
-  // Gövde: ceket, bel, omuz, yaka ve parlayan neon dikişler
-  const torso = new THREE.Group();
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(.29, .48, 4, 8), suit);
   torso.position.y = 1.02;
-  const chest = new THREE.Mesh(new THREE.CapsuleGeometry(.27, .36, 6, 14), suit);
-  chest.scale.set(1, 1, .78);
-  torso.add(chest);
-  const waist = new THREE.Mesh(new THREE.CylinderGeometry(.25, .24, .08, 18), dark);
-  waist.scale.z = .8;
-  waist.position.y = -.3;
-  torso.add(waist);
-  const buckle = new THREE.Mesh(new THREE.BoxGeometry(.075, .042, .02), visor);
-  buckle.position.set(0, -.3, .205);
-  torso.add(buckle);
-  const emblem = new THREE.Mesh(new THREE.TorusGeometry(.06, .013, 8, 24), visor);
-  emblem.position.set(0, .09, .207);
-  torso.add(emblem);
-  const emblemCore = new THREE.Mesh(new THREE.SphereGeometry(.026, 10, 8), visor);
-  emblemCore.position.set(0, .09, .207);
-  torso.add(emblemCore);
-  for (const side of [-1, 1]) {
-    const seam = new THREE.Mesh(new THREE.BoxGeometry(.024, .5, .02), visor);
-    seam.position.set(side * .12, .02, .2);
-    torso.add(seam);
-    const shoulder = new THREE.Mesh(new THREE.SphereGeometry(.125, 14, 10), dark);
-    shoulder.position.set(side * .29, .3, 0);
-    torso.add(shoulder);
-  }
-  const collar = new THREE.Mesh(new THREE.TorusGeometry(.16, .05, 8, 20), dark);
-  collar.rotation.x = Math.PI / 2;
-  collar.position.y = .42;
-  torso.add(collar);
+  torso.castShadow = true;
   root.add(torso);
 
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(.07, .08, .16, 10), skin);
-  neck.position.set(0, 1.5, 0);
-  root.add(neck);
-
-  // Kafa: yüz, burun, göz, ağız, neon gözlük ve kulaklık
-  const head = new THREE.Mesh(new THREE.SphereGeometry(.26, 26, 18), skin);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(.26, 16, 12), dark);
   head.scale.set(1, 1.13, .92);
   head.position.set(0, 1.68, -.04);
+  head.castShadow = true;
   root.add(head);
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(.028, 8, 6), skin);
-  nose.position.set(0, 1.65, .214);
-  root.add(nose);
+
+  const face = new THREE.Mesh(new THREE.SphereGeometry(.18, 14, 10), skin);
+  face.scale.set(.88, .92, .32);
+  face.position.set(0, 1.66, .18);
+  root.add(face);
   for (const side of [-1, 1]) {
     const eye = new THREE.Mesh(new THREE.SphereGeometry(.022, 8, 6), eyeMaterial);
-    eye.position.set(side * .075, 1.705, .2);
+    eye.position.set(side * .066, 1.7, .236);
     root.add(eye);
-    const lens = new THREE.Mesh(new THREE.TorusGeometry(.066, .011, 8, 22), visor);
-    lens.position.set(side * .075, 1.705, .207);
-    root.add(lens);
-    const cup = new THREE.Mesh(new THREE.CylinderGeometry(.1, .1, .065, 18), dark);
-    cup.rotation.z = Math.PI / 2;
-    cup.position.set(side * .262, 1.68, -.03);
-    root.add(cup);
-    const cupRing = new THREE.Mesh(new THREE.TorusGeometry(.082, .013, 8, 20), visor);
-    cupRing.rotation.y = Math.PI / 2;
-    cupRing.position.set(side * .298, 1.68, -.03);
-    root.add(cupRing);
   }
-  const bridge = new THREE.Mesh(new THREE.BoxGeometry(.04, .012, .012), visor);
-  bridge.position.set(0, 1.715, .208);
-  root.add(bridge);
-  const mouth = new THREE.Mesh(new THREE.BoxGeometry(.07, .016, .012), eyeMaterial);
-  mouth.position.set(0, 1.6, .196);
+  const mouth = new THREE.Mesh(new THREE.BoxGeometry(.07, .018, .012), eyeMaterial);
+  mouth.position.set(0, 1.59, .237);
   root.add(mouth);
+  const visorBand = new THREE.Mesh(new THREE.BoxGeometry(.36, .055, .065), visor);
+  visorBand.position.set(0, 1.86, .14);
+  root.add(visorBand);
 
-  // Sırt çantası / jet: arkada, alev animasyonlu
-  const pack = new THREE.Mesh(new THREE.BoxGeometry(.4, .5, .16), dark);
-  pack.position.set(0, 1.05, -.28);
-  root.add(pack);
-  const flames = [];
-  for (const side of [-1, 1]) {
-    const trim = new THREE.Mesh(new THREE.BoxGeometry(.035, .42, .02), visor);
-    trim.position.set(side * .12, 1.05, -.365);
-    root.add(trim);
-    const thruster = new THREE.Mesh(new THREE.CylinderGeometry(.05, .06, .13, 10), dark);
-    thruster.position.set(side * .11, .74, -.28);
-    root.add(thruster);
-    const flameGeometry = new THREE.ConeGeometry(.045, .24, 8);
-    flameGeometry.rotateX(Math.PI);
-    flameGeometry.translate(0, -.12, 0);
-    const flame = new THREE.Mesh(flameGeometry, flameMat);
-    flame.position.set(side * .11, .675, -.28);
-    root.add(flame);
-    flames.push(flame);
-  }
+  const backpack = new THREE.Mesh(new THREE.BoxGeometry(.45, .48, .2), mats.purple);
+  backpack.position.set(0, 1.03, -.31);
+  backpack.castShadow = true;
+  root.add(backpack);
 
-  // Kollar (omuzdan dönen pivot), bacaklar (kalça + diz pivotu), spor ayakkabı
-  const arms = [], legs = [], shins = [];
+  const arms = [], legs = [];
   for (const side of [-1, 1]) {
-    const armPivot = new THREE.Group();
-    armPivot.position.set(side * .38, 1.3, 0);
-    armPivot.rotation.z = side * -.12;
-    const sleeve = new THREE.Mesh(new THREE.CapsuleGeometry(.085, .3, 4, 10), suit);
-    sleeve.position.y = -.21;
-    armPivot.add(sleeve);
-    const band = new THREE.Mesh(new THREE.TorusGeometry(.088, .013, 8, 18), visor);
-    band.rotation.x = Math.PI / 2;
-    band.position.y = -.4;
-    armPivot.add(band);
-    const glove = new THREE.Mesh(new THREE.SphereGeometry(.088, 12, 10), dark);
-    glove.position.y = -.5;
-    armPivot.add(glove);
-    root.add(armPivot);
-    arms.push(armPivot);
+    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(.09, .4, 3, 6), suit);
+    arm.position.set(side * .38, 1.04, 0);
+    arm.rotation.z = side * -.18;
+    arm.castShadow = true;
+    root.add(arm);
+    arms.push(arm);
 
     const legPivot = new THREE.Group();
     legPivot.position.set(side * .16, .69, 0);
-    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(.105, .14, 4, 10), dark);
-    thigh.position.y = -.17;
-    legPivot.add(thigh);
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(.018, .3, .05), visor);
-    stripe.position.set(side * .1, -.17, 0);
-    legPivot.add(stripe);
-    const shinPivot = new THREE.Group();
-    shinPivot.position.y = -.33;
-    const shin = new THREE.Mesh(new THREE.CapsuleGeometry(.08, .08, 4, 10), dark);
-    shin.position.y = -.13;
-    shinPivot.add(shin);
-    const sneaker = new THREE.Group();
-    sneaker.position.y = -.22;
-    const sneakerSole = new THREE.Mesh(new THREE.BoxGeometry(.23, .06, .4), sole);
-    sneakerSole.position.set(0, -.03, .06);
-    const sneakerUpper = new THREE.Mesh(new THREE.BoxGeometry(.2, .09, .3), shoeMaterial);
-    sneakerUpper.position.set(0, .03, .03);
-    const sneakerToe = new THREE.Mesh(new THREE.SphereGeometry(.1, 12, 8), shoeMaterial);
-    sneakerToe.scale.set(1, .62, 1.1);
-    sneakerToe.position.set(0, .015, .16);
-    const sneakerGlow = new THREE.Mesh(new THREE.BoxGeometry(.235, .014, .405), visor);
-    sneakerGlow.position.set(0, -.058, .06);
-    sneaker.add(sneakerSole, sneakerUpper, sneakerToe, sneakerGlow);
-    shinPivot.add(sneaker);
-    legPivot.add(shinPivot);
+    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(.12, .42, 3, 6), dark);
+    leg.position.y = -.28;
+    leg.castShadow = true;
+    legPivot.add(leg);
+    const boot = new THREE.Mesh(new THREE.BoxGeometry(.24, .12, .35), shoeMaterial);
+    boot.position.set(0, -.52, .07);
+    legPivot.add(boot);
     root.add(legPivot);
     legs.push(legPivot);
-    shins.push(shinPivot);
   }
 
   const cap = new THREE.Group();
@@ -482,7 +393,7 @@ function makeRunner() {
 
   root.position.set(0, 0, 3);
   scene.add(root);
-  return { root, arms, legs, shins, flames, flameMat, suit, dark, visor, skin, hairMaterial, hatMaterial, shoeMaterial, deckMaterial, cap, beanie, board, hairStyles, torso };
+  return { root, arms, legs, suit, dark, visor, skin, hairMaterial, hatMaterial, shoeMaterial, deckMaterial, cap, beanie, board, hairStyles, torso };
 }
 const runner = makeRunner();
 
@@ -505,7 +416,6 @@ function applyRunnerAppearance(appearance) {
   runner.dark.color.set(style.dark);
   runner.visor.color.set(style.visor);
   runner.visor.emissive.copy(runner.visor.color).multiplyScalar(.35);
-  runner.flameMat.color.set(style.visor);
   runner.skin.color.set(faceTones[appearance.face] || faceTones.medium);
   runner.hairMaterial.color.set(appearance.gender === 'male' ? '#29252b' : '#342820');
   runner.shoeMaterial.color.set(shoesColor);
@@ -544,7 +454,6 @@ let speed = 16;
 let shake = 0;
 let toastTimer;
 let invulnerable = 0;
-let overAt = 0;
 let continueUsed = false;
 let audioContext;
 let soundEnabled = localStorage.getItem('neon-sprint-3d-sound') !== 'off';
@@ -715,6 +624,7 @@ function announce(text) {
 }
 
 const radioApiHosts = [
+  'https://all.api.radio-browser.info',
   'https://de1.api.radio-browser.info',
   'https://nl1.api.radio-browser.info',
   'https://at1.api.radio-browser.info',
@@ -734,29 +644,46 @@ function radioMessage(text, status = 'Bir istasyon seç') {
   stationList.append(empty);
 }
 
+async function radioGetJson(url) {
+  // Android WebView'de CORS/ağ engellerine takılmamak için yerel HTTP istemcisi kullanılır.
+  if (Capacitor.isNativePlatform()) {
+    const response = await CapacitorHttp.get({
+      url,
+      headers: { Accept: 'application/json' },
+      connectTimeout: 9000,
+      readTimeout: 9000,
+    });
+    if (response.status < 200 || response.status >= 300) throw new Error(`Radyo listesi yanıt vermedi (${response.status}).`);
+    return typeof response.data === 'string' ? JSON.parse(response.data) : response.data;
+  }
+  const response = await fetch(url, { signal: AbortSignal.timeout(9000) });
+  if (!response.ok) throw new Error(`Radyo listesi yanıt vermedi (${response.status}).`);
+  return response.json();
+}
+
 async function fetchRadioStations(path) {
   let lastError;
   for (const host of radioApiHosts) {
     try {
-      const response = await fetch(`${host}${path}`, { signal: AbortSignal.timeout(9000) });
-      if (!response.ok) throw new Error(`Radyo listesi yanıt vermedi (${response.status}).`);
-      const stations = await response.json();
+      const stations = await radioGetJson(`${host}${path}`);
       if (!Array.isArray(stations)) throw new Error('Radyo listesi okunamadı.');
-    const musicTags = /pop|rock|arabesk|türkü|müzik|music/i;
-const usable = stations.filter(station => {
-  const tags = (station.tags || '').toLowerCase();
-  return musicTags.test(tags);
-});
 
-if (usable.length > 0 && autoPlayEnabled && !currentStation) {
-  playStation(usable[0]);
-}
+      const musicTags = /pop|rock|arabesk|türkü|müzik|music/i;
+      const usable = stations.filter(station => {
+        const tags = (station.tags || '').toLowerCase();
+        return musicTags.test(tags);
+      });
 
+      if (usable.length > 0 && autoPlayEnabled && !currentStation) {
+        playStation(usable[0]);
+      }
+
+      return stations;
     } catch (error) {
       lastError = error;
     }
   }
-  if (lastError) throw lastError;
+  if (lastError) throw new Error('Radyo sunucularına ulaşılamadı. İnternet bağlantını kontrol edip tekrar dene.');
   return [];
 }
 
@@ -1068,7 +995,6 @@ function takeHit() {
 
 function finishGame() {
   status = 'over';
-  overAt = performance.now();
   runner.root.visible = true;
   shake = .22;
   vibrate([90, 35, 90]);
@@ -1211,16 +1137,6 @@ renderer.domElement.addEventListener('pointerup', event => {
   pointerStart = null;
 });
 
-
-// Ekrana dokunur dokunmaz oyunu başlat (menü ve oyun sonu ekranı)
-container.addEventListener('pointerdown', event => {
-  if (status !== 'menu' && status !== 'over') return;
-  if (status === 'over' && performance.now() - overAt < 900) return;
-  if (event.target.closest('button, a, input, label, form, aside, .topbar, .stats')) return;
-  playButton.click();
-  pointerStart = null;
-});
-
 const clock = new THREE.Clock();
 
 // NEON SPRINT 3D - ADAPTIVE GRAPHICS
@@ -1282,6 +1198,7 @@ function animate() {
     elapsed += dt;
     invulnerable = Math.max(0, invulnerable - dt);
     speed = Math.min(35, (16 + elapsed * .22)+(level-1)*0.05);
+    if (mats.road.map) mats.road.map.offset.y += speed * dt / 5;
     score += dt * speed * 1.35;
     scoreNode.textContent = String(Math.floor(score)).padStart(5, '0');
     const newLevel = Math.floor(score / 1200) + 1;
@@ -1312,40 +1229,10 @@ function animate() {
         jumpVelocity = 0;
       }
     }
-    const stride = Math.sin(animTime * 13);
-    const airborne = runner.root.position.y > .06;
-    const onBoard = runner.board.visible;
-    if (onBoard) {
-      runner.legs[0].rotation.x = -.08;
-      runner.legs[1].rotation.x = .08;
-      runner.shins[0].rotation.x = .12;
-      runner.shins[1].rotation.x = .12;
-      runner.arms[0].rotation.x = -.18;
-      runner.arms[1].rotation.x = .18;
-      runner.torso.rotation.y = 0;
-      runner.torso.position.y = 1.02;
-    } else if (airborne) {
-      runner.legs[0].rotation.x = -.8;
-      runner.legs[1].rotation.x = .3;
-      runner.shins[0].rotation.x = 1.0;
-      runner.shins[1].rotation.x = .7;
-      runner.arms[0].rotation.x = -1.15 + stride * .08;
-      runner.arms[1].rotation.x = -.95 - stride * .08;
-      runner.torso.rotation.y = 0;
-      runner.torso.position.y = 1.02;
-    } else {
-      runner.legs[0].rotation.x = stride * .72;
-      runner.legs[1].rotation.x = -stride * .72;
-      runner.shins[0].rotation.x = Math.max(0, runner.legs[0].rotation.x) * 1.5 + .12;
-      runner.shins[1].rotation.x = Math.max(0, runner.legs[1].rotation.x) * 1.5 + .12;
-      runner.arms[0].rotation.x = -stride * .7 - .15;
-      runner.arms[1].rotation.x = stride * .7 - .15;
-      runner.torso.rotation.y = stride * .09;
-      runner.torso.position.y = 1.02 + Math.abs(stride) * .028;
-    }
-    for (let i = 0; i < runner.flames.length; i++) {
-      runner.flames[i].scale.set(1, (airborne ? 2.1 : 1.1) * (1 + Math.sin(animTime * 38 + i * 2) * .25), 1);
-    }
+    runner.legs[0].rotation.x = runner.board.visible ? -.08 : Math.sin(animTime * 13) * .68;
+    runner.legs[1].rotation.x = runner.board.visible ? .08 : -Math.sin(animTime * 13) * .68;
+    runner.arms[0].rotation.x = runner.board.visible ? -.18 : -Math.sin(animTime * 13) * .38;
+    runner.arms[1].rotation.x = runner.board.visible ? .18 : Math.sin(animTime * 13) * .38;
     runner.root.visible = invulnerable <= 0 || Math.floor(animTime * 14) % 2 === 0;
 
     for (const mark of laneMarks) {
@@ -1418,13 +1305,6 @@ function animate() {
     runner.root.position.y = Math.abs(Math.sin(animTime * 2)) * .035;
     runner.legs[0].rotation.x = Math.sin(animTime * 2) * .04;
     runner.legs[1].rotation.x = -Math.sin(animTime * 2) * .04;
-    runner.shins[0].rotation.x = .08;
-    runner.shins[1].rotation.x = .08;
-    runner.arms[0].rotation.x = Math.sin(animTime * 2) * .05;
-    runner.arms[1].rotation.x = -Math.sin(animTime * 2) * .05;
-    runner.torso.rotation.y = Math.sin(animTime * 1.1) * .06;
-    runner.torso.position.y = 1.02 + Math.sin(animTime * 2) * .008;
-    for (const flame of runner.flames) flame.scale.set(1, .45 + Math.sin(animTime * 20) * .08, 1);
   }
 
   updateTheme(dt);
@@ -1578,4 +1458,69 @@ screen.orientation?.addEventListener('change', () => requestAnimationFrame(resiz
   });
 
   console.log('NEON SPRINT 3D: Grafik geliştirmeleri etkin.');
+})();
+
+// GÜNDÜZ ŞEHİR GÖRÜNÜMÜ
+(function dayCity() {
+  function canvasTexture(w, h, draw) {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    draw(c.getContext('2d'));
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = 4;
+    return t;
+  }
+  scene.fog.density = .011;
+  stars.visible = false;
+  moon.visible = false;
+  floor.material.color.set('#6f9a5a');
+
+  mats.road.map = canvasTexture(256, 256, (g) => {
+    g.fillStyle = '#8a8491'; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 3000; i++) {
+      g.fillStyle = Math.random() < .5 ? '#77717f' : '#9c96a3';
+      g.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+    }
+    g.fillStyle = '#5d5766'; g.fillRect(0, 0, 256, 5);
+  });
+  mats.road.map.repeat.set(3, 30);
+  mats.road.color.set('#ffffff');
+
+  const walls = ['#b5624a', '#7563b8', '#3f84c4', '#c99070'].map((color) => {
+    const lit = Array.from({ length: 32 }, () => Math.random() < .25);
+    const draw = (glow) => (g) => {
+      g.fillStyle = glow ? '#000' : color; g.fillRect(0, 0, 128, 256);
+      if (!glow) { g.fillStyle = 'rgba(0,0,0,.18)'; for (let y = 0; y < 256; y += 8) g.fillRect(0, y, 128, 1); }
+      lit.forEach((on, i) => {
+        const x = (i % 4) * 32 + 7, y = Math.floor(i / 4) * 32 + 7;
+        if (!glow) { g.fillStyle = '#efe4d4'; g.fillRect(x - 2, y - 2, 22, 23); }
+        g.fillStyle = on ? '#ffd978' : glow ? '#000' : '#4a94df';
+        g.fillRect(x, y, 18, 19);
+      });
+    };
+    return new THREE.MeshStandardMaterial({
+      map: canvasTexture(128, 256, draw(false)),
+      emissiveMap: canvasTexture(128, 256, draw(true)),
+      emissive: '#ffffff', emissiveIntensity: .6, roughness: .8,
+    });
+  });
+  const trunk = new THREE.MeshStandardMaterial({ color: '#70482f' });
+  const leaf = new THREE.MeshStandardMaterial({ color: '#4cb648', flatShading: true });
+  buildings.forEach(({ mesh }, i) => {
+    const [body, windows] = mesh.children;
+    body.material = walls[i % walls.length];
+    windows.visible = false;
+    const tree = new THREE.Group();
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(.12, .16, 1.4, 6), trunk);
+    stem.position.y = .7;
+    const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(.9, 1), leaf);
+    crown.position.y = 2;
+    crown.castShadow = true;
+    tree.add(stem, crown);
+    tree.position.x = -Math.sign(mesh.position.x) * (Math.abs(mesh.position.x) - 5.2);
+    mesh.add(tree);
+  });
+  keyLight.color.set('#ffe2b0');
 })();
