@@ -22,7 +22,7 @@ android {
     defaultConfig {
         applicationId "com.neonsprint.threed"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 12
+        versionCode 13
         versionName "1.1.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 
