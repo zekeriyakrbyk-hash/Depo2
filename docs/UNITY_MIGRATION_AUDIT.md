@@ -43,3 +43,6 @@ No Unity Editor compilation, scene-open test, Android device test, signed AAB va
 - Reused obstacle materials and set a 60 FPS target for the mobile prototype.
 - Added `NeonProjectValidator` and `NeonAndroidBuild` Editor menu commands. A manual GameCI development APK workflow exists and requires a valid `UNITY_LICENSE` secret.
 - The Unity Editor has not yet run these menus; no Unity C# compile, Android test APK, device test, or Unity AAB is claimed as successful.
+
+- Added procedural city and bamboo forest environment roots; the environment controller alternates themes every five levels and updates fog/sky colors.
+- The Capacitor release workflow now refuses to create an unsigned release AAB and runs a signature verification step. This workflow change itself has not yet been run in GitHub Actions.
