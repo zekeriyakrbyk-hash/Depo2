@@ -88,7 +88,12 @@ namespace NeonSprint
             if (task == null || task.claimed) return;
             int before = task.progress;
             task.progress = Mathf.Min(task.target, task.progress + amount);
-            if (before < task.target && task.Complete) CompletedCount++;
+            if (before < task.target && task.Complete)
+            {
+                CompletedCount++;
+                NeonNotificationManager notice = FindObjectOfType<NeonNotificationManager>();
+                if (notice != null) notice.NotifyDailyRewardReady(task.title);
+            }
             SaveTasks();
         }
 
