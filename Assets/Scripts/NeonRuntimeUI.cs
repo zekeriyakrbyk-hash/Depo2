@@ -106,7 +106,11 @@ namespace NeonSprint
             float buttonY = margin + 78;
             float buttonW = Mathf.Max(62, (w - margin * 2 - 18) / 4f);
             if (GUI.Button(new Rect(margin, buttonY, buttonW, 36), "MAĞAZA", buttonStyle)) { showStore = !showStore; showRadio = false; showSettings = false; }
-            if (GUI.Button(new Rect(margin + buttonW + 6, buttonY, buttonW, 36), "RADYO", buttonStyle)) { showRadio = !showRadio; showStore = false; showSettings = false; }
+            if (GUI.Button(new Rect(margin + buttonW + 6, buttonY, buttonW, 36), "RADYO", buttonStyle))
+            {
+                showRadio = !showRadio; showStore = false; showSettings = false;
+                if (showRadio && radio) radio.OpenRadio();
+            }
             if (GUI.Button(new Rect(margin + (buttonW + 6) * 2, buttonY, buttonW, 36), "AYAR", buttonStyle)) { showSettings = !showSettings; showStore = false; showRadio = false; }
             if (manager.IsRunning)
             {
