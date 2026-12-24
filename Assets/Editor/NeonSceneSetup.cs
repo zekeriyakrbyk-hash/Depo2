@@ -41,6 +41,10 @@ public static class NeonSceneSetup
         var input = root.AddComponent<NeonInputController>();
         input.manager = manager;
         input.runner = runner;
+        root.AddComponent<NeonAudioSettings>();
+        root.AddComponent<NeonRadioManager>();
+        root.AddComponent<NeonMonetizationBridge>();
+        root.AddComponent<NeonMenuController>();
 
         if (!AssetDatabase.LoadAssetAtPath<Material>("Assets/Resources/Keep.mat"))
         {
