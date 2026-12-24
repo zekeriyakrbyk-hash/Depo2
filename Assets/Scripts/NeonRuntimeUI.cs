@@ -20,6 +20,7 @@ namespace NeonSprint
 
         GUIStyle panelStyle, titleStyle, valueStyle, smallStyle, buttonStyle;
         bool stylesReady;
+        Texture2D panelTexture;
 
         void Awake()
         {
@@ -49,6 +50,11 @@ namespace NeonSprint
             if (store != null) store.WalletChanged += OnWalletChanged;
         }
 
+        void OnDestroy()
+        {
+            if (panelTexture != null) Destroy(panelTexture);
+        }
+
         void OnDisable()
         {
             if (manager != null)
@@ -72,7 +78,11 @@ namespace NeonSprint
         {
             if (stylesReady) return;
             panelStyle = new GUIStyle(GUI.skin.box);
-            panelStyle.normal.background = Texture2D.whiteTexture;
+            panelTexture = new Texture2D(1, 1);
+            panelTexture.hideFlags = HideFlags.HideAndDontSave;
+            panelTexture.SetPixel(0, 0, new Color(.035f, .045f, .09f, .96f));
+            panelTexture.Apply();
+            panelStyle.normal.background = panelTexture;
             panelStyle.normal.textColor = Color.white;
             panelStyle.padding = new RectOffset(12, 12, 10, 10);
             titleStyle = new GUIStyle(GUI.skin.label) { fontSize = 18, fontStyle = FontStyle.Bold, normal = { textColor = Color.white } };
