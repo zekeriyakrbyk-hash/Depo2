@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 
 namespace NeonSprint
@@ -20,6 +21,9 @@ namespace NeonSprint
         float lastTiltMove;
         bool tiltArmed = true;
         float tiltSensitivity = 16f;
+        Coroutine sensitivitySaveRoutine;
+        bool sensitivityDirty;
+        const float SensitivitySaveDelay = .6f;
 
         public string ControlMode => controlMode;
         public float TiltSensitivity => tiltSensitivity;
@@ -44,9 +48,52 @@ namespace NeonSprint
 
         public void SetTiltSensitivity(float value)
         {
-            tiltSensitivity = Mathf.Clamp(value, 10f, 30f);
+            float next = Mathf.Clamp(value, 10f, 30f);
+            if (Mathf.Abs(tiltSensitivity - next) < .05f) return;
+            tiltSensitivity = next;
+            PlayerPrefs.SetFloat(SensitivityKey, tiltSensitivity);
+            sensitivityDirty = true;
+            if (sensitivitySaveRoutine != null) StopCoroutine(sensitivitySaveRoutine);
+            sensitivitySaveRoutine = StartCoroutine(SaveSensitivityAfterIdle());
+        }
+
+        IEnumerator SaveSensitivityAfterIdle()
+        {
+            yield return new WaitForSecondsRealtime(SensitivitySaveDelay);
+            FlushSensitivitySave();
+        }
+
+        void FlushSensitivitySave()
+        {
+            if (sensitivitySaveRoutine != null)
+            {
+                StopCoroutine(sensitivitySaveRoutine);
+                sensitivitySaveRoutine = null;
+            }
+            if (!sensitivityDirty) return;
             PlayerPrefs.SetFloat(SensitivityKey, tiltSensitivity);
             PlayerPrefs.Save();
+            sensitivityDirty = false;
+        }
+
+        void OnApplicationPause(bool paused)
+        {
+            if (paused) FlushSensitivitySave();
+        }
+
+        void OnApplicationFocus(bool focused)
+        {
+            if (!focused) FlushSensitivitySave();
+        }
+
+        void OnApplicationQuit()
+        {
+            FlushSensitivitySave();
+        }
+
+        void OnDisable()
+        {
+            FlushSensitivitySave();
         }
 
         void Update()
