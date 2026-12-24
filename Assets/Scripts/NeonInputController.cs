@@ -12,6 +12,12 @@ namespace NeonSprint
         public NeonRunnerController runner;
         public NeonRunnerAbilities abilities;
         [Min(10f)] public float swipeThreshold = 55f;
+        [Range(0.15f, 0.6f)] public float tiltThreshold = 0.32f;
+        [Range(0.05f, 0.25f)] public float tiltReleaseThreshold = 0.14f;
+        public float tiltFilterSpeed = 7f;
+        float filteredTilt;
+        bool tiltArmed = true;
+        float lastTiltMove;
 
         int activeFingerId = -1;
         Vector2 touchStart;
@@ -25,11 +31,20 @@ namespace NeonSprint
 
         void Update()
         {
-            if (!manager || !runner || !manager.IsRunning)
+            if (!manager || !runner) return;
+
+            if (manager.CanStartRun)
             {
+#if ENABLE_LEGACY_INPUT_MANAGER
+                if (Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Began)
+                    manager.StartRun();
+                else if (Input.GetMouseButtonDown(0))
+                    manager.StartRun();
+#endif
                 activeFingerId = -1;
                 return;
             }
+            if (!manager.IsRunning) { activeFingerId = -1; return; }
 
 #if ENABLE_LEGACY_INPUT_MANAGER
             if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.A))
@@ -43,7 +58,28 @@ namespace NeonSprint
                 Slide();
 
             HandleTouch();
+            HandleTilt();
 #endif
+        }
+
+        void HandleTilt()
+        {
+            float raw = Input.acceleration.x;
+            filteredTilt = Mathf.Lerp(filteredTilt, raw, 1f - Mathf.Exp(-tiltFilterSpeed * Time.deltaTime));
+            if (Mathf.Abs(filteredTilt) <= tiltReleaseThreshold) tiltArmed = true;
+            if (!tiltArmed || Time.unscaledTime - lastTiltMove < 0.24f) return;
+            if (filteredTilt >= tiltThreshold)
+            {
+                runner.MoveLane(1);
+                tiltArmed = false;
+                lastTiltMove = Time.unscaledTime;
+            }
+            else if (filteredTilt <= -tiltThreshold)
+            {
+                runner.MoveLane(-1);
+                tiltArmed = false;
+                lastTiltMove = Time.unscaledTime;
+            }
         }
 
         void Slide()
