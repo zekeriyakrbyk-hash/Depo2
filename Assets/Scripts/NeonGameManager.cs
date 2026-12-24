@@ -17,12 +17,13 @@ namespace NeonSprint
         class Item { public GameObject go;public string kind;public bool used; }
         readonly List<Item> items=new List<Item>();
         readonly float[] lane={-2.9f,0,2.9f};
+        static Material gemMaterial, blockMaterial, barrierMaterial;
         State state=State.Menu;
         public bool IsRunning => state == State.Running;
         public bool CanStartRun => state == State.Menu || state == State.Over;
         float score,elapsed,speed,spawn,invulnerable;
         int lives,gems,level=1,best;
-        void Awake(){if(!runner)runner=FindAnyObjectByType<NeonRunnerController>();if(!store)store=FindObjectOfType<NeonCosmeticStore>();if(!audioSettings)audioSettings=FindObjectOfType<NeonAudioSettings>();best=PlayerPrefs.GetInt("neon-sprint-3d-best",0);}
+        void Awake(){Application.targetFrameRate=60;QualitySettings.vSyncCount=0;Screen.sleepTimeout=SleepTimeout.NeverSleep;if(!runner)runner=FindAnyObjectByType<NeonRunnerController>();if(!store)store=FindObjectOfType<NeonCosmeticStore>();if(!audioSettings)audioSettings=FindObjectOfType<NeonAudioSettings>();best=PlayerPrefs.GetInt("neon-sprint-3d-best",0);}
         void OnEnable(){if(store)store.AppearanceChanged+=ApplyAppearance;}
         void OnDisable(){if(store)store.AppearanceChanged-=ApplyAppearance;}
         void ApplyAppearance(RunnerAppearance appearance){if(runner)runner.ApplyAppearance(appearance);}
@@ -59,8 +60,17 @@ namespace NeonSprint
             PrimitiveType type=kind=="gem"?PrimitiveType.Sphere:PrimitiveType.Cube;
             var g=GameObject.CreatePrimitive(type);g.name=kind;g.transform.position=new Vector3(x,y,z);
             g.transform.localScale=kind=="gem"?Vector3.one*.38f:kind=="block"?new Vector3(1.1f,1.36f,.93f):new Vector3(1.37f,.65f,.73f);
-            var m=new Material(Shader.Find("Standard"));m.color=kind=="gem"?new Color(1,.75f,.2f):new Color(.9f,.15f,.5f);g.GetComponent<Renderer>().sharedMaterial=m;
+            Material m=kind=="gem"?SharedMaterial(ref gemMaterial,new Color(1,.75f,.2f)):kind=="block"?SharedMaterial(ref blockMaterial,new Color(.9f,.15f,.5f)):SharedMaterial(ref barrierMaterial,new Color(.2f,.8f,1f));
+            var renderer=g.GetComponent<Renderer>();if(renderer&&m)renderer.sharedMaterial=m;
             var c=g.GetComponent<Collider>();if(c)Destroy(c);items.Add(new Item{go=g,kind=kind});
+        }
+        static Material SharedMaterial(ref Material cached,Color color)
+        {
+            if(cached)return cached;
+            Shader shader=Shader.Find("Standard");
+            if(shader==null)shader=Shader.Find("Universal Render Pipeline/Lit");
+            if(shader==null)return null;
+            cached=new Material(shader);cached.color=color;return cached;
         }
         void TickItems(float dt)
         {
