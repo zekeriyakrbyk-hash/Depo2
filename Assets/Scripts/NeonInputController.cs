@@ -93,12 +93,42 @@ namespace NeonSprint
 
         void OnGUI()
         {
-            if (manager == null || !manager.CanStartRun) return;
-            float width = Mathf.Min(Screen.width * 0.72f, 360f);
-            const float height = 64f;
-            var rect = new Rect((Screen.width - width) * 0.5f, Screen.height * 0.70f, width, height);
-            if (GUI.Button(rect, "OYUNA BASLA / YENIDEN BASLA"))
-                manager.StartRun();
+            if (manager == null) return;
+
+            if (manager.CanStartRun)
+            {
+                float width = Mathf.Min(Screen.width * 0.72f, 360f);
+                float height = Mathf.Clamp(Screen.height * 0.075f, 48f, 68f);
+                var startRect = new Rect((Screen.width - width) * 0.5f,
+                    Screen.height * 0.70f, width, height);
+                if (GUI.Button(startRect, "OYUNA BASLA / YENIDEN BASLA"))
+                    manager.StartRun();
+                return;
+            }
+
+            if (!manager.IsRunning) return;
+
+            // Four large touch buttons stay inside the phone's safe area.
+            float gap = Mathf.Clamp(Screen.width * 0.018f, 5f, 12f);
+            float buttonWidth = Mathf.Min(112f, (Screen.width - gap * 5f) / 4f);
+            float buttonHeight = Mathf.Clamp(Screen.height * 0.075f, 48f, 70f);
+            float totalWidth = buttonWidth * 4f + gap * 3f;
+            float startX = (Screen.width - totalWidth) * 0.5f;
+            float safeBottom = Screen.height - Screen.safeArea.yMin;
+            float y = Screen.height - safeBottom - buttonHeight - 12f;
+            int oldFontSize = GUI.skin.button.fontSize;
+            GUI.skin.button.fontSize = Mathf.Clamp(Mathf.RoundToInt(buttonHeight * 0.28f), 12, 22);
+
+            if (GUI.Button(new Rect(startX, y, buttonWidth, buttonHeight), "SOL"))
+                runner.MoveLane(-1);
+            if (GUI.Button(new Rect(startX + buttonWidth + gap, y, buttonWidth, buttonHeight), "SAĞ"))
+                runner.MoveLane(1);
+            if (GUI.Button(new Rect(startX + (buttonWidth + gap) * 2f, y, buttonWidth, buttonHeight), "ZIPLA"))
+                runner.Jump();
+            if (GUI.Button(new Rect(startX + (buttonWidth + gap) * 3f, y, buttonWidth, buttonHeight), "KAY"))
+                Slide();
+
+            GUI.skin.button.fontSize = oldFontSize;
         }
     }
 }
