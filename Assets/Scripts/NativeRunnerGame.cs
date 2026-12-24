@@ -35,7 +35,7 @@ namespace NeonSprint.Native
         void Update()
         {
             if (!IsRunning) return;
-            Score += Mathf.RoundToInt(world.Speed * Time.deltaTime);
+            if (world) Score += Mathf.RoundToInt(world.Speed * Time.deltaTime);
         }
 
         public void StartRun()
@@ -48,7 +48,7 @@ namespace NeonSprint.Native
             IsRunning = true;
         }
 
-        void OnObstacleHit(Collision collision)
+        void OnObstacleHit(NativeRunnerObstacle obstacle)
         {
             if (!IsRunning) return;
             Lives = Mathf.Max(0, Lives - 1);
