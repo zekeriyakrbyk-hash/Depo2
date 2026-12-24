@@ -126,6 +126,7 @@ namespace NeonSprint
             look.gender=gender=="male"?"male":"female";
             look.face=Array.IndexOf(new[]{"light","medium","warm","deep"},face)>=0?face:"medium";
             look.hair=Array.IndexOf(new[]{"short","long","long_wavy","ponytail","bun","braids","bob","afro","undercut","curly"},hair)>=0?hair:"short";
+            look.hairColor=Array.IndexOf(new[]{"black","brown","blonde","auburn","silver","blue","pink"},hairColor)>=0?hairColor:"brown";
             Save();Notify();
         }
         void Equip(CosmeticItem item){SetSlot(item.slot,item.id);if(trial!=null&&trial.slot==item.slot)trial=null;Save();Notify();}
