@@ -7,16 +7,21 @@ namespace NeonSprint
     {
         public float laneChangeSpeed=12f, gravity=25f, jumpVelocity=10.5f;
         public NeonTrackController track;
+        [Header("Hair motion")]
+        [Range(0f,2f)] public float hairWindStrength=.35f;
+        [Range(1f,18f)] public float hairSpring=8f;
         static readonly float[] lanes={-1.85f,0f,1.85f};
         public int Lane { get; private set; }=1;
         public bool Grounded=>verticalOffset<=0.02f;
-        Transform model,leftLeg,rightLeg,leftArm,rightArm,cap,beanie,board;
-        readonly List<GameObject> hair=new List<GameObject>();
+        Transform model,leftLeg,rightLeg,leftArm,rightArm,cap,beanie,board,head,hairRoot;
+        readonly List<GameObject> hairParts=new List<GameObject>();
+        readonly List<Transform> hairTips=new List<Transform>();
+        readonly List<Vector3> hairRestPositions=new List<Vector3>();
         Material outfit,skin,hairMat,shoe,hat;
-        float targetX,vy,clock,verticalOffset;
-        bool nextJumpBoost, flightMode;
+        float targetX,vy,clock,verticalOffset,windPhase;
+        bool nextJumpBoost,flightMode;
         static Color C(string h){Color c;ColorUtility.TryParseHtmlString(h,out c);return c;}
-        Material Mat(string h){var m=new Material(Shader.Find("Standard"));m.color=C(h);return m;}
+        Material Mat(string h){var shader=Shader.Find("Standard");if(shader==null)shader=Shader.Find("Universal Render Pipeline/Lit");var m=new Material(shader);m.color=C(h);return m;}
         GameObject Part(string n,PrimitiveType p,Transform parent,Vector3 pos,Vector3 scale,Material mat)
         {
             var g=GameObject.CreatePrimitive(p);g.name=n;g.transform.SetParent(parent,false);g.transform.localPosition=pos;g.transform.localScale=scale;
@@ -27,7 +32,7 @@ namespace NeonSprint
             model=new GameObject("RunnerVisual").transform;model.SetParent(transform,false);
             outfit=Mat("#dce8e3");skin=Mat("#c99570");hairMat=Mat("#342820");shoe=Mat("#85bca9");hat=Mat("#85bca9");
             Part("Body",PrimitiveType.Capsule,model,new Vector3(0,1.02f,0),new Vector3(.58f,.78f,.58f),outfit);
-            Part("Head",PrimitiveType.Sphere,model,new Vector3(0,1.68f,0),new Vector3(.5f,.58f,.48f),skin);
+            head=Part("Head",PrimitiveType.Sphere,model,new Vector3(0,1.68f,0),new Vector3(.5f,.58f,.48f),skin).transform;
             Part("EyeL",PrimitiveType.Sphere,model,new Vector3(-.09f,1.7f,.22f),Vector3.one*.045f,hairMat);
             Part("EyeR",PrimitiveType.Sphere,model,new Vector3(.09f,1.7f,.22f),Vector3.one*.045f,hairMat);
             leftArm=Part("ArmL",PrimitiveType.Capsule,model,new Vector3(-.38f,1.02f,0),new Vector3(.18f,.6f,.18f),outfit).transform;
@@ -43,8 +48,61 @@ namespace NeonSprint
             board=new GameObject("Board").transform;board.SetParent(model,false);
             Part("Deck",PrimitiveType.Cube,board,new Vector3(0,.08f,0),new Vector3(.65f,.1f,1.15f),Mat("#a89bb8"));
             cap.gameObject.SetActive(false);beanie.gameObject.SetActive(false);board.gameObject.SetActive(false);
-            foreach(string style in new[]{"short","long","curly"})
-            {var h=Part("Hair_"+style,PrimitiveType.Sphere,model,new Vector3(0,1.9f,0),new Vector3(.46f,.22f,.46f),hairMat);hair.Add(h);h.SetActive(style=="short");}
+            BuildHair("short");
+        }
+        void ClearHair()
+        {
+            foreach(var p in hairParts)if(p)Destroy(p);
+            hairParts.Clear();hairTips.Clear();hairRestPositions.Clear();
+            if(hairRoot)Destroy(hairRoot.gameObject);
+        }
+        GameObject HairPart(string name,PrimitiveType type,Transform parent,Vector3 pos,Vector3 scale)
+        {
+            var g=Part(name,type,parent,pos,scale,hairMat);hairParts.Add(g);return g;
+        }
+        void AddHairTip(Transform t){hairTips.Add(t);hairRestPositions.Add(t.localPosition);}
+        void BuildHair(string style)
+        {
+            ClearHair();hairRoot=new GameObject("HairStyle_"+style).transform;hairRoot.SetParent(head,false);hairRoot.localPosition=Vector3.zero;
+            // All styles are built around the same head anchor; geometry is lightweight and collider-free.
+            HairPart("HairCap",PrimitiveType.Sphere,hairRoot,new Vector3(0,.19f,-.015f),new Vector3(.51f,.30f,.49f));
+            switch(style)
+            {
+                case "long":
+                case "long_wavy":
+                    HairPart("BackLength",PrimitiveType.Capsule,hairRoot,new Vector3(0,-.16f,-.19f),new Vector3(.40f,.72f,.25f));
+                    HairPart("SideL",PrimitiveType.Capsule,hairRoot,new Vector3(-.22f,-.13f,.015f),new Vector3(.15f,.67f,.17f));
+                    HairPart("SideR",PrimitiveType.Capsule,hairRoot,new Vector3(.22f,-.13f,.015f),new Vector3(.15f,.67f,.17f));
+                    if(style=="long_wavy")for(int i=0;i<4;i++)HairPart("Wave"+i,PrimitiveType.Sphere,new Vector3(0,-.28f,-.2f),new Vector3((i%2==0?-.18f:.18f),-.25f-(i/2)*.2f,-.18f),new Vector3(.12f,.22f,.13f));
+                    break;
+                case "ponytail":
+                    HairPart("PonyBase",PrimitiveType.Sphere,hairRoot,new Vector3(0,.03f,-.24f),new Vector3(.22f,.2f,.2f));
+                    var pony=HairPart("PonyTail",PrimitiveType.Capsule,hairRoot,new Vector3(0,-.35f,-.37f),new Vector3(.17f,.55f,.17f)).transform;AddHairTip(pony);
+                    break;
+                case "bun":
+                    HairPart("Bun",PrimitiveType.Sphere,hairRoot,new Vector3(0,.18f,-.3f),new Vector3(.25f,.24f,.24f));
+                    break;
+                case "braids":
+                    for(int side=-1;side<=1;side+=2){var braid=HairPart("Braid",PrimitiveType.Capsule,hairRoot,new Vector3(side*.25f,-.32f,-.04f),new Vector3(.12f,.55f,.13f)).transform;AddHairTip(braid);}
+                    break;
+                case "bob":
+                    HairPart("BobBack",PrimitiveType.Sphere,hairRoot,new Vector3(0,-.08f,-.17f),new Vector3(.48f,.43f,.31f));
+                    HairPart("BobFringe",PrimitiveType.Sphere,hairRoot,new Vector3(0,.10f,.20f),new Vector3(.44f,.20f,.15f));
+                    break;
+                case "afro":
+                    HairPart("AfroVolume",PrimitiveType.Sphere,hairRoot,new Vector3(0,.16f,-.01f),new Vector3(.62f,.47f,.58f));
+                    break;
+                case "undercut":
+                    HairPart("TopSweep",PrimitiveType.Sphere,hairRoot,new Vector3(0,.23f,.03f),new Vector3(.48f,.19f,.42f));
+                    break;
+                case "curly":
+                    for(int i=0;i<9;i++){float a=i*Mathf.PI*2/9f;HairPart("Curl"+i,PrimitiveType.Sphere,hairRoot,new Vector3(Mathf.Cos(a)*.22f,.18f,Mathf.Sin(a)*.2f),Vector3.one*.19f);}
+                    break;
+                default: // short textured cut
+                    for(int i=0;i<5;i++)HairPart("Texture"+i,PrimitiveType.Sphere,hairRoot,new Vector3((i-2)*.13f,.28f,-.02f),new Vector3(.16f,.15f,.18f));
+                    HairPart("Fringe",PrimitiveType.Sphere,hairRoot,new Vector3(0,.10f,.2f),new Vector3(.36f,.13f,.12f));
+                    break;
+            }
         }
         public void ApplyAppearance(RunnerAppearance a)
         {
@@ -57,20 +115,27 @@ namespace NeonSprint
             cap.gameObject.SetActive(a.hat=="hat_cap"||a.hat=="daily_cap");
             beanie.gameObject.SetActive(a.hat=="hat_beanie");
             board.gameObject.SetActive(a.board=="board_moon");
-            string[] styles={"short","long","curly"};for(int i=0;i<hair.Count;i++)hair[i].SetActive(a.hair==styles[i]);
+            hairMat.color=C(a.hairColor=="blonde"?"#d9b66f":a.hairColor=="auburn"?"#87452f":a.hairColor=="black"?"#17191d":a.hairColor=="silver"?"#aaaeb8":a.hairColor=="blue"?"#426b9b":a.hairColor=="pink"?"#bd7897":"#342820");
+            BuildHair(a.hair);
+        }
+        void LateUpdate()
+        {
+            if(hairTips.Count==0||hairRoot==null)return;
+            float motion=(Mathf.Sin(Time.time*2.1f+windPhase)*.5f+.5f)*hairWindStrength;
+            for(int i=0;i<hairTips.Count;i++)
+            {
+                var t=hairTips[i];if(!t)continue;
+                Vector3 rest=hairRestPositions[i];
+                Vector3 target=rest+new Vector3(Mathf.Sin(clock*8f+i)*.045f*motion,-.035f*motion,-.09f*motion);
+                t.localPosition=Vector3.Lerp(t.localPosition,target,1f-Mathf.Exp(-hairSpring*Time.deltaTime));
+                t.localRotation=Quaternion.Slerp(t.localRotation,Quaternion.Euler(motion*12f,0,Mathf.Sin(clock*6f+i)*motion*10f),1f-Mathf.Exp(-hairSpring*Time.deltaTime));
+            }
         }
         public void ResetToCenter()
         {
-            Lane = 1;
-            targetX = 0f;
-            verticalOffset = 0f;
-            var p = transform.position;
-            p.x = track ? track.CenterAt(3f) : 0f;
-            p.y = track ? track.HeightAt(3f) : 0f;
-            transform.position = p;
-            vy = 0f;
-            nextJumpBoost = false;
-            flightMode = false;
+            Lane=1;targetX=0f;verticalOffset=0f;var p=transform.position;
+            p.x=track?track.CenterAt(3f):0f;p.y=track?track.HeightAt(3f):0f;transform.position=p;
+            vy=0f;nextJumpBoost=false;flightMode=false;
         }
         public void MoveLane(int direction){Lane=Mathf.Clamp(Lane+direction,0,2);targetX=lanes[Lane];}
         public void EnableNextLongJump(){nextJumpBoost=true;}
@@ -78,12 +143,11 @@ namespace NeonSprint
         public void Jump(){if(!Grounded)return;vy=jumpVelocity*(nextJumpBoost?1.75f:1f);nextJumpBoost=false;}
         public void Tick(float dt,bool running)
         {
-            clock+=dt;var p=transform.position;
-            float roadCenter = track ? track.CenterAt(3f) : 0f;
-            float laneOffset = Mathf.Lerp(p.x - roadCenter,targetX,1-Mathf.Exp(-laneChangeSpeed*dt));
-            p.x = roadCenter + Mathf.Clamp(laneOffset,-1.95f,1.95f);
+            clock+=dt;windPhase+=dt;var p=transform.position;float roadCenter=track?track.CenterAt(3f):0f;
+            float laneOffset=Mathf.Lerp(p.x-roadCenter,targetX,1-Mathf.Exp(-laneChangeSpeed*dt));
+            p.x=roadCenter+Mathf.Clamp(laneOffset,-1.95f,1.95f);
             if(running){if(flightMode){verticalOffset=Mathf.Lerp(verticalOffset,3.1f,1f-Mathf.Exp(-3.5f*dt));vy=0f;}else{verticalOffset+=vy*dt;vy-=gravity*dt;if(verticalOffset<0){verticalOffset=0;vy=0;}}
-                p.y = (track ? track.HeightAt(3f) : 0f) + verticalOffset;}
+                p.y=(track?track.HeightAt(3f):0f)+verticalOffset;}
             transform.position=p;
             float swing=running?Mathf.Sin(clock*13f):Mathf.Sin(clock*2f)*.04f;
             leftLeg.localRotation=Quaternion.Euler(swing*38,0,0);rightLeg.localRotation=Quaternion.Euler(-swing*38,0,0);
