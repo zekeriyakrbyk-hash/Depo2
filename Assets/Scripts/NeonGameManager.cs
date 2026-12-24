@@ -33,7 +33,7 @@ namespace NeonSprint
         float score, elapsed, speed, spawn, invulnerable, bootTimer, magnetTimer, magnetDuration;
         int lives, gems, level = 1, best, collisionCount;
         GameObject pursuer;
-        Transform pursuerVisual;
+        Transform pursuerVisual, pursuerGuard, pursuerDog;
         float pursuerDistance = 19f;
         bool magnetActive;
         bool pausedBySystem;
@@ -92,7 +92,7 @@ namespace NeonSprint
         {
             Clear();
             if (pursuer) Destroy(pursuer);
-            pursuer = null; pursuerVisual = null; pursuerDistance = 19f;
+            pursuer = null; pursuerVisual = null; pursuerGuard = null; pursuerDog = null; pursuerDistance = 19f;
             score = elapsed = 0f; gems = collisionCount = 0; level = 1;
             lives = startingLives; speed = startSpeed; spawn = .7f;
             invulnerable = 0f; bootTimer = UnityEngine.Random.Range(180f, 300f);
@@ -251,12 +251,14 @@ namespace NeonSprint
             pursuerVisual = pursuer.transform;
             var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
             body.name = "Guard"; body.transform.SetParent(pursuerVisual,false);
+            pursuerGuard = body.transform;
             body.transform.localPosition = new Vector3(0,.85f,-.4f);
             body.transform.localScale = new Vector3(.65f,.9f,.55f);
             var renderer = body.GetComponent<Renderer>();
             if (renderer) renderer.sharedMaterial = SharedMaterial(ref guardMaterial,new Color(.16f,.2f,.27f),.12f);
             var dog = GameObject.CreatePrimitive(PrimitiveType.Capsule);
             dog.name = "Dog"; dog.transform.SetParent(pursuerVisual,false);
+            pursuerDog = dog.transform;
             dog.transform.localPosition = new Vector3(.72f,.32f,.2f);
             dog.transform.localScale = new Vector3(.42f,.38f,.62f);
             if (renderer && dog.GetComponent<Renderer>()) dog.GetComponent<Renderer>().sharedMaterial = renderer.sharedMaterial;
@@ -270,6 +272,22 @@ namespace NeonSprint
             Vector3 target = runner ? runner.transform.position + new Vector3(0,0,-pursuerDistance) : new Vector3(0,0,-pursuerDistance);
             pursuer.transform.position = Vector3.Lerp(pursuer.transform.position,target,1f-Mathf.Exp(-3f*dt));
             if (pursuerVisual) pursuerVisual.localRotation = Quaternion.Euler(0,Mathf.Sin(elapsed*7f)*2f,0);
+            // Lightweight chase animation: keep the pursuers visibly running without
+            // creating per-frame objects or requiring a heavyweight animation rig.
+            if (pursuerGuard)
+            {
+                Vector3 guardPose = pursuerGuard.localPosition;
+                guardPose.y = .85f + Mathf.Abs(Mathf.Sin(elapsed * 11f)) * .09f;
+                pursuerGuard.localPosition = guardPose;
+                pursuerGuard.localRotation = Quaternion.Euler(Mathf.Sin(elapsed * 11f) * 5f, 0f, 0f);
+            }
+            if (pursuerDog)
+            {
+                Vector3 dogPose = pursuerDog.localPosition;
+                dogPose.y = .32f + Mathf.Abs(Mathf.Sin(elapsed * 15f + .7f)) * .13f;
+                pursuerDog.localPosition = dogPose;
+                pursuerDog.localRotation = Quaternion.Euler(Mathf.Sin(elapsed * 15f) * 8f, Mathf.Sin(elapsed * 5f) * 9f, 0f);
+            }
         }
 
         void Hit()
