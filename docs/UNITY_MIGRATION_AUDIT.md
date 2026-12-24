@@ -34,3 +34,12 @@ The existing web implementation is the current feature reference. Port and valid
 ## Validation status
 
 No Unity Editor compilation, scene-open test, Android device test, signed AAB validation, or live AdMob display test has been performed. These remain pending. A broader folder-by-folder review is recorded in `docs/DEPO2_FULL_REPOSITORY_AUDIT.md`.
+
+
+## Additional Unity work (2026-12-25)
+
+- Added `NeonRuntimeUI` for a responsive starter HUD, run/pause controls, cosmetic store, daily outfit claim, automatic radio panel, volume and vibration settings.
+- Connected cosmetic changes to the runner and added alternate stream retries plus global radio fallback.
+- Reused obstacle materials and set a 60 FPS target for the mobile prototype.
+- Added `NeonProjectValidator` and `NeonAndroidBuild` Editor menu commands. A manual GameCI development APK workflow exists and requires a valid `UNITY_LICENSE` secret.
+- The Unity Editor has not yet run these menus; no Unity C# compile, Android test APK, device test, or Unity AAB is claimed as successful.
