@@ -106,14 +106,6 @@ public static class NeonSceneSetup
     {
         Material road = MakeMaterial("Road", new Color(0.075f, 0.09f, 0.12f));
         Material sidewalk = MakeMaterial("Sidewalk", new Color(0.34f, 0.39f, 0.43f));
-        Material stripe = MakeMaterial("LaneStripe", new Color(0.82f, 0.86f, 0.82f));
-        Material[] buildingMats =
-        {
-            MakeMaterial("BuildingBlue", new Color(0.18f, 0.28f, 0.38f)),
-            MakeMaterial("BuildingTeal", new Color(0.20f, 0.37f, 0.38f)),
-            MakeMaterial("BuildingWarm", new Color(0.40f, 0.31f, 0.29f))
-        };
-
         MakeBox("Road", parent, new Vector3(0f, -0.30f, -28f), new Vector3(10f, 0.4f, 150f), road);
         MakeBox("LeftSidewalk", parent, new Vector3(-6.1f, -0.16f, -28f), new Vector3(2.1f, 0.25f, 150f), sidewalk);
         MakeBox("RightSidewalk", parent, new Vector3(6.1f, -0.16f, -28f), new Vector3(2.1f, 0.25f, 150f), sidewalk);
@@ -153,8 +145,6 @@ public static class NeonSceneSetup
     {
         Material road = MakeMaterial("ForestRoad", new Color(.12f, .17f, .13f));
         Material path = MakeMaterial("ForestPath", new Color(.34f, .39f, .28f));
-        Material bamboo = MakeMaterial("BambooStem", new Color(.28f, .48f, .22f));
-        Material leaves = MakeMaterial("BambooLeaves", new Color(.18f, .42f, .20f));
         MakeBox("ForestRoad", parent, new Vector3(0f, -.30f, -28f), new Vector3(10f, .4f, 150f), road);
         MakeBox("ForestEdgeL", parent, new Vector3(-6.2f, -.16f, -28f), new Vector3(2.4f, .25f, 150f), path);
         MakeBox("ForestEdgeR", parent, new Vector3(6.2f, -.16f, -28f), new Vector3(2.4f, .25f, 150f), path);
