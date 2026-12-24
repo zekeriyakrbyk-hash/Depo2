@@ -54,6 +54,7 @@ namespace NeonSprint
         {
             if (!runner) runner = FindObjectOfType<NeonRunnerController>();
             if (!store) store = FindObjectOfType<NeonCosmeticStore>();
+            if (store) store.AppearanceChanged += OnAppearanceChanged;
             if (!track) track = FindObjectOfType<NeonTrackController>();
             if (!stageEnvironment) stageEnvironment = FindObjectOfType<NeonStageEnvironment>();
             if (stageEnvironment) stageEnvironment.Initialize(track);
@@ -65,6 +66,16 @@ namespace NeonSprint
         void Start()
         {
             if (runner && store) runner.ApplyAppearance(store.Appearance);
+        }
+
+        void OnDestroy()
+        {
+            if (store) store.AppearanceChanged -= OnAppearanceChanged;
+        }
+
+        void OnAppearanceChanged(RunnerAppearance appearance)
+        {
+            if (runner && appearance != null) runner.ApplyAppearance(appearance);
         }
 
         public void StartRun()
