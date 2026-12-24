@@ -42,6 +42,8 @@ public static class NeonSceneSetup
         var player = GameObject.CreatePrimitive(PrimitiveType.Capsule);
         player.name = "Runner";
         player.transform.position = new Vector3(0, 0, 3);
+        var playerRenderer = player.GetComponent<Renderer>();
+        if (playerRenderer) playerRenderer.enabled = false;
         var runner = player.AddComponent<NeonRunnerController>();
         var cameraFollow = cam.AddComponent<NeonCameraFollow>();
         cameraFollow.target = player.transform;
