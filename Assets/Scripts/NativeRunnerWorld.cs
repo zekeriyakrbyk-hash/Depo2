@@ -211,10 +211,10 @@ namespace NeonSprint.Native
             if (Random.value > .68f)
                 // Raised beam: standing/jumping collides, the reduced slide capsule clears underneath.
                 SpawnObstacle(new Vector3(((blockedLane + 2) % 5 - 2) * 1.8f, 1.28f, spawnDistance + 18f),
-                    new Vector3(1.4f, .5f, .9f));
+                    new Vector3(1.4f, .5f, .9f), true);
         }
 
-        void SpawnObstacle(Vector3 position, Vector3 scale)
+        void SpawnObstacle(Vector3 position, Vector3 scale, bool requiresSlide = false)
         {
             var go = CreateBox("Runner_Obstacle", position, scale, obstacleMaterial, true);
             var obstacleCollider = go.GetComponent<Collider>();
@@ -224,7 +224,7 @@ namespace NeonSprint.Native
             body.useGravity = false;
             body.interpolation = RigidbodyInterpolation.Interpolate;
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
-            go.AddComponent<NativeRunnerObstacle>().Configure(false);
+            go.AddComponent<NativeRunnerObstacle>().Configure(false, requiresSlide);
             movingObjects.Add(go.transform);
         }
 
