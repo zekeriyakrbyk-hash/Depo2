@@ -13,16 +13,59 @@ namespace NeonSprint
         static readonly float[] lanes={-1.85f,0f,1.85f};
         public int Lane { get; private set; }=1;
         public bool Grounded=>verticalOffset<=0.02f;
-        Transform model,leftLeg,rightLeg,leftArm,rightArm,cap,beanie,board,head,hairRoot;
+        Transform model,leftLeg,rightLeg,leftArm,rightArm,cap,beanie,board,head,hairRoot,clothHemL,clothHemR;
         readonly List<GameObject> hairParts=new List<GameObject>();
         readonly List<Transform> hairTips=new List<Transform>();
         readonly List<Vector3> hairRestPositions=new List<Vector3>();
         readonly List<Vector3> hairVelocities=new List<Vector3>();
+        Vector3 hemRestL,hemRestR,hemVelocityL,hemVelocityR;
+        bool isRunning;
         Material outfit,skin,hairMat,shoe,hat;
         float targetX,vy,clock,verticalOffset,windPhase;
         bool nextJumpBoost,flightMode;
         static Color C(string h){Color c;ColorUtility.TryParseHtmlString(h,out c);return c;}
         Material Mat(string h){var shader=Shader.Find("Standard");if(shader==null)shader=Shader.Find("Universal Render Pipeline/Lit");var m=new Material(shader);m.color=C(h);return m;}
+        Texture2D CreateFabricTexture(bool normalMap)
+        {
+            const int size=128;
+            var tex=new Texture2D(size,size,TextureFormat.RGBA32,false);
+            tex.name=normalMap?"Neon_Fabric_Normal":"Neon_Fabric_Woven";
+            tex.wrapMode=TextureWrapMode.Repeat;tex.filterMode=FilterMode.Bilinear;
+            for(int y=0;y<size;y++)for(int x=0;x<size;x++)
+            {
+                float u=x/(float)size,v=y/(float)size;
+                float warp=Mathf.Pow(Mathf.Clamp01(.5f+.5f*Mathf.Cos(u*size*.78f)),5f);
+                float weft=Mathf.Pow(Mathf.Clamp01(.5f+.5f*Mathf.Cos(v*size*.78f)),5f);
+                float grain=(warp+weft)*.12f+Mathf.PerlinNoise(u*48f,v*48f)*.08f;
+                if(normalMap)
+                {
+                    float nx=Mathf.Sin(u*size*.78f)*.10f,ny=Mathf.Sin(v*size*.78f)*.10f;
+                    Vector3 n=new Vector3(-nx,-ny,1f).normalized;
+                    tex.SetPixel(x,y,new Color(n.x*.5f+.5f,n.y*.5f+.5f,n.z*.5f+.5f,1f));
+                }
+                else
+                {
+                    float shade=.88f+grain;
+                    tex.SetPixel(x,y,new Color(shade,shade,shade,1f));
+                }
+            }
+            tex.Apply(false,true);return tex;
+        }
+        void ConfigureFabric(Material material)
+        {
+            if(!material)return;
+            material.name="Neon_Woven_Clothing";
+            material.mainTexture=CreateFabricTexture(false);
+            material.mainTextureScale=new Vector2(2.4f,2.4f);
+            if(material.HasProperty("_BumpMap"))
+            {
+                material.SetTexture("_BumpMap",CreateFabricTexture(true));
+                material.SetFloat("_BumpScale",.32f);
+                material.EnableKeyword("_NORMALMAP");
+            }
+            if(material.HasProperty("_Glossiness"))material.SetFloat("_Glossiness",.22f);
+            if(material.HasProperty("_Metallic"))material.SetFloat("_Metallic",.02f);
+        }
         Texture2D CreateHairStrandTexture()
         {
             const int size=128;
@@ -47,8 +90,11 @@ namespace NeonSprint
         void Awake()
         {
             model=new GameObject("RunnerVisual").transform;model.SetParent(transform,false);
-            outfit=Mat("#dce8e3");skin=Mat("#c99570");hairMat=Mat("#342820");hairMat.mainTexture=CreateHairStrandTexture();hairMat.SetFloat("_Glossiness",.38f);shoe=Mat("#85bca9");hat=Mat("#85bca9");
+            outfit=Mat("#dce8e3");ConfigureFabric(outfit);skin=Mat("#c99570");hairMat=Mat("#342820");hairMat.mainTexture=CreateHairStrandTexture();hairMat.SetFloat("_Glossiness",.38f);shoe=Mat("#85bca9");hat=Mat("#85bca9");
             Part("Body",PrimitiveType.Capsule,model,new Vector3(0,1.02f,0),new Vector3(.58f,.78f,.58f),outfit);
+            clothHemL=Part("JacketHemL",PrimitiveType.Cube,model,new Vector3(-.19f,.66f,-.17f),new Vector3(.20f,.30f,.08f),outfit).transform;
+            clothHemR=Part("JacketHemR",PrimitiveType.Cube,model,new Vector3(.19f,.66f,-.17f),new Vector3(.20f,.30f,.08f),outfit).transform;
+            hemRestL=clothHemL.localPosition;hemRestR=clothHemR.localPosition;
             head=Part("Head",PrimitiveType.Sphere,model,new Vector3(0,1.68f,0),new Vector3(.5f,.58f,.48f),skin).transform;
             Part("EyeL",PrimitiveType.Sphere,model,new Vector3(-.09f,1.7f,.22f),Vector3.one*.045f,hairMat);
             Part("EyeR",PrimitiveType.Sphere,model,new Vector3(.09f,1.7f,.22f),Vector3.one*.045f,hairMat);
@@ -155,6 +201,7 @@ namespace NeonSprint
         }
         void LateUpdate()
         {
+            SimulateClothing();
             if(hairTips.Count==0||hairRoot==null)return;
             float dt=Mathf.Min(Time.deltaTime,.04f);
             if(dt<=0f)return;
@@ -176,6 +223,20 @@ namespace NeonSprint
                 t.localRotation=Quaternion.Slerp(t.localRotation,Quaternion.Euler(velocity.z*18f,0f,-velocity.x*18f),1f-Mathf.Exp(-hairSpring*dt));
             }
         }
+        void SimulateClothing()
+        {
+            if(!clothHemL||!clothHemR)return;
+            float dt=Mathf.Min(Time.deltaTime,.04f);
+            if(dt<=0f)return;
+            float runFactor=isRunning?1f:.18f;
+            Vector3 wind=new Vector3(Mathf.Sin(Time.time*1.8f)*.10f,-.10f,(-.20f-Mathf.Abs(Mathf.Sin(clock*13f))*.22f)*runFactor);
+            hemVelocityL+=((- (clothHemL.localPosition-hemRestL)*12f)+wind)*dt;
+            hemVelocityR+=((- (clothHemR.localPosition-hemRestR)*12f)+wind)*dt;
+            hemVelocityL*=Mathf.Exp(-4.2f*dt);hemVelocityR*=Mathf.Exp(-4.2f*dt);
+            clothHemL.localPosition+=hemVelocityL*dt;clothHemR.localPosition+=hemVelocityR*dt;
+            clothHemL.localRotation=Quaternion.Euler(hemVelocityL.z*24f,0f,-hemVelocityL.x*18f);
+            clothHemR.localRotation=Quaternion.Euler(hemVelocityR.z*24f,0f,-hemVelocityR.x*18f);
+        }
         public void ResetToCenter()
         {
             Lane=1;targetX=0f;verticalOffset=0f;var p=transform.position;
@@ -188,7 +249,7 @@ namespace NeonSprint
         public void Jump(){if(!Grounded)return;vy=jumpVelocity*(nextJumpBoost?1.75f:1f);nextJumpBoost=false;}
         public void Tick(float dt,bool running)
         {
-            clock+=dt;windPhase+=dt;var p=transform.position;float roadCenter=track?track.CenterAt(3f):0f;
+            isRunning=running;clock+=dt;windPhase+=dt;var p=transform.position;float roadCenter=track?track.CenterAt(3f):0f;
             float laneOffset=Mathf.Lerp(p.x-roadCenter,targetX,1-Mathf.Exp(-laneChangeSpeed*dt));
             p.x=roadCenter+Mathf.Clamp(laneOffset,-1.95f,1.95f);
             if(running){if(flightMode){verticalOffset=Mathf.Lerp(verticalOffset,3.1f,1f-Mathf.Exp(-3.5f*dt));vy=0f;}else{verticalOffset+=vy*dt;vy-=gravity*dt;if(verticalOffset<0){verticalOffset=0;vy=0;}}
