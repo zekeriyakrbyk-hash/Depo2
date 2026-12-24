@@ -196,6 +196,8 @@ namespace NeonSprint
         {
             float playerX = runner ? runner.transform.position.x : 0f;
             float playerY = runner ? runner.transform.position.y : 0f;
+            float playerGround = track ? track.HeightAt(3f) : 0f;
+            float playerJumpHeight = playerY - playerGround;
 
             for (int i = items.Count - 1; i >= 0; i--)
             {
@@ -219,7 +221,7 @@ namespace NeonSprint
 
                 if (!item.used && contact)
                 {
-                    if (item.kind == "gem" && (magnetPull || Mathf.Abs(itemTransform.position.y - (playerY + 1.05f)) < 1f))
+                    if (item.kind == "gem" && (magnetPull || Mathf.Abs(item.heightOffset - (playerJumpHeight + 1.05f)) < 1f))
                     {
                         CollectGem(i);
                         continue;
@@ -254,12 +256,12 @@ namespace NeonSprint
                         continue;
                     }
 
-                    if (item.kind == "block" && playerY < 1.15f && invulnerable <= 0f)
+                    if (item.kind == "block" && playerJumpHeight < 1.15f && invulnerable <= 0f)
                     {
                         item.used = true;
                         Hit();
                     }
-                    else if (item.kind == "barrier" && playerY < 0.82f
+                    else if (item.kind == "barrier" && playerJumpHeight < 0.82f
                         && !(abilities && abilities.IsSliding) && invulnerable <= 0f)
                     {
                         item.used = true;
