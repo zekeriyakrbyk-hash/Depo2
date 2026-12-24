@@ -23,7 +23,7 @@ namespace NeonSprint
         sealed class Item { public GameObject go; public string kind; public bool used; }
         readonly List<Item> items = new List<Item>();
         readonly float[] lanes = { -2.9f, 0f, 2.9f };
-        static Material gemMaterial, blockMaterial, barrierMaterial, bootMaterial, magnetMaterial, guardMaterial;
+        static Material gemMaterial, blockMaterial, barrierMaterial, bootMaterial, magnetMaterial, guardMaterial, hazardAccentMaterial;
         State state = State.Menu;
         public bool IsRunning => state == State.Running;
         public bool IsPaused => state == State.Paused;
@@ -177,7 +177,34 @@ namespace NeonSprint
             var renderer = item.GetComponent<Renderer>();
             if (renderer && material) renderer.sharedMaterial = material;
             var collider = item.GetComponent<Collider>(); if (collider) Destroy(collider);
+            if (kind == "block")
+            {
+                Material accent = SharedMaterial(ref hazardAccentMaterial, new Color(1f,.78f,.24f), .45f);
+                AddObstacleDetail(item.transform, "HazardWarningBand", new Vector3(0f,.12f,.49f), new Vector3(.82f,.16f,.035f), accent);
+                AddObstacleDetail(item.transform, "HazardSideLightL", new Vector3(-.43f,0f,.49f), new Vector3(.07f,.92f,.035f), accent);
+                AddObstacleDetail(item.transform, "HazardSideLightR", new Vector3(.43f,0f,.49f), new Vector3(.07f,.92f,.035f), accent);
+            }
+            else if (kind == "barrier")
+            {
+                Material accent = SharedMaterial(ref hazardAccentMaterial, new Color(1f,.78f,.24f), .45f);
+                AddObstacleDetail(item.transform, "BarrierSupportL", new Vector3(-.53f,-.57f,0f), new Vector3(.13f,.62f,.16f), barrierMaterial);
+                AddObstacleDetail(item.transform, "BarrierSupportR", new Vector3(.53f,-.57f,0f), new Vector3(.13f,.62f,.16f), barrierMaterial);
+                AddObstacleDetail(item.transform, "BarrierReflector", new Vector3(0f,.02f,.38f), new Vector3(.92f,.13f,.035f), accent);
+            }
             items.Add(new Item { go = item, kind = kind });
+        }
+
+        void AddObstacleDetail(Transform parent, string name, Vector3 position, Vector3 scale, Material material)
+        {
+            GameObject detail = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            detail.name = name;
+            detail.transform.SetParent(parent, false);
+            detail.transform.localPosition = position;
+            detail.transform.localScale = scale;
+            Renderer renderer = detail.GetComponent<Renderer>();
+            if (renderer && material) renderer.sharedMaterial = material;
+            Collider collider = detail.GetComponent<Collider>();
+            if (collider) Destroy(collider);
         }
 
         static Material SharedMaterial(ref Material cached, Color color, float glow)
