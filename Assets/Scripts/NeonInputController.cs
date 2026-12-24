@@ -87,5 +87,18 @@ namespace NeonSprint
             }
         }
 #endif
+
+        void OnGUI()
+        {
+            if (manager == null || !manager.CanStartRun)
+                return;
+
+            float width = Mathf.Min(Screen.width * 0.72f, 360f);
+            const float height = 64f;
+            var rect = new Rect((Screen.width - width) * 0.5f,
+                                Screen.height * 0.70f, width, height);
+            if (GUI.Button(rect, "OYUNA BASLA / YENIDEN BASLA"))
+                manager.StartRun();
+        }
     }
 }
