@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -51,6 +52,9 @@ namespace NeonSprint
             new CosmeticItem("character_dusk","character","Alacakaranlık","Farklı koşucu",2000,22,3400)
         };
         HashSet<string> owned=new HashSet<string>{"character_nova"};
+        Coroutine walletSaveRoutine;
+        bool walletDirty;
+        const float WalletSaveDelay = .75f;
 
         [Serializable] class Equipment { public string character="character_nova",hat="none",jacket="none",shoes="none",board="none"; }
         [Serializable] class Trial { public string date,id,slot,previous; }
@@ -80,7 +84,10 @@ namespace NeonSprint
         {
             if(amount<=0)return;
             Wallet=(int)Mathf.Min(int.MaxValue,(long)Wallet+amount);
-            PlayerPrefs.SetInt(WalletKey,Wallet); PlayerPrefs.Save();
+            PlayerPrefs.SetInt(WalletKey,Wallet);
+            walletDirty = true;
+            if (walletSaveRoutine != null) StopCoroutine(walletSaveRoutine);
+            walletSaveRoutine = StartCoroutine(SaveWalletAfterIdle());
             WalletChanged?.Invoke(Wallet);
         }
         // Invoke only after a real, verified store receipt.
@@ -90,6 +97,45 @@ namespace NeonSprint
                 productId=="neon_crystals_1000"?1000:productId=="neon_crystals_1650"?1650:0;
             if(amount>0)AddEarnedCrystals(amount);
         }
+        IEnumerator SaveWalletAfterIdle()
+        {
+            yield return new WaitForSecondsRealtime(WalletSaveDelay);
+            FlushWalletSave();
+        }
+
+        void FlushWalletSave()
+        {
+            if (walletSaveRoutine != null)
+            {
+                StopCoroutine(walletSaveRoutine);
+                walletSaveRoutine = null;
+            }
+            if (!walletDirty) return;
+            PlayerPrefs.SetInt(WalletKey, Wallet);
+            PlayerPrefs.Save();
+            walletDirty = false;
+        }
+
+        void OnApplicationPause(bool paused)
+        {
+            if (paused) FlushWalletSave();
+        }
+
+        void OnApplicationFocus(bool focused)
+        {
+            if (!focused) FlushWalletSave();
+        }
+
+        void OnApplicationQuit()
+        {
+            FlushWalletSave();
+        }
+
+        void OnDisable()
+        {
+            FlushWalletSave();
+        }
+
         public void UpdateHighestLevel(int value)
         {
             if(value<=HighestLevel)return;
@@ -155,6 +201,12 @@ namespace NeonSprint
         }
         void Save()
         {
+            if (walletSaveRoutine != null)
+            {
+                StopCoroutine(walletSaveRoutine);
+                walletSaveRoutine = null;
+            }
+            walletDirty = false;
             PlayerPrefs.SetInt(WalletKey,Wallet);
             PlayerPrefs.SetString(OwnedKey,JsonUtility.ToJson(new StringList{items=new List<string>(owned)}));
             PlayerPrefs.SetString(EquippedKey,JsonUtility.ToJson(equipment));
