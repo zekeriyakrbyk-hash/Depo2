@@ -91,3 +91,12 @@ Still pending: actual Unity Editor compilation, scene generation, Android build,
 - Game manager exposes read-only pause/game-over/best-score state for UI rendering.
 - Gameplay pauses when Android sends application pause/focus-loss callbacks and resumes only when that system callback had paused an active run. A run already paused by an in-game panel is not automatically resumed.
 - These are source changes only; Unity compilation, lifecycle behaviour on physical devices and safe-area rendering remain untested.
+
+
+## Runner and scenery polish pass (2026-12-25)
+
+- Runner visual now has a subtle torso bounce, head motion and body lean during the run cycle; slide scale remains driven by the existing slide state.
+- Daily jacket/shoe cosmetic IDs now map to visible colors, and the park hat cosmetic displays a cap.
+- Jump audio manager lookup is retried on demand, covering scene construction order where the runner is created before the audio manager.
+- Removed the old fixed city/forest decoration rows and static lane marks from scene generation; the moving scenery recycler is now the single source for those elements, avoiding duplicate scenery.
+- Static source review only. Unity C# compilation, generated scene appearance, frame rate and touch/device behaviour still require Unity Editor and Android device testing.
