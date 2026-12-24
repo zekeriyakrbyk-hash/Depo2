@@ -96,16 +96,8 @@ namespace NeonSprint
                 FireTime = next,
                 RepeatInterval = TimeSpan.FromDays(1)
             };
-            int id = AndroidNotificationCenter.SendNotificationWithExplicitID(
+            AndroidNotificationCenter.SendNotificationWithExplicitID(
                 notification, ChannelId, DailyNotificationId);
-            PlayerPrefs.SetInt(NotificationIdKey, id);
-            PlayerPrefs.Save();
-        }
-
-        void CancelReminder()
-        {
-            int id = PlayerPrefs.GetInt(NotificationIdKey, DailyNotificationId);
-            AndroidNotificationCenter.CancelNotification(id);
             PlayerPrefs.SetInt(NotificationIdKey, DailyNotificationId);
             PlayerPrefs.Save();
         }
@@ -124,5 +116,15 @@ namespace NeonSprint
             ScheduleDailyReminder();
         }
 #endif
+
+        void CancelReminder()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            int id = PlayerPrefs.GetInt(NotificationIdKey, DailyNotificationId);
+            AndroidNotificationCenter.CancelNotification(id);
+            PlayerPrefs.SetInt(NotificationIdKey, DailyNotificationId);
+            PlayerPrefs.Save();
+#endif
+        }
     }
 }
