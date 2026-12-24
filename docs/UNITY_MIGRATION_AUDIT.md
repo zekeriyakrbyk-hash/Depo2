@@ -69,3 +69,16 @@ No Unity Editor compilation, scene-open test, Android device test, signed AAB va
 - The Capacitor AAB signing hardening workflow has not been rerun after its latest change. A Unity APK development artifact is not a Play-ready AAB.
 
 These are explicit outstanding tasks, not features claimed as complete.
+
+
+## Additional implementation pass (2026-12-25)
+
+- Fixed the Unity manager's audio reference resolution and removed the placeholder capsule renderer so the procedural runner model is not obscured.
+- Added touch, keyboard and optional accelerometer tilt controls with saved control mode/sensitivity; top HUD touches are excluded from swipe handling.
+- Store/radio/settings overlays now pause the run while open and resume only when the overlay itself paused the run.
+- Radio search now begins when the radio panel is opened, requests Android fine-location permission at runtime, falls back to global music search, and requests stream audio with automatic type detection.
+- Added optional Android Internet/network/location permissions; location hardware is explicitly not required for device compatibility.
+- Added a recycled city/forest scenery system with moving lane markings, buildings, street lamps and bamboo rows, driven by the live run speed.
+- Updated the Unity project validator to include the newly added world, audio, scenery and Android manifest files.
+
+Still pending: actual Unity Editor compilation, scene generation, Android build, physical-device tests, and Unity-compatible ad/purchase SDK integration. No successful Unity APK/AAB is claimed.
