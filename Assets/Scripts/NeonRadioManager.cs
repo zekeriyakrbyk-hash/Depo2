@@ -187,7 +187,13 @@ namespace NeonSprint
             streamStarted=false;
             if(audioSource==null) audioSource=gameObject.AddComponent<AudioSource>();
             StatusChanged?.Invoke("Müzik yayını başlatılıyor…");
-            string url=string.IsNullOrEmpty(station.url_resolved)?station.url:station.url_resolved;
+            string url=string.IsNullOrWhiteSpace(station.url_resolved)?station.url:station.url_resolved;
+            if (!Uri.TryCreate(url, UriKind.Absolute, out Uri streamUri) ||
+                streamUri.Scheme != Uri.UriSchemeHttps)
+            {
+                StatusChanged?.Invoke("Güvenli olmayan veya geçersiz yayın adresi atlandı.");
+                yield break;
+            }
 
             using(var req=UnityWebRequestMultimedia.GetAudioClip(url,AudioType.UNKNOWN))
             {
