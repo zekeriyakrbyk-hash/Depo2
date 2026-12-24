@@ -112,14 +112,6 @@ namespace NeonSprint
             speed = normalSpeed * (slowTimer > 0f ? 0.68f : 1f);
             score += dt * speed * 1.35f;
             if (track) track.Advance(speed * dt);
-            if (stageEnvironment) stageEnvironment.Tick(speed, dt);
-            if (normalSpeed >= stageTargetSpeed && slowTimer <= 0f)
-            {
-                CompleteStage();
-                speed = Mathf.Min(startSpeed + stageIndex * 0.7f, 23f);
-            }
-            if (stageEnvironment) stageEnvironment.Tick(speed, dt);
-
             if (normalSpeed >= stageTargetSpeed && slowTimer <= 0f)
             {
                 CompleteStage();
@@ -128,6 +120,7 @@ namespace NeonSprint
                 normalSpeed = stageStartSpeed;
                 speed = normalSpeed;
             }
+            if (stageEnvironment) stageEnvironment.Tick(speed, dt);
 
             level = stageIndex + 1;
 
