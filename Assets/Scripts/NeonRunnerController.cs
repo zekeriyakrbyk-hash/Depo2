@@ -73,7 +73,7 @@ namespace NeonSprint
                     HairPart("BackLength",PrimitiveType.Capsule,hairRoot,new Vector3(0,-.16f,-.19f),new Vector3(.40f,.72f,.25f));
                     HairPart("SideL",PrimitiveType.Capsule,hairRoot,new Vector3(-.22f,-.13f,.015f),new Vector3(.15f,.67f,.17f));
                     HairPart("SideR",PrimitiveType.Capsule,hairRoot,new Vector3(.22f,-.13f,.015f),new Vector3(.15f,.67f,.17f));
-                    if(style=="long_wavy")for(int i=0;i<4;i++)HairPart("Wave"+i,PrimitiveType.Sphere,new Vector3(0,-.28f,-.2f),new Vector3((i%2==0?-.18f:.18f),-.25f-(i/2)*.2f,-.18f),new Vector3(.12f,.22f,.13f));
+                    if(style=="long_wavy")for(int i=0;i<4;i++)HairPart("Wave"+i,PrimitiveType.Sphere,hairRoot,new Vector3((i%2==0?-.18f:.18f),-.25f-(i/2)*.2f,-.18f),new Vector3(.12f,.22f,.13f));
                     break;
                 case "ponytail":
                     HairPart("PonyBase",PrimitiveType.Sphere,hairRoot,new Vector3(0,.03f,-.24f),new Vector3(.22f,.2f,.2f));
