@@ -56,6 +56,7 @@ namespace NeonSprint.Native
             {
                 IsRunning = false;
                 runner.SetControlsEnabled(false);
+                if (world) world.SetRunning(false);
             }
         }
 
