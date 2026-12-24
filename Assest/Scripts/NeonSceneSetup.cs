@@ -7,6 +7,11 @@ public static class NeonSceneSetup
 {
     public static void Create()
     {
+        // Klasörleri oluştur ve Unity'ye tanıt
+        System.IO.Directory.CreateDirectory("Assets/Resources");
+        System.IO.Directory.CreateDirectory("Assets/Scenes");
+        AssetDatabase.Refresh();
+
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
         var cam = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener));
@@ -31,13 +36,18 @@ public static class NeonSceneSetup
         manager.runner = runner;
         manager.store = store;
 
-        System.IO.Directory.CreateDirectory("Assets/Resources");
-        System.IO.Directory.CreateDirectory("Assets/Scenes");
         if (!AssetDatabase.LoadAssetAtPath<Material>("Assets/Resources/Keep.mat"))
-            AssetDatabase.CreateAsset(new Material(Shader.Find("Standard")), "Assets/Resources/Keep.mat");
+        {
+            var shader = Shader.Find("Standard");
+            if (shader == null)
+                throw new System.Exception("Standard shader bulunamadı");
+            AssetDatabase.CreateAsset(new Material(shader), "Assets/Resources/Keep.mat");
+            AssetDatabase.SaveAssets();
+        }
 
         const string path = "Assets/Scenes/Main.unity";
-        EditorSceneManager.SaveScene(scene, path);
+        if (!EditorSceneManager.SaveScene(scene, path))
+            throw new System.Exception("Sahne kaydedilemedi: " + path);
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(path, true) };
     }
 }
