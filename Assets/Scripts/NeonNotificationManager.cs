@@ -14,6 +14,8 @@ namespace NeonSprint
         const string QuietHoursKey = "neon_quiet_hours_enabled_v1";
         const string DoNotDisturbKey = "neon_do_not_disturb_all_day_v1";
         const string RecordDateKey = "neon_record_notification_date_v1";
+        const string LastActiveKey = "neon_last_active_utc_ticks_v1";
+        const string ReturnNoticeKey = "neon_return_notice_for_ticks_v1";
         const int FirstNotificationId = 74021;
         const int MaxNotificationsPerDay = 4;
         const int RecordNotificationOffset = 10;
@@ -177,6 +179,50 @@ namespace NeonSprint
             AndroidNotificationCenter.SendNotificationWithExplicitID(notification, ChannelId, slotId);
             PlayerPrefs.SetString(RecordDateKey, today);
             PlayerPrefs.Save();
+        }
+
+        // Optional one-time return message after seven full days away.
+        void OnApplicationPause(bool paused)
+        {
+            if (!paused || !IsEnabled || !HasPermission || DoNotDisturbAllDay) return;
+            long previousTicks = long.Parse(PlayerPrefs.GetString(LastActiveKey, "0"));
+            DateTime now = DateTime.UtcNow;
+            DateTime last = previousTicks > 0 ? new DateTime(previousTicks, DateTimeKind.Utc) : now;
+            if (previousTicks > 0 && (now - last).TotalDays >= 7d)
+            {
+                long notifiedTicks = long.Parse(PlayerPrefs.GetString(ReturnNoticeKey, "0"));
+                if (notifiedTicks < last.Ticks)
+                {
+                    SchedulePriorityMessage("NEON SPRINT", "Yeni bir bölüm hazır. İstersen kaldığın yerden devam edebilirsin.", DateTime.Now.AddMinutes(1));
+                    PlayerPrefs.SetString(ReturnNoticeKey, now.Ticks.ToString());
+                }
+            }
+            PlayerPrefs.SetString(LastActiveKey, now.Ticks.ToString());
+            PlayerPrefs.Save();
+        }
+
+        // Call only with a real, configured seasonal event and its actual start/end dates.
+        public void ScheduleSeasonMessage(string title, string message, DateTime fireTime)
+        {
+            if (string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(message)) return;
+            if (!IsEnabled || !HasPermission || DoNotDisturbAllDay || fireTime <= DateTime.Now) return;
+            SchedulePriorityMessage(title, message, fireTime);
+        }
+
+        // Priority messages reuse the final selected reminder slot; no extra daily slot is created.
+        public void SchedulePriorityMessage(string title, string message, DateTime fireTime)
+        {
+            if (!IsEnabled || !HasPermission || DoNotDisturbAllDay) return;
+            int slotId = FirstNotificationId + DailyCount - 1;
+            AndroidNotificationCenter.CancelNotification(slotId);
+            var notification = new AndroidNotification
+            {
+                Title = title,
+                Text = message,
+                FireTime = MoveOutsideQuietHours(fireTime),
+                ShouldAutoCancel = true
+            };
+            AndroidNotificationCenter.SendNotificationWithExplicitID(notification, ChannelId, slotId);
         }
 
         void OnApplicationFocus(bool hasFocus)
