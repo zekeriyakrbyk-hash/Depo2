@@ -85,9 +85,10 @@ namespace NeonSprint
             // Pop is the clear first choice. Other music styles remain available.
             if(tags.Contains("pop")||tags.Contains("top 40")||tags.Contains("hits"))return 100;
             if(tags.Contains("dance")||tags.Contains("electronic")||tags.Contains("house")||tags.Contains("disco"))return 80;
-            if(tags.Contains("rock")||tags.Contains("indie")||tags.Contains("alternative"))return 70;
+            if(tags.Contains("rock")||tags.Contains("indie")||tags.Contains("alternative")||
+                tags.Contains("hip hop")||tags.Contains("hip-hop")||tags.Contains("rap"))return 70;
             if(tags.Contains("jazz")||tags.Contains("soul")||tags.Contains("funk")||tags.Contains("r&b"))return 60;
-            if(tags.Contains("hip hop")||tags.Contains("rap")||tags.Contains("reggae")||tags.Contains("country")||tags.Contains("blues")||tags.Contains("classical")||tags.Contains("metal"))return 50;
+            if(tags.Contains("reggae")||tags.Contains("country")||tags.Contains("blues")||tags.Contains("classical")||tags.Contains("metal"))return 50;
             // Arabesque is allowed, but deliberately ranked far below the preferred genres.
             if(tags.Contains("arabesk")||tags.Contains("arabesque"))return 10;
             foreach(string genre in PreferredMusicTags)
