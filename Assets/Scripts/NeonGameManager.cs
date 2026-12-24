@@ -23,6 +23,9 @@ namespace NeonSprint
         float score,elapsed,speed,spawn,invulnerable;
         int lives,gems,level=1,best;
         void Awake(){if(!runner)runner=FindAnyObjectByType<NeonRunnerController>();if(!store)store=FindObjectOfType<NeonCosmeticStore>();if(!audioSettings)audioSettings=FindObjectOfType<NeonAudioSettings>();best=PlayerPrefs.GetInt("neon-sprint-3d-best",0);}
+        void OnEnable(){if(store)store.AppearanceChanged+=ApplyAppearance;}
+        void OnDisable(){if(store)store.AppearanceChanged-=ApplyAppearance;}
+        void ApplyAppearance(RunnerAppearance appearance){if(runner)runner.ApplyAppearance(appearance);}
         void Start(){if(runner&&store)runner.ApplyAppearance(store.Appearance);}
         public void StartRun()
         {
