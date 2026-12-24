@@ -242,31 +242,62 @@ namespace NeonSprint
 
         void DrawSettings(float width, float height, float margin)
         {
-            float x = margin, y = height * .4f, panelW = width - margin * 2;
-            GUI.Box(new Rect(x, y, panelW, 292), GUIContent.none, panelStyle);
-            GUI.Label(new Rect(x + 12, y + 8, panelW - 60, 26), "OYUN AYARLARI", titleStyle);
-            if (GUI.Button(new Rect(x + panelW - 48, y + 8, 36, 30), "X")) ClosePanel();
-            if (audioSettings == null) return;
-            if (GUI.Button(new Rect(x + 12, y + 48, panelW - 24, 36), "SES: " + (audioSettings.SoundEnabled ? "AÇIK" : "KAPALI")))
+            // Fit the settings card inside the usable safe-area height on short phones.
+            float panelW = width - margin * 2;
+            float panelH = Mathf.Min(292f, Mathf.Max(190f, height - margin * 2));
+            float x = margin;
+            float y = Mathf.Clamp((height - panelH) * .5f, margin, Mathf.Max(margin, height - panelH - margin));
+            float compact = Mathf.Clamp(panelH / 292f, .72f, 1f);
+            float left = x + 12f;
+            float contentW = panelW - 24f;
+            float titleY = y + 8f;
+            GUI.Box(new Rect(x, y, panelW, panelH), GUIContent.none, panelStyle);
+            GUI.Label(new Rect(left, titleY, panelW - 60f, 26f), "OYUN AYARLARI", titleStyle);
+            if (GUI.Button(new Rect(x + panelW - 48f, titleY, 36f, 30f), "X")) ClosePanel();
+            if (audioSettings == null)
+            {
+                GUI.Label(new Rect(left, y + 48f * compact, contentW, 28f), "Ses ayarları yüklenemedi.", smallStyle);
+                return;
+            }
+
+            float row = y + 45f * compact;
+            float buttonH = 34f * compact;
+            GUIStyle compactButton = new GUIStyle(buttonStyle) { fixedHeight = buttonH };
+            if (GUI.Button(new Rect(left, row, contentW, buttonH),
+                "SES: " + (audioSettings.SoundEnabled ? "AÇIK" : "KAPALI"), compactButton))
                 audioSettings.SetSound(!audioSettings.SoundEnabled);
-            GUI.Label(new Rect(x + 12, y + 91, panelW - 24, 22), "SES SEVİYESİ: %" + audioSettings.Volume, valueStyle);
-            int newVolume = Mathf.RoundToInt(GUI.HorizontalSlider(new Rect(x + 12, y + 116, panelW - 24, 20), audioSettings.Volume, 0, 100));
+
+            GUI.Label(new Rect(left, row + 39f * compact, contentW, 20f * compact),
+                "SES SEVİYESİ: %" + audioSettings.Volume, valueStyle);
+            int newVolume = Mathf.RoundToInt(GUI.HorizontalSlider(
+                new Rect(left, row + 62f * compact, contentW, 18f * compact),
+                audioSettings.Volume, 0, 100));
             if (newVolume != audioSettings.Volume) audioSettings.SetVolume(newVolume);
-            if (GUI.Button(new Rect(x + 12, y + 143, panelW - 24, 36), "TİTREŞİM: " + (audioSettings.VibrationEnabled ? "AÇIK" : "KAPALI")))
+
+            if (GUI.Button(new Rect(left, row + 85f * compact, contentW, buttonH),
+                "TİTREŞİM: " + (audioSettings.VibrationEnabled ? "AÇIK" : "KAPALI"), compactButton))
                 audioSettings.SetVibration(!audioSettings.VibrationEnabled);
+
             if (input != null)
             {
-                GUI.Label(new Rect(x + 12, y + 181, panelW - 24, 22), "KONTROL: " + input.ControlMode.ToUpperInvariant(), valueStyle);
+                GUI.Label(new Rect(left, row + 123f * compact, contentW, 20f * compact),
+                    "KONTROL: " + input.ControlMode.ToUpperInvariant(), valueStyle);
                 float third = (panelW - 36f) / 3f;
-                if (GUI.Button(new Rect(x + 12, y + 205, third, 34), "DOKUN"))
+                float modeY = row + 145f * compact;
+                float modeH = 32f * compact;
+                if (GUI.Button(new Rect(left, modeY, third, modeH), "DOKUN", compactButton))
                     input.SetControlMode("touch");
-                if (GUI.Button(new Rect(x + 18 + third, y + 205, third, 34), "EĞİM"))
+                if (GUI.Button(new Rect(x + 18f + third, modeY, third, modeH), "EĞİM", compactButton))
                     input.SetControlMode("tilt");
-                if (GUI.Button(new Rect(x + 24 + third * 2, y + 205, third, 34), "İKİSİ"))
+                if (GUI.Button(new Rect(x + 24f + third * 2f, modeY, third, modeH), "İKİSİ", compactButton))
                     input.SetControlMode("both");
-                GUI.Label(new Rect(x + 12, y + 243, panelW - 24, 20), "EĞİM HASSASİYETİ: " + input.TiltSensitivity.ToString("0") + "°", smallStyle);
-                float sensitivity = GUI.HorizontalSlider(new Rect(x + 12, y + 263, panelW - 24, 18), input.TiltSensitivity, 10f, 30f);
-                if (Mathf.Abs(sensitivity - input.TiltSensitivity) > .4f) input.SetTiltSensitivity(sensitivity);
+                GUI.Label(new Rect(left, row + 181f * compact, contentW, 18f * compact),
+                    "EĞİM HASSASİYETİ: " + input.TiltSensitivity.ToString("0") + "°", smallStyle);
+                float sensitivity = GUI.HorizontalSlider(
+                    new Rect(left, row + 201f * compact, contentW, 18f * compact),
+                    input.TiltSensitivity, 10f, 30f);
+                if (Mathf.Abs(sensitivity - input.TiltSensitivity) > .4f)
+                    input.SetTiltSensitivity(sensitivity);
             }
         }
     }
