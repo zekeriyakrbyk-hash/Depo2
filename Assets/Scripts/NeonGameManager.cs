@@ -14,6 +14,11 @@ namespace NeonSprint
         public NeonRunnerAbilities abilities;
         public NeonCosmeticStore store;
         public NeonTrackController track;
+        public NeonStageEnvironment stageEnvironment;
+        public event Action<int,string> StageChanged;
+        public int CurrentStageNumber => stageIndex + 1;
+        public int UnlockedStage => PlayerPrefs.GetInt("neon-unlocked-stage", 1);
+        public string CurrentStageName => NeonStageEnvironment.GetStageName(stageIndex);
         [Min(1f)] public float startSpeed = 16f;
         [Min(1f)] public float maxSpeed = 35f;
         [Min(1)] public int startingLives = 2;
@@ -46,6 +51,8 @@ namespace NeonSprint
             if (!runner) runner = FindObjectOfType<NeonRunnerController>();
             if (!store) store = FindObjectOfType<NeonCosmeticStore>();
             if (!track) track = FindObjectOfType<NeonTrackController>();
+            if (!stageEnvironment) stageEnvironment = FindObjectOfType<NeonStageEnvironment>();
+            if (stageEnvironment) stageEnvironment.Initialize(track);
             if (runner && !abilities) abilities = runner.GetComponent<NeonRunnerAbilities>();
             if (runner && !abilities) abilities = runner.gameObject.AddComponent<NeonRunnerAbilities>();
             best = PlayerPrefs.GetInt("neon-sprint-3d-best", 0);
@@ -60,7 +67,7 @@ namespace NeonSprint
         {
             Clear();
             if (track) track.ResetTrack();
-            score = elapsed = 0f;
+            score = elapsed = stageElapsed = 0f;
             gems = 0;
             level = 1;
             lives = startingLives;
@@ -91,14 +98,14 @@ namespace NeonSprint
                 return;
             }
 
-            elapsed += dt;
+            elapsed += dt;\n            stageElapsed += dt;
             invulnerable = Mathf.Max(0f, invulnerable - dt);
             if (abilities) abilities.Tick(dt);
             slowTimer = Mathf.Max(0f, slowTimer - dt);
             float normalSpeed = Mathf.Min(maxSpeed, startSpeed + elapsed * 0.22f);
             speed = normalSpeed * (slowTimer > 0f ? 0.68f : 1f);
             score += dt * speed * 1.35f;
-            if (track) track.Advance(speed * dt);
+            if (track) track.Advance(speed * dt);\n            if (stageEnvironment) stageEnvironment.Tick(speed, dt);\n\n            if (normalSpeed >= stageTargetSpeed && slowTimer <= 0f)\n            {\n                CompleteStage();\n                stageStartSpeed = Mathf.Min(startSpeed + stageIndex * 0.7f, 23f);\n                stageTargetSpeed = Mathf.Min(maxSpeed + stageIndex * 1.5f, 50f);\n                normalSpeed = stageStartSpeed;\n                speed = normalSpeed;\n            }
 
             int nextLevel = Mathf.FloorToInt(score / 1200f) + 1;
             if (nextLevel > level)
@@ -119,7 +126,7 @@ namespace NeonSprint
             Publish();
         }
 
-        void SpawnPattern()
+        void CompleteStage()\n        {\n            stageIndex++;\n            level = stageIndex + 1;\n            stageElapsed = 0f;\n            int unlocked = Mathf.Max(UnlockedStage, level);\n            PlayerPrefs.SetInt("neon-unlocked-stage", unlocked);\n            PlayerPrefs.Save();\n            if (store) store.UpdateHighestLevel(level);\n            if (stageEnvironment) stageEnvironment.SetStage(stageIndex);\n            StageChanged?.Invoke(level, CurrentStageName);\n        }\n\n        void SpawnPattern()
         {
             int blockedLane = UnityEngine.Random.Range(0, 3);
             float z = -62f;
