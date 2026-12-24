@@ -114,8 +114,7 @@ namespace NeonSprint
             float buttonHeight = Mathf.Clamp(Screen.height * 0.075f, 48f, 70f);
             float totalWidth = buttonWidth * 4f + gap * 3f;
             float startX = (Screen.width - totalWidth) * 0.5f;
-            float safeBottom = Screen.height - Screen.safeArea.yMin;
-            float y = Screen.height - safeBottom - buttonHeight - 12f;
+            float y = Screen.height - Screen.safeArea.yMin - buttonHeight - 12f;
             int oldFontSize = GUI.skin.button.fontSize;
             GUI.skin.button.fontSize = Mathf.Clamp(Mathf.RoundToInt(buttonHeight * 0.28f), 12, 22);
 
