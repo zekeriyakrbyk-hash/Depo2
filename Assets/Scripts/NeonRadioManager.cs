@@ -179,7 +179,15 @@ namespace NeonSprint
 
         public void PlayStation(RadioStation station)
         {
-            if(station!=null && !busy) StartCoroutine(Play(station));
+            if (station != null && !busy)
+                StartCoroutine(PlaySelectedStation(station));
+        }
+
+        IEnumerator PlaySelectedStation(RadioStation station)
+        {
+            busy = true;
+            yield return Play(station);
+            busy = false;
         }
 
         IEnumerator Play(RadioStation station)
@@ -218,8 +226,33 @@ namespace NeonSprint
 
         public void StopRadio()
         {
-            if(audioSource) audioSource.Stop();
+            // Cancel location lookup, server requests, and pending stream downloads together.
+            StopAllCoroutines();
+            busy = false;
+            autoStarted = false;
+            foundStation = false;
+            streamStarted = false;
+
+            if (audioSource != null)
+            {
+                audioSource.Stop();
+                audioSource.clip = null;
+            }
+
+            if (Input.location.status != LocationServiceStatus.Stopped)
+                Input.location.Stop();
+
             StatusChanged?.Invoke("Yayın durduruldu.");
+        }
+
+        void OnDisable()
+        {
+            StopAllCoroutines();
+            busy = false;
+            if (Input.location.status != LocationServiceStatus.Stopped)
+                Input.location.Stop();
+            if (audioSource != null)
+                audioSource.Stop();
         }
     }
 }
