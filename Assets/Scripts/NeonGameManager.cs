@@ -22,6 +22,7 @@ namespace NeonSprint
 
         sealed class Item { public GameObject go; public string kind; public bool used; }
         readonly List<Item> items = new List<Item>();
+        readonly Dictionary<string, Stack<GameObject>> itemPools = new Dictionary<string, Stack<GameObject>>();
         readonly float[] lanes = { -2.9f, 0f, 2.9f };
         static Material gemMaterial, blockMaterial, barrierMaterial, bootMaterial, magnetMaterial, guardMaterial, hazardAccentMaterial;
         State state = State.Menu;
@@ -173,24 +174,49 @@ namespace NeonSprint
 
         void Spawn(string kind, float x, float z, float y)
         {
+            GameObject item = GetPooledItem(kind);
+            item.name = kind;
+            item.transform.SetPositionAndRotation(new Vector3(x, y, z), Quaternion.identity);
+            item.SetActive(true);
+            items.Add(new Item { go = item, kind = kind });
+        }
+
+        GameObject GetPooledItem(string kind)
+        {
+            if (itemPools.TryGetValue(kind, out Stack<GameObject> pool))
+            {
+                while (pool.Count > 0)
+                {
+                    GameObject pooled = pool.Pop();
+                    if (pooled) return pooled;
+                }
+            }
+
+            return CreateItemVisual(kind);
+        }
+
+        GameObject CreateItemVisual(string kind)
+        {
             PrimitiveType type = kind == "gem" || kind == "magnet" ? PrimitiveType.Sphere : PrimitiveType.Cube;
             GameObject item = GameObject.CreatePrimitive(type);
             item.name = kind;
-            item.transform.position = new Vector3(x,y,z);
             item.transform.localScale =
                 kind == "gem" ? Vector3.one * .38f :
                 kind == "block" ? new Vector3(1.1f,1.36f,.93f) :
                 kind == "barrier" ? new Vector3(1.37f,.65f,.73f) :
                 kind == "boot" ? new Vector3(.55f,.32f,.72f) : Vector3.one * .58f;
+
             Material material =
                 kind == "gem" ? SharedMaterial(ref gemMaterial,new Color(1f,.75f,.2f),.35f) :
                 kind == "block" ? SharedMaterial(ref blockMaterial,new Color(.9f,.15f,.5f),.25f) :
                 kind == "barrier" ? SharedMaterial(ref barrierMaterial,new Color(.2f,.8f,1f),.35f) :
                 kind == "boot" ? SharedMaterial(ref bootMaterial,new Color(.25f,.75f,.55f),.4f) :
                 SharedMaterial(ref magnetMaterial,new Color(.7f,.3f,1f),.55f);
-            var renderer = item.GetComponent<Renderer>();
+            Renderer renderer = item.GetComponent<Renderer>();
             if (renderer && material) renderer.sharedMaterial = material;
-            var collider = item.GetComponent<Collider>(); if (collider) Destroy(collider);
+            Collider collider = item.GetComponent<Collider>();
+            if (collider) Destroy(collider);
+
             if (kind == "block")
             {
                 Material accent = SharedMaterial(ref hazardAccentMaterial, new Color(1f,.78f,.24f), .45f);
@@ -205,7 +231,7 @@ namespace NeonSprint
                 AddObstacleDetail(item.transform, "BarrierSupportR", new Vector3(.53f,-.57f,0f), new Vector3(.13f,.62f,.16f), barrierMaterial);
                 AddObstacleDetail(item.transform, "BarrierReflector", new Vector3(0f,.02f,.38f), new Vector3(.92f,.13f,.035f), accent);
             }
-            items.Add(new Item { go = item, kind = kind });
+            return item;
         }
 
         void AddObstacleDetail(Transform parent, string name, Vector3 position, Vector3 scale, Material material)
@@ -345,8 +371,31 @@ namespace NeonSprint
                 SetState(State.Over);
             }
         }
-        void Remove(int index) { if (items[index].go) Destroy(items[index].go); items.RemoveAt(index); }
-        void Clear() { foreach (Item item in items) if (item.go) Destroy(item.go); items.Clear(); }
+        void ReleaseItem(GameObject item, string kind)
+        {
+            if (!item) return;
+            item.SetActive(false);
+            item.transform.rotation = Quaternion.identity;
+            if (!itemPools.TryGetValue(kind, out Stack<GameObject> pool))
+            {
+                pool = new Stack<GameObject>();
+                itemPools.Add(kind, pool);
+            }
+            pool.Push(item);
+        }
+
+        void Remove(int index)
+        {
+            Item item = items[index];
+            ReleaseItem(item.go, item.kind);
+            items.RemoveAt(index);
+        }
+
+        void Clear()
+        {
+            foreach (Item item in items) ReleaseItem(item.go, item.kind);
+            items.Clear();
+        }
         void SetState(State value) { state = value; StateChanged?.Invoke(value); }
         void Publish(bool force = false)
         {
