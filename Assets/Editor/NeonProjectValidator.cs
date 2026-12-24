@@ -29,6 +29,7 @@ public static class NeonProjectValidator
         CheckFile("Assets/Scripts/NeonAudioSettings.cs", errors, passed);
         CheckFile("Assets/Scripts/NeonAudioManager.cs", errors, passed);
         CheckFile("Assets/Scripts/NeonWorldVisuals.cs", errors, passed);
+        CheckFile("Assets/Scripts/NeonEnvironmentScroller.cs", errors, passed);
         CheckFile("Assets/Scripts/NeonRuntimeUI.cs", errors, passed);
         CheckFile("Assets/Scripts/NeonEnvironmentController.cs", errors, passed);
         CheckFile("Assets/Scripts/NeonDiagnostics.cs", errors, passed);
