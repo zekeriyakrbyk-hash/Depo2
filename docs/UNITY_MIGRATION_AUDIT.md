@@ -238,3 +238,5 @@ Still pending: actual Unity Editor compilation, scene generation, Android build,
 - The runtime HUD now resolves scene references and subscribes to game HUD/radio status events when enabled, and safely unsubscribes when disabled.
 - A subscription guard prevents duplicate handlers when Unity calls both the enable and start lifecycle paths; re-enabling the component restores updates instead of leaving the HUD disconnected.
 - Source-level lifecycle fix committed. Unity compilation and an enable/disable play-mode regression test remain pending.
+
+- Follow-up hardening: manager and radio subscriptions are tracked independently, so a component that appears after the HUD's first enable can still be subscribed during the later reference-resolution pass.
