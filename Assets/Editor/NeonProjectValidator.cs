@@ -27,9 +27,12 @@ public static class NeonProjectValidator
         CheckFile("Assets/Scripts/NeonRadioManager.cs", errors, passed);
         CheckFile("Assets/Scripts/NeonCosmeticStore.cs", errors, passed);
         CheckFile("Assets/Scripts/NeonAudioSettings.cs", errors, passed);
+        CheckFile("Assets/Scripts/NeonAudioManager.cs", errors, passed);
+        CheckFile("Assets/Scripts/NeonWorldVisuals.cs", errors, passed);
         CheckFile("Assets/Scripts/NeonRuntimeUI.cs", errors, passed);
         CheckFile("Assets/Scripts/NeonEnvironmentController.cs", errors, passed);
         CheckFile("Assets/Scripts/NeonDiagnostics.cs", errors, passed);
+        CheckFile("Assets/Plugins/Android/AndroidManifest.xml", errors, passed);
         CheckFile("Assets/Editor/NeonSceneSetup.cs", errors, passed);
         CheckFile("Assets/Editor/NeonAndroidBuild.cs", errors, passed);
 
