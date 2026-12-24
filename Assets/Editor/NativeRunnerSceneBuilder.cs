@@ -58,6 +58,7 @@ namespace NeonSprint.Editor
             game.runner = motor;
             game.world = world;
             root.AddComponent<NativeRunnerInput>();
+            root.AddComponent<NativeRunnerMenu>();
             cameraObject.GetComponent<NativeRunnerCamera>().target = player.transform;
 
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -65,7 +66,7 @@ namespace NeonSprint.Editor
             EditorBuildSettings.scenes = new[] { build };
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("Native Unity scene created. Run Play Mode and Android device tests before release.");
+            Debug.Log("Native Unity scene created with the Neon Sprint menu. Run Play Mode and Android device tests before release.");
         }
 
         static Material MakeMaterial(string name, Color color)
