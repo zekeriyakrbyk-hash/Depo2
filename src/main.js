@@ -681,6 +681,7 @@ async function fetchRadioStations(path) {
 
       return stations;
     } catch (error) {
+      window.neonDiagnostics?.record('caught-error', error);
       lastError = error;
     }
   }
@@ -742,6 +743,7 @@ async function findNearbyStations() {
     });
     renderStations(await fetchRadioStations(`/json/stations/search?${params}`));
   } catch (error) {
+      window.neonDiagnostics?.record('caught-error', error);
     radioMessage(error.message || 'Konumla arama başarısız oldu. Şehir adıyla deneyebilirsin.', 'Konum araması yapılamadı');
   } finally {
     radioSearchBusy = false;
@@ -759,6 +761,7 @@ async function findCityStations(city) {
     const path = `/json/stations/bycity/${encodeURIComponent(cleanCity)}?hidebroken=true&is_https=true&limit=25&order=clickcount&reverse=true`;
     renderStations(await fetchRadioStations(path));
   } catch (error) {
+      window.neonDiagnostics?.record('caught-error', error);
     radioMessage(error.message || 'Radyo listesi alınamadı. İnternet bağlantını kontrol et.', 'Arama başarısız');
   } finally {
     radioSearchBusy = false;
@@ -815,6 +818,7 @@ async function stopRadio() {
   try {
     await showRadioCloseAd();
   } catch (error) {
+      window.neonDiagnostics?.record('caught-error', error);
     announce(error.message || 'Radyo durdu; reklam şu anda gösterilemiyor.');
   }
 }
@@ -874,6 +878,7 @@ async function setControlMode(mode, requestPermission = true) {
           return;
         }
       } catch (error) {
+      window.neonDiagnostics?.record('caught-error', error);
         settingsStatus.textContent = error instanceof Error ? error.message : 'Eğim sensörüne erişilemedi.';
         return;
       }
@@ -1094,6 +1099,7 @@ continueButton.addEventListener('click', async () => {
     continueButton.hidden = true;
     announce('BİR ŞANS DAHA!');
   } catch (error) {
+      window.neonDiagnostics?.record('caught-error', error);
     announce(error.message || 'Reklam şu anda kullanılamıyor.');
   } finally {
     continueButton.disabled = false;
@@ -1112,6 +1118,7 @@ rewardLifeButton.addEventListener('click', async () => {
     rewardLifeButton.hidden = true;
     announce('+1 ENERJİ');
   } catch (error) {
+      window.neonDiagnostics?.record('caught-error', error);
     announce(error.message || 'Reklam şu anda kullanılamıyor.');
   } finally {
     rewardLifeButton.disabled = false;
