@@ -31,6 +31,9 @@ namespace NeonSprint
         const string DayKey = "neon-daily-date";
         const string TasksKey = "neon-daily-tasks-v1";
         const string BoardKey = "neon-local-leaderboard-v1";
+        const string StreakDayKey = "neon-active-streak-day-v1";
+        const string CurrentStreakKey = "neon-active-streak-current-v1";
+        const string BestStreakKey = "neon-active-streak-best-v1";
         readonly List<NeonDailyTask> tasks = new List<NeonDailyTask>();
         readonly List<NeonLeaderboardEntry> board = new List<NeonLeaderboardEntry>();
         public IReadOnlyList<NeonDailyTask> Tasks => tasks;
@@ -47,6 +50,24 @@ namespace NeonSprint
         public void RefreshToday() { EnsureToday(); }
         public int CompletedCount { get; private set; }
         public string Today => DateTime.Now.ToString("yyyy-MM-dd");
+        public int CurrentActiveDayStreak => PlayerPrefs.GetInt(CurrentStreakKey, 0);
+        public int BestActiveDayStreak => PlayerPrefs.GetInt(BestStreakKey, 0);
+
+        // A missed day does not remove rewards or challenge progress.
+        public void RecordActiveDay()
+        {
+            string today = Today;
+            string previous = PlayerPrefs.GetString(StreakDayKey, "");
+            if (previous == today) return;
+            int current = PlayerPrefs.GetInt(CurrentStreakKey, 0);
+            if (DateTime.TryParse(previous, out DateTime previousDate) &&
+                previousDate.Date == DateTime.Now.Date.AddDays(-1)) current++;
+            else current = 1;
+            PlayerPrefs.SetString(StreakDayKey, today);
+            PlayerPrefs.SetInt(CurrentStreakKey, current);
+            PlayerPrefs.SetInt(BestStreakKey, Mathf.Max(PlayerPrefs.GetInt(BestStreakKey, 0), current));
+            PlayerPrefs.Save();
+        }
 
         void Awake()
         {
