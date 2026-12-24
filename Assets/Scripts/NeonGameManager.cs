@@ -15,7 +15,7 @@ namespace NeonSprint
         public NeonCosmeticStore store;
         [Min(1f)] public float startSpeed = 16f;
         [Min(1f)] public float maxSpeed = 35f;
-        [Min(1)] public int startingLives = 3;
+        [Min(1)] public int startingLives = 2;
 
         sealed class Item
         {
@@ -25,7 +25,7 @@ namespace NeonSprint
         }
 
         readonly List<Item> items = new List<Item>();
-        static readonly float[] Lanes = { -2.9f, 0f, 2.9f };
+        static readonly float[] Lanes = { -1.85f, 0f, 1.85f };
         // Reuse pickup/obstacle materials instead of allocating a new GPU material on every spawn.
         static readonly Dictionary<string, Material> SharedMaterials = new Dictionary<string, Material>();
         State state = State.Menu;
@@ -35,7 +35,7 @@ namespace NeonSprint
         public int BestScore => best;
         public int CurrentScore => Mathf.FloorToInt(score);
 
-        float score, elapsed, speed, spawn, invulnerable;
+        float score, elapsed, speed, spawn, invulnerable, slowTimer;
         int lives, gems, level = 1, best;
 
         void Awake()
@@ -62,6 +62,7 @@ namespace NeonSprint
             speed = startSpeed;
             spawn = 0.7f;
             invulnerable = 0f;
+            slowTimer = 0f;
             if (abilities) abilities.ResetAbilities();
             if (runner)
             {
@@ -87,7 +88,9 @@ namespace NeonSprint
             elapsed += dt;
             invulnerable = Mathf.Max(0f, invulnerable - dt);
             if (abilities) abilities.Tick(dt);
-            speed = Mathf.Min(maxSpeed, startSpeed + elapsed * 0.22f);
+            slowTimer = Mathf.Max(0f, slowTimer - dt);
+            float normalSpeed = Mathf.Min(maxSpeed, startSpeed + elapsed * 0.22f);
+            speed = normalSpeed * (slowTimer > 0f ? 0.68f : 1f);
             score += dt * speed * 1.35f;
 
             int nextLevel = Mathf.FloorToInt(score / 1200f) + 1;
@@ -122,24 +125,30 @@ namespace NeonSprint
                     Spawn("gem", Lanes[gemLane], z - 1f - i * 3.2f, 1.15f);
             }
 
-            if (UnityEngine.Random.value > 0.8f)
+            // Low crossbars require a slide; they appear in a separate lane.
+            if (UnityEngine.Random.value > 0.68f)
                 Spawn("barrier", Lanes[(blockedLane + 1) % 3], z - 15f, 0.45f);
 
-            // Temporary abilities are occasional pickups, not constant clutter.
-            if (UnityEngine.Random.value > 0.88f)
+            // Rare special abilities, spaced farther from the normal obstacle pattern.
+            float specialRoll = UnityEngine.Random.value;
+            if (specialRoll > 0.975f)
+                Spawn("flight", Lanes[UnityEngine.Random.Range(0, 3)], z - 38f, 1.15f);
+            else if (specialRoll > 0.94f)
+                Spawn("longjump", Lanes[UnityEngine.Random.Range(0, 3)], z - 32f, 1.05f);
+            else if (specialRoll > 0.87f)
                 Spawn(UnityEngine.Random.value > 0.5f ? "magnet" : "shoes",
                     Lanes[UnityEngine.Random.Range(0, 3)], z - 24f, 1.05f);
         }
 
         void Spawn(string kind, float x, float z, float y)
         {
-            bool orb = kind == "gem" || kind == "magnet";
+            bool orb = kind == "gem" || kind == "magnet" || kind == "flight" || kind == "longjump";
             GameObject go = GameObject.CreatePrimitive(orb ? PrimitiveType.Sphere : PrimitiveType.Cube);
             go.name = kind;
             go.transform.position = new Vector3(x, y, z);
 
             if (kind == "gem") go.transform.localScale = Vector3.one * 0.38f;
-            else if (kind == "magnet") go.transform.localScale = Vector3.one * 0.62f;
+            else if (kind == "magnet" || kind == "flight" || kind == "longjump") go.transform.localScale = Vector3.one * 0.62f;
             else if (kind == "shoes") go.transform.localScale = new Vector3(0.72f, 0.42f, 0.85f);
             else if (kind == "block") go.transform.localScale = new Vector3(1.1f, 1.36f, 0.93f);
             else go.transform.localScale = new Vector3(1.37f, 0.65f, 0.73f);
@@ -168,6 +177,8 @@ namespace NeonSprint
             material.name = "Neon_" + kind;
             material.color = kind == "gem" ? new Color(1f, 0.75f, 0.2f)
                 : kind == "magnet" ? new Color(0.2f, 0.85f, 1f)
+                : kind == "flight" ? new Color(0.65f, 0.45f, 1f)
+                : kind == "longjump" ? new Color(1f, 0.45f, 0.15f)
                 : kind == "shoes" ? new Color(0.3f, 1f, 0.55f)
                 : new Color(0.9f, 0.15f, 0.5f);
             SharedMaterials[kind] = material;
@@ -215,6 +226,20 @@ namespace NeonSprint
                         continue;
                     }
 
+                    if (item.kind == "longjump")
+                    {
+                        if (abilities) abilities.ActivateLongJump();
+                        Remove(i);
+                        continue;
+                    }
+
+                    if (item.kind == "flight")
+                    {
+                        if (abilities) abilities.ActivateFlight();
+                        Remove(i);
+                        continue;
+                    }
+
                     if (item.kind == "block" && playerY < 1.15f && invulnerable <= 0f)
                     {
                         item.used = true;
@@ -243,8 +268,10 @@ namespace NeonSprint
         void Hit()
         {
             lives = Mathf.Max(0, lives - 1);
-            invulnerable = 1.25f;
+            invulnerable = 1.35f;
             score = Mathf.Max(0f, score - 100f);
+            // First collision slows the runner briefly; the second ends the run.
+            slowTimer = lives > 0 ? 2.8f : 0f;
             if (lives <= 0)
             {
                 best = Mathf.Max(best, Mathf.FloorToInt(score));
