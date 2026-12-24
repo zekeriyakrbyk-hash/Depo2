@@ -151,3 +151,10 @@ Still pending: actual Unity Editor compilation, scene generation, Android build,
 - Roadside rows and lane marks now advance and recycle entirely through localPosition.
 - This avoids mixing world-space movement with local-space recycle thresholds when the scenery root is transformed in a scene.
 - Existing spacing, speeds, and recycle distances are unchanged. Unity scene verification remains pending.
+
+
+## Radio station filtering hardening (2026-12-25)
+
+- Expanded music genre matching for pop, rock, dance, electronic, jazz, hits/top 40, disco, indie, house, techno, soul, funk, blues, reggae, and related music tags.
+- Candidate streams are now accepted only when the selected resolved/fallback URL parses as an absolute HTTPS URL, matching the secure-stream search requirement.
+- Live endpoint availability, station metadata quality, and playback on Android still require network/device testing.
