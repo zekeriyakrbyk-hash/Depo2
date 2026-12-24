@@ -129,3 +129,11 @@ Still pending: actual Unity Editor compilation, scene generation, Android build,
 - Added lightweight procedural movement to the guard and dog visuals after a collision: alternating vertical bounce and subtle body rotation.
 - Animation reuses existing transforms and creates no per-frame GameObjects or animation clips.
 - This is a visual placeholder animation, not a skeletal rig or final character asset. Unity compilation and device performance checks remain outstanding.
+
+
+## Obstacle visual pass (2026-12-25)
+
+- Added emissive warning bands and side markers to block obstacles.
+- Added support feet and a reflective strip to barrier obstacles.
+- Decorative pieces have their colliders removed; gameplay collision remains governed by the existing obstacle logic.
+- Shared materials are reused to avoid allocating a new material for each obstacle. Unity compilation, visual review, and device performance checks are still pending.
