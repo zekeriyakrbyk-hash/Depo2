@@ -144,3 +144,10 @@ Still pending: actual Unity Editor compilation, scene generation, Android build,
 - After the opening 12 seconds, some spawn waves now include a second obstacle in a different lane, staggered 10.5 world units behind the first.
 - The pair alternates block/barrier types and reserves the third lane as a route through the pattern; optional crystals can mark that route.
 - The pattern is chance-based, preserving single-obstacle waves and avoiding a constant maximum-density sequence. Gameplay balance still needs playtesting in Unity.
+
+
+## Scenery transform-space correction (2026-12-25)
+
+- Roadside rows and lane marks now advance and recycle entirely through localPosition.
+- This avoids mixing world-space movement with local-space recycle thresholds when the scenery root is transformed in a scene.
+- Existing spacing, speeds, and recycle distances are unchanged. Unity scene verification remains pending.
