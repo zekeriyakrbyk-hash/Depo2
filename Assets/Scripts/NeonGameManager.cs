@@ -142,14 +142,25 @@ namespace NeonSprint
             string kind = pattern == 0 ? "block" : pattern == 1 ? "barrier" : (UnityEngine.Random.value > .5f ? "block" : "barrier");
             float z = -62f;
             Spawn(kind, lanes[blocked], z, 0f);
-            int gemLane = (blocked + 1 + UnityEngine.Random.Range(0,2)) % 3;
+            // Occasionally add a second, staggered hazard after the opening section.
+            // It occupies a different lane and leaves the third lane available.
+            bool staggeredPair = elapsed > 12f && UnityEngine.Random.value > .78f;
+            int secondBlocked = (blocked + 1) % 3;
+            int gemLane = staggeredPair ? (blocked + 2) % 3 : (blocked + 1 + UnityEngine.Random.Range(0,2)) % 3;
+            if (staggeredPair)
+            {
+                string secondKind = kind == "block" ? "barrier" : "block";
+                Spawn(secondKind, lanes[secondBlocked], z - 10.5f, 0f);
+            }
             if (UnityEngine.Random.value > .22f)
             {
                 Spawn("gem", lanes[gemLane], z - 1f, 1.15f);
                 if (UnityEngine.Random.value > .48f) Spawn("gem", lanes[gemLane], z - 4.2f, 1.15f);
                 if (UnityEngine.Random.value > .65f) Spawn("gem", lanes[gemLane], z - 7.4f, 1.15f);
+                if (staggeredPair && UnityEngine.Random.value > .45f)
+                    Spawn("gem", lanes[gemLane], z - 11.8f, 1.15f);
             }
-            if (UnityEngine.Random.value > .82f)
+            if (!staggeredPair && UnityEngine.Random.value > .82f)
             {
                 int sideLane = (blocked + 2) % 3;
                 Spawn("gem", lanes[sideLane], z - 2.5f, 1.15f);
