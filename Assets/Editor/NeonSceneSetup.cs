@@ -17,11 +17,11 @@ public static class NeonSceneSetup
 
         var cam = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener));
         cam.tag = "MainCamera";
-        cam.transform.position = new Vector3(0, 5.5f, 11f);
+        cam.transform.position = new Vector3(0, 6.3f, 14.5f);
         // The runner is at +Z; the road and approaching obstacles extend toward -Z.
         // Aim down the road so the player and incoming gameplay are both visible.
         cam.transform.LookAt(new Vector3(0f, 1f, -18f));
-        cam.GetComponent<Camera>().fieldOfView = 62f;
+        cam.GetComponent<Camera>().fieldOfView = 65f;
         cam.GetComponent<Camera>().nearClipPlane = 0.1f;
         cam.GetComponent<Camera>().farClipPlane = 180f;
         cam.GetComponent<Camera>().clearFlags = CameraClearFlags.SolidColor;
