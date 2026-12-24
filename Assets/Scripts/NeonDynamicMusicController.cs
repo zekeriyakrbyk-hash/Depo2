@@ -43,8 +43,10 @@ namespace NeonSprint
             if (next == stage) return;
             stage = next;
             AudioClip nextClip = BuildOriginalLoop(stage);
+            AudioClip previous = source.clip;
             source.Stop();
             source.clip = nextClip;
+            if (previous) Destroy(previous);
             source.pitch = 1f;
             source.Play();
         }
@@ -105,7 +107,7 @@ namespace NeonSprint
                     value += (Mathf.Sin(2f * Mathf.PI * leadHz * time)
                         + 0.35f * Mathf.Sin(4f * Mathf.PI * leadHz * time)) * pluck * 0.075f;
                 }
-                float fadeEdge = Mathf.Min(1f, i / 500f, (length - 1 - i) / 500f);
+                float fadeEdge = Mathf.Min(1f, Mathf.Min(i / 500f, (length - 1 - i) / 500f));
                 samples[i] = Mathf.Clamp(value * fadeEdge, -0.85f, 0.85f);
             }
             AudioClip clip = AudioClip.Create("Neon_Original_Dynamic_Score_" + theme, length, 1, SampleRate, false);
