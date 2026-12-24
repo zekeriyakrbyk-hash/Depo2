@@ -22,6 +22,8 @@ public static class NeonSceneSetup
         cam.GetComponent<Camera>().clearFlags = CameraClearFlags.SolidColor;
         cam.GetComponent<Camera>().backgroundColor = new Color(.03f, .02f, .08f);
 
+        CreateEnvironment();
+
         var light = new GameObject("Light").AddComponent<Light>();
         light.type = LightType.Directional;
         light.transform.rotation = Quaternion.Euler(50, 150, 0);
@@ -60,5 +62,65 @@ public static class NeonSceneSetup
         else
             buildScenes.Add(new EditorBuildSettingsScene(path, true));
         EditorBuildSettings.scenes = buildScenes.ToArray();
+    }
+
+    static void CreateEnvironment()
+    {
+        Material road = MakeMaterial("Road", new Color(0.075f, 0.09f, 0.12f));
+        Material sidewalk = MakeMaterial("Sidewalk", new Color(0.34f, 0.39f, 0.43f));
+        Material stripe = MakeMaterial("LaneStripe", new Color(0.82f, 0.86f, 0.82f));
+        Material[] buildingMats =
+        {
+            MakeMaterial("BuildingBlue", new Color(0.18f, 0.28f, 0.38f)),
+            MakeMaterial("BuildingTeal", new Color(0.20f, 0.37f, 0.38f)),
+            MakeMaterial("BuildingWarm", new Color(0.40f, 0.31f, 0.29f))
+        };
+
+        MakeBox("Road", new Vector3(0f, -0.30f, -28f), new Vector3(10f, 0.4f, 150f), road);
+        MakeBox("LeftSidewalk", new Vector3(-6.1f, -0.16f, -28f), new Vector3(2.1f, 0.25f, 150f), sidewalk);
+        MakeBox("RightSidewalk", new Vector3(6.1f, -0.16f, -28f), new Vector3(2.1f, 0.25f, 150f), sidewalk);
+
+        for (int z = -96; z <= 24; z += 10)
+        {
+            MakeBox("LaneMarkL_" + z, new Vector3(-1.45f, -0.075f, z),
+                new Vector3(0.07f, 0.025f, 4.2f), stripe);
+            MakeBox("LaneMarkR_" + z, new Vector3(1.45f, -0.075f, z),
+                new Vector3(0.07f, 0.025f, 4.2f), stripe);
+        }
+
+        for (int i = 0; i < 7; i++)
+        {
+            float z = -82f + i * 18f;
+            float height = 7f + (i % 3) * 2.5f;
+            MakeBox("Building_L_" + i, new Vector3(-9.2f, height * 0.5f - 0.2f, z),
+                new Vector3(4.2f, height, 10f), buildingMats[i % buildingMats.Length]);
+            MakeBox("Building_R_" + i, new Vector3(9.2f, height * 0.5f - 0.2f, z - 7f),
+                new Vector3(4.2f, height + 2f, 10f), buildingMats[(i + 1) % buildingMats.Length]);
+        }
+    }
+
+    static Material MakeMaterial(string name, Color color)
+    {
+        var shader = Shader.Find("Standard");
+        if (shader == null)
+            throw new System.Exception("Standard shader bulunamadı");
+        var material = new Material(shader);
+        material.name = name;
+        material.color = color;
+        return material;
+    }
+
+    static void MakeBox(string name, Vector3 position, Vector3 scale, Material material)
+    {
+        var box = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        box.name = name;
+        box.transform.position = position;
+        box.transform.localScale = scale;
+        var renderer = box.GetComponent<Renderer>();
+        if (renderer != null)
+            renderer.sharedMaterial = material;
+        var collider = box.GetComponent<Collider>();
+        if (collider != null)
+            Object.DestroyImmediate(collider);
     }
 }
