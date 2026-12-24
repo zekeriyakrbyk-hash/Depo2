@@ -43,6 +43,8 @@ namespace NeonSprint
             if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.W) ||
                 Input.GetKeyDown(KeyCode.Space))
                 runner.Jump();
+            if (Input.GetKeyDown(KeyCode.DownArrow) || Input.GetKeyDown(KeyCode.S))
+                runner.Slide();
 
             HandleTouch();
 #endif
@@ -72,6 +74,8 @@ namespace NeonSprint
                         runner.MoveLane(delta.x < 0f ? -1 : 1);
                     else if (delta.y >= swipeThreshold)
                         runner.Jump();
+                    else if (delta.y <= -swipeThreshold)
+                        runner.Slide();
                     else if (delta.sqrMagnitude < swipeThreshold * swipeThreshold)
                         runner.Jump();
 
