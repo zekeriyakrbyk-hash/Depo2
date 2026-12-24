@@ -16,6 +16,7 @@ namespace NeonSprint
         int score, gems, lives;
         string radioStatus = "Müzik aranıyor…";
         bool showStore, showRadio, showSettings;
+        bool volumeDragging;
         Vector2 storeScroll;
 
         GUIStyle panelStyle, titleStyle, valueStyle, smallStyle, buttonStyle;
@@ -185,13 +186,16 @@ namespace NeonSprint
         void DrawSettings(float width, float height, float margin)
         {
             float x = margin, y = height * .4f, panelW = width - margin * 2;
-            GUI.Box(new Rect(x, y, panelW, 170), GUIContent.none, panelStyle);
+            GUI.Box(new Rect(x, y, panelW, 212), GUIContent.none, panelStyle);
             GUI.Label(new Rect(x + 12, y + 8, panelW - 60, 26), "OYUN AYARLARI", titleStyle);
             if (GUI.Button(new Rect(x + panelW - 48, y + 8, 36, 30), "X")) showSettings = false;
             if (audioSettings == null) return;
             if (GUI.Button(new Rect(x + 12, y + 48, panelW - 24, 36), "SES: " + (audioSettings.SoundEnabled ? "AÇIK" : "KAPALI")))
                 audioSettings.SetSound(!audioSettings.SoundEnabled);
-            if (GUI.Button(new Rect(x + 12, y + 92, panelW - 24, 36), "TİTREŞİM: " + (audioSettings.VibrationEnabled ? "AÇIK" : "KAPALI")))
+            GUI.Label(new Rect(x + 12, y + 91, panelW - 24, 22), "SES SEVİYESİ: %" + audioSettings.Volume, valueStyle);
+            int newVolume = Mathf.RoundToInt(GUI.HorizontalSlider(new Rect(x + 12, y + 116, panelW - 24, 20), audioSettings.Volume, 0, 100));
+            if (newVolume != audioSettings.Volume) audioSettings.SetVolume(newVolume);
+            if (GUI.Button(new Rect(x + 12, y + 143, panelW - 24, 36), "TİTREŞİM: " + (audioSettings.VibrationEnabled ? "AÇIK" : "KAPALI")))
                 audioSettings.SetVibration(!audioSettings.VibrationEnabled);
         }
     }
