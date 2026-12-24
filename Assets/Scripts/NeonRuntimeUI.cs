@@ -108,11 +108,13 @@ namespace NeonSprint
         {
             if (manager == null) return;
             EnsureStyles();
-            float scale = Mathf.Clamp(Screen.width / 420f, .78f, 1.35f);
+            Rect safe = Screen.safeArea;
+            float safeTop = Screen.height - safe.yMax;
+            float scale = Mathf.Clamp(safe.width / 420f, .78f, 1.35f);
             Matrix4x4 oldMatrix = GUI.matrix;
-            GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
-            float w = Screen.width / scale;
-            float h = Screen.height / scale;
+            GUI.matrix = Matrix4x4.TRS(new Vector3(safe.xMin, safeTop, 0f), Quaternion.identity, new Vector3(scale, scale, 1f));
+            float w = safe.width / scale;
+            float h = safe.height / scale;
             float margin = 12f;
 
             GUI.color = new Color(.035f, .045f, .09f, .86f);
@@ -140,13 +142,18 @@ namespace NeonSprint
             {
                 float bw = Mathf.Min(w - 40, 320);
                 GUI.color = new Color(.30f, .88f, .76f, .98f);
-                if (GUI.Button(new Rect((w - bw) / 2, h * .68f, bw, 58), "KOŞUYA BAŞLA", buttonStyle))
+                if (GUI.Button(new Rect((w - bw) / 2, h * .68f, bw, 58), manager.IsGameOver ? "YENİDEN KOŞ" : "KOŞUYA BAŞLA", buttonStyle))
                     manager.StartRun();
                 GUI.color = Color.white;
             }
-            else if (!manager.IsRunning)
+            else if (manager.IsPaused)
             {
                 GUI.Box(new Rect(w * .2f, h * .43f, w * .6f, 62), "OYUN DURAKLATILDI", panelStyle);
+            }
+            else if (manager.IsGameOver)
+            {
+                GUI.Box(new Rect(w * .16f, h * .39f, w * .68f, 82),
+                    "KOŞU BİTTİ\nSKOR: " + score + "   EN İYİ: " + manager.BestScore, panelStyle);
             }
 
             if (showStore) DrawStore(w, h, margin);
