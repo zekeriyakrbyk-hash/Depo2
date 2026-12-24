@@ -83,7 +83,7 @@ namespace NeonSprint
                 {
                     if((it.kind=="gem"||it.kind=="boost")&&Mathf.Abs(t.position.y-(py+1.05f))<1f)
                     {it.used=true;if(it.kind=="gem"){gems++;score+=50;if(store)store.AddEarnedCrystals(1);}else if(runner)runner.AddJumpBoost();Remove(i);continue;}
-                    if(it.kind!="gem"&&invulnerable<=0)
+                    if(it.kind!="gem"&&it.kind!="boost"&&invulnerable<=0)
                     {it.used=true;if(it.kind=="block"||(it.kind=="barrier"&&py<.82f&&(runner==null||!runner.IsSliding)))Hit();}
                 }
                 if(t.position.z>5)Remove(i);
