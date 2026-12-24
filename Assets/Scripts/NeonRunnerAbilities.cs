@@ -20,6 +20,12 @@ namespace NeonSprint
         float slideTimer;
         float magnetTimer;
         float shoeShieldTimer;
+        Transform visualRoot;
+
+        void Awake()
+        {
+            visualRoot = transform.Find("RunnerVisual");
+        }
 
         public void Tick(float deltaTime)
         {
@@ -31,6 +37,13 @@ namespace NeonSprint
             }
             magnetTimer = Mathf.Max(0f, magnetTimer - dt);
             shoeShieldTimer = Mathf.Max(0f, shoeShieldTimer - dt);
+            if (visualRoot)
+            {
+                Vector3 targetScale = IsSliding ? new Vector3(1f, 0.58f, 1f) : Vector3.one;
+                visualRoot.localScale = Vector3.Lerp(visualRoot.localScale, targetScale, 1f - Mathf.Exp(-18f * dt));
+                Vector3 targetPosition = IsSliding ? new Vector3(0f, 0.22f, 0f) : Vector3.zero;
+                visualRoot.localPosition = Vector3.Lerp(visualRoot.localPosition, targetPosition, 1f - Mathf.Exp(-18f * dt));
+            }
         }
 
         public void BeginSlide()
