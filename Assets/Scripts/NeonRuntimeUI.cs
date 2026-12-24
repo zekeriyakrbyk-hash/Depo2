@@ -31,10 +31,6 @@ namespace NeonSprint
             if (!radio) radio = FindObjectOfType<NeonRadioManager>();
         }
 
-        void OnEnable()
-        {
-        }
-
         void Start()
         {
             // Resolve references again after all scene components have awakened.
@@ -45,10 +41,8 @@ namespace NeonSprint
             if (manager != null)
             {
                 manager.HudChanged += OnHudChanged;
-                manager.StateChanged += OnStateChanged;
             }
             if (radio != null) radio.StatusChanged += OnRadioStatus;
-            if (store != null) store.WalletChanged += OnWalletChanged;
         }
 
         void OnDestroy()
@@ -61,19 +55,15 @@ namespace NeonSprint
             if (manager != null)
             {
                 manager.HudChanged -= OnHudChanged;
-                manager.StateChanged -= OnStateChanged;
             }
             if (radio != null) radio.StatusChanged -= OnRadioStatus;
-            if (store != null) store.WalletChanged -= OnWalletChanged;
         }
 
         void OnHudChanged(int newScore, int newGems, int newLives)
         {
             score = newScore; gems = newGems; lives = newLives;
         }
-        void OnStateChanged(NeonGameManager.State state) { }
         void OnRadioStatus(string status) { radioStatus = status ?? ""; }
-        void OnWalletChanged(int wallet) { }
 
         void EnsureStyles()
         {
@@ -113,9 +103,9 @@ namespace NeonSprint
 
             float buttonY = margin + 78;
             float buttonW = Mathf.Max(62, (w - margin * 2 - 18) / 4f);
-            if (GUI.Button(new Rect(margin, buttonY, buttonW, 36), "MAĞAZA", buttonStyle)) showStore = !showStore;
-            if (GUI.Button(new Rect(margin + buttonW + 6, buttonY, buttonW, 36), "RADYO", buttonStyle)) showRadio = !showRadio;
-            if (GUI.Button(new Rect(margin + (buttonW + 6) * 2, buttonY, buttonW, 36), "AYAR", buttonStyle)) showSettings = !showSettings;
+            if (GUI.Button(new Rect(margin, buttonY, buttonW, 36), "MAĞAZA", buttonStyle)) { showStore = !showStore; showRadio = false; showSettings = false; }
+            if (GUI.Button(new Rect(margin + buttonW + 6, buttonY, buttonW, 36), "RADYO", buttonStyle)) { showRadio = !showRadio; showStore = false; showSettings = false; }
+            if (GUI.Button(new Rect(margin + (buttonW + 6) * 2, buttonY, buttonW, 36), "AYAR", buttonStyle)) { showSettings = !showSettings; showStore = false; showRadio = false; }
             if (manager.IsRunning)
             {
                 if (GUI.Button(new Rect(margin + (buttonW + 6) * 3, buttonY, buttonW, 36), "DURAKLAT", buttonStyle)) manager.Pause();
