@@ -3,14 +3,15 @@ using UnityEngine;
 namespace NeonSprint
 {
     /// <summary>
-    /// Minimal keyboard and touch controls for the generated runner scene.
-    /// Horizontal swipes change lanes; upward swipes and taps jump.
+    /// Keyboard and mobile swipe input for the Unity runner.
+    /// Left/right changes lanes, up jumps, down slides.
     /// </summary>
     public sealed class NeonInputController : MonoBehaviour
     {
         public NeonGameManager manager;
         public NeonRunnerController runner;
-        public float swipeThreshold = 55f;
+        public NeonRunnerAbilities abilities;
+        [Min(10f)] public float swipeThreshold = 55f;
 
         int activeFingerId = -1;
         Vector2 touchStart;
@@ -19,17 +20,12 @@ namespace NeonSprint
         {
             if (!manager) manager = FindObjectOfType<NeonGameManager>();
             if (!runner) runner = FindObjectOfType<NeonRunnerController>();
+            if (runner && !abilities) abilities = runner.GetComponent<NeonRunnerAbilities>();
         }
 
         void Update()
         {
-            if (manager == null || runner == null)
-            {
-                activeFingerId = -1;
-                return;
-            }
-
-            if (!manager.IsRunning)
+            if (!manager || !runner || !manager.IsRunning)
             {
                 activeFingerId = -1;
                 return;
@@ -43,9 +39,16 @@ namespace NeonSprint
             if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.W) ||
                 Input.GetKeyDown(KeyCode.Space))
                 runner.Jump();
+            if (Input.GetKeyDown(KeyCode.DownArrow) || Input.GetKeyDown(KeyCode.S))
+                Slide();
 
             HandleTouch();
 #endif
+        }
+
+        void Slide()
+        {
+            if (abilities) abilities.BeginSlide();
         }
 
 #if ENABLE_LEGACY_INPUT_MANAGER
@@ -61,17 +64,17 @@ namespace NeonSprint
                     continue;
                 }
 
-                if (touch.fingerId != activeFingerId)
-                    continue;
+                if (touch.fingerId != activeFingerId) continue;
 
                 if (touch.phase == TouchPhase.Ended)
                 {
                     Vector2 delta = touch.position - touchStart;
-                    if (Mathf.Abs(delta.x) >= swipeThreshold &&
-                        Mathf.Abs(delta.x) > Mathf.Abs(delta.y))
+                    if (Mathf.Abs(delta.x) >= swipeThreshold && Mathf.Abs(delta.x) > Mathf.Abs(delta.y))
                         runner.MoveLane(delta.x < 0f ? -1 : 1);
                     else if (delta.y >= swipeThreshold)
                         runner.Jump();
+                    else if (delta.y <= -swipeThreshold)
+                        Slide();
                     else if (delta.sqrMagnitude < swipeThreshold * swipeThreshold)
                         runner.Jump();
 
@@ -90,13 +93,10 @@ namespace NeonSprint
 
         void OnGUI()
         {
-            if (manager == null || !manager.CanStartRun)
-                return;
-
+            if (manager == null || !manager.CanStartRun) return;
             float width = Mathf.Min(Screen.width * 0.72f, 360f);
             const float height = 64f;
-            var rect = new Rect((Screen.width - width) * 0.5f,
-                                Screen.height * 0.70f, width, height);
+            var rect = new Rect((Screen.width - width) * 0.5f, Screen.height * 0.70f, width, height);
             if (GUI.Button(rect, "OYUNA BASLA / YENIDEN BASLA"))
                 manager.StartRun();
         }
