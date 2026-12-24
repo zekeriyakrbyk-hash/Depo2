@@ -43,9 +43,21 @@ namespace NeonSprint
                         var data=JsonUtility.FromJson<RadioList>("{\"items\":"+req.downloadHandler.text+"}");
                         if(data!=null&&data.items!=null)
                         {
-                            var music=new List<RadioStation>();
+                            var ranked=new List<RadioStation>();
                             foreach(var s in data.items)
-                                if(IsMusicStation(s)) music.Add(s);
+                                if(MusicPriority(s)>=0) ranked.Add(s);
+                            ranked.Sort((a,b)=>MusicPriority(b).CompareTo(MusicPriority(a)));
+                            // Keep arabesque as an occasional fallback, never the dominant station type.
+                            var music=new List<RadioStation>();
+                            int arabesqueCount=0;
+                            foreach(var s in ranked)
+                            {
+                                bool arabesque=((s.tags??"").ToLowerInvariant().Contains("arabesk")||
+                                    (s.tags??"").ToLowerInvariant().Contains("arabesque"));
+                                if(arabesque && arabesqueCount>=1) continue;
+                                if(arabesque) arabesqueCount++;
+                                music.Add(s);
+                            }
                             StationsLoaded?.Invoke(music.ToArray());
                             if(music.Count>0)yield return Play(music[0]);else StatusChanged?.Invoke("Uygun müzik istasyonu bulunamadı.");
                             busy=false;yield break;
@@ -55,23 +67,33 @@ namespace NeonSprint
             }
             busy=false;StatusChanged?.Invoke("Radyo sunucularına ulaşılamadı. Bağlantıyı kontrol et.");
         }
-        static readonly string[] MusicTags={
-            "music","pop","rock","dance","electronic","electronica","jazz","hits",
-            "disco","house","techno","classical","metal","indie","alternative",
-            "soul","funk","r&b","hip hop","rap","reggae","country","blues"
+        static readonly string[] PreferredMusicTags={
+            "pop","top 40","hits","dance","electronic","house","disco",
+            "rock","indie","alternative","jazz","soul","funk","r&b",
+            "hip hop","rap","reggae","country","blues","classical","metal"
         };
         static readonly string[] NonMusicTags={"news","talk","speech","sports","religion","podcast"};
 
-        static bool IsMusicStation(RadioStation station)
+        static int MusicPriority(RadioStation station)
         {
-            if(station==null)return false;
+            if(station==null)return -1;
             string tags=(station.tags??"").ToLowerInvariant();
-            if(string.IsNullOrWhiteSpace(tags))return false;
+            if(string.IsNullOrWhiteSpace(tags))return -1;
             foreach(string blocked in NonMusicTags)
-                if(tags.Contains(blocked))return false;
-            foreach(string genre in MusicTags)
-                if(tags.Contains(genre))return true;
-            return false;
+                if(tags.Contains(blocked))return -1;
+
+            // Pop is the clear first choice. Other music styles remain available.
+            if(tags.Contains("pop")||tags.Contains("top 40")||tags.Contains("hits"))return 100;
+            if(tags.Contains("dance")||tags.Contains("electronic")||tags.Contains("house")||tags.Contains("disco"))return 80;
+            if(tags.Contains("rock")||tags.Contains("indie")||tags.Contains("alternative"))return 70;
+            if(tags.Contains("jazz")||tags.Contains("soul")||tags.Contains("funk")||tags.Contains("r&b"))return 60;
+            if(tags.Contains("hip hop")||tags.Contains("rap")||tags.Contains("reggae")||tags.Contains("country")||tags.Contains("blues")||tags.Contains("classical")||tags.Contains("metal"))return 50;
+            // Arabesque is allowed, but deliberately ranked far below the preferred genres.
+            if(tags.Contains("arabesk")||tags.Contains("arabesque"))return 10;
+            foreach(string genre in PreferredMusicTags)
+                if(tags.Contains(genre))return 40;
+            if(tags.Contains("music"))return 30;
+            return -1;
         }
 
         public void PlayStation(RadioStation station){if(station!=null)StartCoroutine(Play(station));}
