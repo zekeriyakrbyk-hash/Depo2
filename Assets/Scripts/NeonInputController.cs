@@ -48,9 +48,9 @@ namespace NeonSprint
 
 #if ENABLE_LEGACY_INPUT_MANAGER
             if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.A))
-                runner.MoveLane(-1);
+                MoveByScreenDirection(-1);
             if (Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.D))
-                runner.MoveLane(1);
+                MoveByScreenDirection(1);
             if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.W) ||
                 Input.GetKeyDown(KeyCode.Space))
                 runner.Jump();
@@ -80,6 +80,14 @@ namespace NeonSprint
                 tiltArmed = false;
                 lastTiltMove = Time.unscaledTime;
             }
+        }
+
+        void MoveByScreenDirection(int screenDirection)
+        {
+            if (screenDirection == 0) return;
+            Camera cam = Camera.main;
+            float screenRightOnWorldX = cam ? Mathf.Sign(cam.transform.right.x) : 1f;
+            runner.MoveLane(screenDirection * (screenRightOnWorldX < 0f ? -1 : 1));
         }
 
         void Slide()
