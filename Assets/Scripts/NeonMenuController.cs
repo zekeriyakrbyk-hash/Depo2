@@ -17,6 +17,7 @@ namespace NeonSprint
         string notice = "Hazır";
         Vector2 storeScroll;
         int selectedTab;
+        int leaderboardTab;
         float lastBack;
 
         void Awake()
@@ -154,16 +155,17 @@ namespace NeonSprint
         void DrawDaily(float x, float w)
         {
             GUI.Box(new Rect(x, 220, w, 1180), "GÜNLÜK GÖREVLER");
+            dailyChallenges.RefreshToday();
             if (dailyChallenges == null)
             {
                 GUI.Label(new Rect(x + 30, 300, 700, 60), "Günlük görev sistemi bulunamadı.");
                 return;
             }
             GUI.Label(new Rect(x + 25, 285, 720, 50), "Yenilenme: " + dailyChallenges.Today);
-            float y = 355f;
+            float y = 340f;
             foreach (NeonDailyTask task in dailyChallenges.Tasks)
             {
-                GUI.Box(new Rect(x + 20, y, 740, 205), task.title + "  •  " + task.description);
+                GUI.Box(new Rect(x + 20, y, 740, 175), task.title + "  •  " + task.description);
                 GUI.Label(new Rect(x + 45, y + 65, 480, 48),
                     "İlerleme: " + Mathf.Min(task.progress, task.target) + " / " + task.target);
                 GUI.Label(new Rect(x + 45, y + 120, 300, 42), "Ödül: " + task.reward + " kristal");
@@ -175,18 +177,23 @@ namespace NeonSprint
                     notice = result;
                 }
                 GUI.enabled = true;
-                y += 220f;
+                y += 190f;
             }
-            GUI.Label(new Rect(x + 30, 1040, 720, 45), "EN İYİ 10 SKOR  •  BU CİHAZDA");
+            if (Button(x + 35, 930, 340, 65, "GÜNLÜK")) leaderboardTab = 0;
+            if (Button(x + 405, 930, 340, 65, "HAFTALIK")) leaderboardTab = 1;
+            GUI.Label(new Rect(x + 30, 1010, 720, 45),
+                (leaderboardTab == 0 ? "GÜNLÜK" : "HAFTALIK") + " EN İYİ SKORLAR  •  BU CİHAZ");
+            var entries = leaderboardTab == 0 ? dailyChallenges.DailyLeaderboard : dailyChallenges.WeeklyLeaderboard;
             int rank = 1;
-            foreach (NeonLeaderboardEntry entry in dailyChallenges.LocalLeaderboard)
+            foreach (NeonLeaderboardEntry entry in entries)
             {
-                GUI.Label(new Rect(x + 40, 1090 + (rank - 1) * 42, 690, 40),
+                GUI.Label(new Rect(x + 40, 1060 + (rank - 1) * 48, 690, 42),
                     rank + ".  " + entry.player + "  —  " + entry.score + "  (" + entry.date + ")");
                 rank++;
-                if (rank > 6) break;
+                if (rank > 5) break;
             }
-            GUI.Label(new Rect(x + 30, 1360, 720, 45), "Çevrim içi küresel sıralama henüz bağlı değil.");
+            if (entries.Count == 0) GUI.Label(new Rect(x + 40, 1080, 690, 45), "Henüz kayıt yok. Bir koşu tamamla.");
+            GUI.Label(new Rect(x + 30, 1360, 720, 45), "Küresel çevrim içi sıralama için sunucu bağlantısı gerekir.");
         }
 
         void DrawSettings(float x, float w)
