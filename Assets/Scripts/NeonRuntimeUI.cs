@@ -31,13 +31,6 @@ namespace NeonSprint
 
         void OnEnable()
         {
-            if (manager != null)
-            {
-                manager.HudChanged += OnHudChanged;
-                manager.StateChanged += OnStateChanged;
-            }
-            if (radio != null) radio.StatusChanged += OnRadioStatus;
-            if (store != null) store.WalletChanged += OnWalletChanged;
         }
 
         void Start()
@@ -157,7 +150,7 @@ namespace NeonSprint
                 float rowY = i * 54f;
                 GUI.Label(new Rect(4, rowY + 2, panelW - 155, 22), item.title, valueStyle);
                 GUI.Label(new Rect(4, rowY + 24, panelW - 155, 22),
-                    store.IsOwned(item.id) ? "Açık" : "◇ " + item.cost + "  •  Seviye " + item.level, smallStyle);
+                    store.IsOwned(item.id) ? "Açık" : "◇ " + (store.HighestLevel >= item.level ? item.cost : item.earlyCost) + "  •  Seviye " + item.level, smallStyle);
                 if (GUI.Button(new Rect(panelW - 145, rowY + 6, 112, 38), store.IsOwned(item.id) ? "GİYDİR" : "AÇ"))
                 {
                     string result;
