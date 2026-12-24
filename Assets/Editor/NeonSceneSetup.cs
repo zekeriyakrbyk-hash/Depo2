@@ -118,23 +118,7 @@ public static class NeonSceneSetup
         MakeBox("LeftSidewalk", parent, new Vector3(-6.1f, -0.16f, -28f), new Vector3(2.1f, 0.25f, 150f), sidewalk);
         MakeBox("RightSidewalk", parent, new Vector3(6.1f, -0.16f, -28f), new Vector3(2.1f, 0.25f, 150f), sidewalk);
 
-        for (int z = -96; z <= 24; z += 10)
-        {
-            MakeBox("LaneMarkL_" + z, parent, new Vector3(-1.45f, -0.075f, z),
-                new Vector3(0.07f, 0.025f, 4.2f), stripe);
-            MakeBox("LaneMarkR_" + z, parent, new Vector3(1.45f, -0.075f, z),
-                new Vector3(0.07f, 0.025f, 4.2f), stripe);
-        }
 
-        for (int i = 0; i < 7; i++)
-        {
-            float z = -82f + i * 18f;
-            float height = 7f + (i % 3) * 2.5f;
-            MakeBox("Building_L_" + i, parent, new Vector3(-9.2f, height * 0.5f - 0.2f, z),
-                new Vector3(4.2f, height, 10f), buildingMats[i % buildingMats.Length]);
-            MakeBox("Building_R_" + i, parent, new Vector3(9.2f, height * 0.5f - 0.2f, z - 7f),
-                new Vector3(4.2f, height + 2f, 10f), buildingMats[(i + 1) % buildingMats.Length]);
-        }
     }
 
     static Material MakeMaterial(string name, Color color)
@@ -174,23 +158,7 @@ public static class NeonSceneSetup
         MakeBox("ForestRoad", parent, new Vector3(0f, -.30f, -28f), new Vector3(10f, .4f, 150f), road);
         MakeBox("ForestEdgeL", parent, new Vector3(-6.2f, -.16f, -28f), new Vector3(2.4f, .25f, 150f), path);
         MakeBox("ForestEdgeR", parent, new Vector3(6.2f, -.16f, -28f), new Vector3(2.4f, .25f, 150f), path);
-        for (int z = -96; z <= 24; z += 12)
-        {
-            for (int side = -1; side <= 1; side += 2)
-            {
-                float x = side * (8.2f + (Mathf.Abs(z / 12) % 3) * .8f);
-                for (int stalk = 0; stalk < 3; stalk++)
-                {
-                    float sx = x + (stalk - 1) * .55f;
-                    MakeCylinder("BambooStem_" + side + "_" + z + "_" + stalk, parent,
-                        new Vector3(sx, 4.0f + (stalk % 2) * .6f, z + stalk * .7f),
-                        new Vector3(.16f, 4.0f + (stalk % 2) * .6f, .16f), bamboo);
-                    MakeSphere("BambooLeaves_" + side + "_" + z + "_" + stalk, parent,
-                        new Vector3(sx, 7.2f + (stalk % 2) * .6f, z + stalk * .7f),
-                        new Vector3(1.8f, .9f, 1.4f), leaves);
-                }
-            }
-        }
+
     }
 
     static void MakeCylinder(string name, Transform parent, Vector3 position, Vector3 scale, Material material)
