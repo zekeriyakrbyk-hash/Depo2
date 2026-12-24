@@ -17,6 +17,12 @@ namespace NeonSprint
         readonly List<Item> items=new List<Item>();
         readonly float[] lane={-2.9f,0,2.9f};
         State state=State.Menu;
+        public State CurrentState => state;
+        public int Score => Mathf.FloorToInt(score);
+        public int Gems => gems;
+        public int Lives => lives;
+        public int Level => level;
+        public int Best => best;
         public bool IsRunning => state == State.Running;
         public bool CanStartRun => state == State.Menu || state == State.Over;
         float score,elapsed,speed,spawn,invulnerable;
