@@ -28,6 +28,7 @@ namespace NeonSprint
         static readonly float[] Lanes = { -2.9f, 0f, 2.9f };
         State state = State.Menu;
         public bool IsRunning => state == State.Running;
+        public State CurrentState => state;
         public bool CanStartRun => state == State.Menu || state == State.Over;
         public int BestScore => best;
 
