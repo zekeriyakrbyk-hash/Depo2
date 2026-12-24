@@ -122,3 +122,10 @@ Still pending: actual Unity Editor compilation, scene generation, Android build,
 - Fixed the tilt threshold mapping: increasing the sensitivity setting now lowers the required device tilt, while decreasing sensitivity requires a larger tilt.
 - Touch and keyboard control paths are unchanged.
 - Source change committed; physical-device calibration and play testing remain outstanding.
+
+
+## Pursuit character animation pass (2026-12-25)
+
+- Added lightweight procedural movement to the guard and dog visuals after a collision: alternating vertical bounce and subtle body rotation.
+- Animation reuses existing transforms and creates no per-frame GameObjects or animation clips.
+- This is a visual placeholder animation, not a skeletal rig or final character asset. Unity compilation and device performance checks remain outstanding.
