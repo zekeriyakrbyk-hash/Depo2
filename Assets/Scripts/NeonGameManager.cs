@@ -13,6 +13,7 @@ namespace NeonSprint
         public NeonRunnerController runner;
         public NeonRunnerAbilities abilities;
         public NeonCosmeticStore store;
+        public NeonTrackController track;
         [Min(1f)] public float startSpeed = 16f;
         [Min(1f)] public float maxSpeed = 35f;
         [Min(1)] public int startingLives = 2;
@@ -22,6 +23,8 @@ namespace NeonSprint
             public GameObject go;
             public string kind;
             public bool used;
+            public float laneOffset;
+            public float heightOffset;
         }
 
         readonly List<Item> items = new List<Item>();
@@ -42,6 +45,7 @@ namespace NeonSprint
         {
             if (!runner) runner = FindObjectOfType<NeonRunnerController>();
             if (!store) store = FindObjectOfType<NeonCosmeticStore>();
+            if (!track) track = FindObjectOfType<NeonTrackController>();
             if (runner && !abilities) abilities = runner.GetComponent<NeonRunnerAbilities>();
             if (runner && !abilities) abilities = runner.gameObject.AddComponent<NeonRunnerAbilities>();
             best = PlayerPrefs.GetInt("neon-sprint-3d-best", 0);
@@ -55,6 +59,7 @@ namespace NeonSprint
         public void StartRun()
         {
             Clear();
+            if (track) track.ResetTrack();
             score = elapsed = 0f;
             gems = 0;
             level = 1;
@@ -66,7 +71,8 @@ namespace NeonSprint
             if (abilities) abilities.ResetAbilities();
             if (runner)
             {
-                runner.transform.position = new Vector3(0f, 0f, 3f);
+                runner.track = track;
+                runner.transform.position = new Vector3(track ? track.CenterAt(3f) : 0f, track ? track.HeightAt(3f) : 0f, 3f);
                 runner.ResetToCenter();
             }
             SetState(State.Running);
@@ -92,6 +98,7 @@ namespace NeonSprint
             float normalSpeed = Mathf.Min(maxSpeed, startSpeed + elapsed * 0.22f);
             speed = normalSpeed * (slowTimer > 0f ? 0.68f : 1f);
             score += dt * speed * 1.35f;
+            if (track) track.Advance(speed * dt);
 
             int nextLevel = Mathf.FloorToInt(score / 1200f) + 1;
             if (nextLevel > level)
@@ -145,7 +152,7 @@ namespace NeonSprint
             bool orb = kind == "gem" || kind == "magnet" || kind == "flight" || kind == "longjump";
             GameObject go = GameObject.CreatePrimitive(orb ? PrimitiveType.Sphere : PrimitiveType.Cube);
             go.name = kind;
-            go.transform.position = new Vector3(x, y, z);
+            go.transform.position = new Vector3((track ? track.CenterAt(z) : 0f) + x, (track ? track.HeightAt(z) : 0f) + y, z);
 
             if (kind == "gem") go.transform.localScale = Vector3.one * 0.38f;
             else if (kind == "magnet" || kind == "flight" || kind == "longjump") go.transform.localScale = Vector3.one * 0.62f;
@@ -159,7 +166,7 @@ namespace NeonSprint
 
             var collider = go.GetComponent<Collider>();
             if (collider) Destroy(collider);
-            items.Add(new Item { go = go, kind = kind });
+            items.Add(new Item { go = go, kind = kind, laneOffset = x, heightOffset = y });
         }
 
         Material GetSharedMaterial(string kind)
@@ -197,6 +204,13 @@ namespace NeonSprint
 
                 Transform itemTransform = item.go.transform;
                 itemTransform.position += Vector3.forward * speed * dt;
+                if (track)
+                {
+                    Vector3 itemPosition = itemTransform.position;
+                    itemPosition.x = track.CenterAt(itemPosition.z) + item.laneOffset;
+                    itemPosition.y = track.HeightAt(itemPosition.z) + item.heightOffset;
+                    itemTransform.position = itemPosition;
+                }
                 float dz = Mathf.Abs(itemTransform.position.z - 3f);
                 float dx = Mathf.Abs(itemTransform.position.x - playerX);
                 bool magnetPull = item.kind == "gem" && abilities && abilities.MagnetActive
