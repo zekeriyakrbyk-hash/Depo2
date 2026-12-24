@@ -6,13 +6,14 @@ namespace NeonSprint
     public sealed class NeonRunnerController : MonoBehaviour
     {
         public float laneChangeSpeed=12f, gravity=25f, jumpVelocity=10.5f;
+        public NeonTrackController track;
         static readonly float[] lanes={-1.85f,0f,1.85f};
         public int Lane { get; private set; }=1;
-        public bool Grounded=>transform.position.y<=0.02f;
+        public bool Grounded=>verticalOffset<=0.02f;
         Transform model,leftLeg,rightLeg,leftArm,rightArm,cap,beanie,board;
         readonly List<GameObject> hair=new List<GameObject>();
         Material outfit,skin,hairMat,shoe,hat;
-        float targetX,vy,clock;
+        float targetX,vy,clock,verticalOffset;
         bool nextJumpBoost, flightMode;
         static Color C(string h){Color c;ColorUtility.TryParseHtmlString(h,out c);return c;}
         Material Mat(string h){var m=new Material(Shader.Find("Standard"));m.color=C(h);return m;}
@@ -62,9 +63,10 @@ namespace NeonSprint
         {
             Lane = 1;
             targetX = 0f;
+            verticalOffset = 0f;
             var p = transform.position;
-            p.x = 0f;
-            p.y = 0f;
+            p.x = track ? track.CenterAt(3f) : 0f;
+            p.y = track ? track.HeightAt(3f) : 0f;
             transform.position = p;
             vy = 0f;
             nextJumpBoost = false;
@@ -76,8 +78,12 @@ namespace NeonSprint
         public void Jump(){if(!Grounded)return;vy=jumpVelocity*(nextJumpBoost?1.75f:1f);nextJumpBoost=false;}
         public void Tick(float dt,bool running)
         {
-            clock+=dt;var p=transform.position;p.x=Mathf.Clamp(Mathf.Lerp(p.x,targetX,1-Mathf.Exp(-laneChangeSpeed*dt)),-1.95f,1.95f);
-            if(running){if(flightMode){p.y=Mathf.Lerp(p.y,3.1f,1f-Mathf.Exp(-3.5f*dt));vy=0f;}else{p.y+=vy*dt;vy-=gravity*dt;if(p.y<0){p.y=0;vy=0;}}}
+            clock+=dt;var p=transform.position;
+            float roadCenter = track ? track.CenterAt(3f) : 0f;
+            float laneOffset = Mathf.Lerp(p.x - roadCenter,targetX,1-Mathf.Exp(-laneChangeSpeed*dt));
+            p.x = roadCenter + Mathf.Clamp(laneOffset,-1.95f,1.95f);
+            if(running){if(flightMode){verticalOffset=Mathf.Lerp(verticalOffset,3.1f,1f-Mathf.Exp(-3.5f*dt));vy=0f;}else{verticalOffset+=vy*dt;vy-=gravity*dt;if(verticalOffset<0){verticalOffset=0;vy=0;}}
+                p.y = (track ? track.HeightAt(3f) : 0f) + verticalOffset;}
             transform.position=p;
             float swing=running?Mathf.Sin(clock*13f):Mathf.Sin(clock*2f)*.04f;
             leftLeg.localRotation=Quaternion.Euler(swing*38,0,0);rightLeg.localRotation=Quaternion.Euler(-swing*38,0,0);
