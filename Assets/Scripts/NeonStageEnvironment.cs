@@ -13,6 +13,7 @@ namespace NeonSprint
         NeonTrackController track;
         int stage = -1;
         float roadSpeed;
+        Light stageLight;
 
         static readonly string[] Names = { "NEON CITY", "BAMBU ORMANI", "KIYI YOLU", "DAĞ GEÇİDİ", "GECE METROPOLÜ" };
         public static string GetStageName(int index) => Names[Mathf.Abs(index) % Names.Length];
@@ -53,6 +54,17 @@ namespace NeonSprint
         {
             Color[] skies = { new Color(.18f,.27f,.36f), new Color(.28f,.40f,.28f), new Color(.30f,.48f,.58f), new Color(.40f,.39f,.34f), new Color(.035f,.045f,.10f) };
             RenderSettings.ambientLight = skies[stage % skies.Length];
+            if (!stageLight)
+            {
+                GameObject lightObject = new GameObject("Stage_Directional_Light");
+                stageLight = lightObject.AddComponent<Light>();
+                stageLight.type = LightType.Directional;
+                stageLight.transform.rotation = Quaternion.Euler(48f, -32f, 0f);
+            }
+            stageLight.intensity = stage % Names.Length == 4 ? 0.72f : stage % Names.Length == 3 ? 1.18f : 1f;
+            stageLight.color = stage % Names.Length == 1 ? new Color(.82f, 1f, .78f)
+                : stage % Names.Length == 2 ? new Color(.78f, .91f, 1f)
+                : stage % Names.Length == 4 ? new Color(.62f, .70f, 1f) : Color.white;
             Camera cam = Camera.main;
             if (cam) cam.backgroundColor = skies[stage % skies.Length] * (stage % Names.Length == 4 ? .55f : 1f);
         }
