@@ -165,6 +165,7 @@ namespace NeonSprint
                 return;
             }
             GUI.Label(new Rect(x + 25, 285, 720, 50), "Yenilenme: " + dailyChallenges.Today);
+            GUI.Label(new Rect(x + 25, 325, 720, 50), "Aktif gün serisi: " + dailyChallenges.CurrentActiveDayStreak + "  •  En iyi: " + dailyChallenges.BestActiveDayStreak);
             float y = 340f;
             foreach (NeonDailyTask task in dailyChallenges.Tasks)
             {
