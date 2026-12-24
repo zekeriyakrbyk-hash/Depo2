@@ -1,0 +1,70 @@
+using System;
+using UnityEngine;
+
+namespace NeonSprint
+{
+    // SDK-neutral contracts. Real AdMob / Unity IAP adapters must implement these.
+    public interface INeonAdProvider
+    {
+        void ShowInterstitial(Action<bool> completed);
+        void ShowRewarded(Action<bool> rewardGranted);
+    }
+
+    public interface INeonPurchaseProvider
+    {
+        void Purchase(string productId, Action<bool, string> completed);
+        void Restore(Action<bool, string> completed);
+    }
+
+    public sealed class NeonMonetizationBridge : MonoBehaviour
+    {
+        public event Action<string> StatusChanged;
+        INeonAdProvider ads;
+        INeonPurchaseProvider purchases;
+
+        void Awake()
+        {
+            MonoBehaviour[] components = GetComponents<MonoBehaviour>();
+            foreach (var component in components)
+            {
+                if (component is INeonAdProvider) ads = (INeonAdProvider)component;
+                if (component is INeonPurchaseProvider) purchases = (INeonPurchaseProvider)component;
+            }
+        }
+
+        public void ShowInterstitial()
+        {
+            if (ads == null) { StatusChanged?.Invoke("AdMob SDK bağlanmadı; reklam gösterilmedi."); return; }
+            ads.ShowInterstitial(ok => StatusChanged?.Invoke(ok ? "Reklam tamamlandı." : "Reklam gösterilemedi."));
+        }
+
+        public void ShowRewarded(Action rewardGranted)
+        {
+            if (ads == null) { StatusChanged?.Invoke("AdMob SDK bağlanmadı; ödül verilmedi."); return; }
+            ads.ShowRewarded(ok =>
+            {
+                if (ok) rewardGranted?.Invoke();
+                StatusChanged?.Invoke(ok ? "Ödüllü reklam doğrulandı." : "Ödül doğrulanamadı.");
+            });
+        }
+
+        public void BuyCrystals(string productId, NeonCosmeticStore store)
+        {
+            if (store == null) { StatusChanged?.Invoke("Mağaza bulunamadı."); return; }
+            if (purchases == null) { StatusChanged?.Invoke("Google Play Billing / Unity IAP henüz bağlanmadı; satın alma başlatılmadı."); return; }
+            purchases.Purchase(productId, (ok, receipt) =>
+            {
+                if (!ok) { StatusChanged?.Invoke("Satın alma tamamlanmadı."); return; }
+                // The provider must validate the receipt with the store before reporting success.
+                store.AddVerifiedPurchase(productId);
+                StatusChanged?.Invoke("Satın alma doğrulandı.");
+            });
+        }
+
+        public void RestorePurchases()
+        {
+            if (purchases == null) { StatusChanged?.Invoke("Satın alma sağlayıcısı henüz bağlanmadı."); return; }
+            purchases.Restore((ok, message) => StatusChanged?.Invoke(ok ? "Satın almalar geri yüklendi." : message));
+        }
+    }
+}
