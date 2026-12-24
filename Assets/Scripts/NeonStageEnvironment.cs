@@ -150,14 +150,15 @@ namespace NeonSprint
                 {
                     AddProp(PrimitiveType.Cylinder, -5.45f, z, 2.3f, new Vector3(.09f,2.3f,.09f), materialsAccent, "Street_Lamp");
                     AddProp(PrimitiveType.Cube, -5.45f, z, 4.55f, new Vector3(.10f,2.1f,.10f), materialsAccent, "Street_Lamp_Arm");
-                    AddProp(PrimitiveType.Sphere, -5.45f, z - .8f, 4.7f, new Vector3(.42f,.22f,.42f), windowMaterial, "Street_Lamp_Glow");
+                    Transform lampGlow = AddProp(PrimitiveType.Sphere, -5.45f, z - .8f, 4.7f, new Vector3(.42f,.22f,.42f), windowMaterial, "Street_Lamp_Glow");
                     var lamp = new GameObject("Street_Lamp_PointLight").AddComponent<Light>();
+                    lamp.transform.SetParent(lampGlow, false);
                     lamp.type = LightType.Point;
                     lamp.color = new Color(1f, .72f, .38f);
                     lamp.intensity = 1.15f;
                     lamp.range = 9f;
                     lamp.shadows = LightShadows.None;
-                    lamp.transform.position = new Vector3(-5.45f, 4.55f, z - .8f);
+                    lamp.transform.localPosition = Vector3.zero;
                 }
             }
         }
