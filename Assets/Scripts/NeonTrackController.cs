@@ -53,12 +53,12 @@ namespace NeonSprint
         }
         public float CenterAt(float z)
         {
-            float d = distance + z;
+            float d = distance - z;
             return 2.25f * Mathf.Sin(d * .0135f) + .85f * Mathf.Sin(d * .031f + .8f);
         }
         public float HeightAt(float z)
         {
-            float d = distance + z;
+            float d = distance - z;
             return .72f * Mathf.Sin(d * .018f + .4f) + .28f * Mathf.Sin(d * .043f);
         }
         void RefreshRoad()
