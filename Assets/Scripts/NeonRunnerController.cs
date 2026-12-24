@@ -6,7 +6,7 @@ namespace NeonSprint
     public sealed class NeonRunnerController : MonoBehaviour
     {
         public float laneChangeSpeed=12f, gravity=25f, jumpVelocity=10.5f;
-        static readonly float[] lanes={-2.9f,0f,2.9f};
+        static readonly float[] lanes={-1.85f,0f,1.85f};
         public int Lane { get; private set; }=1;
         public bool Grounded=>transform.position.y<=0.02f;
         Transform model,leftLeg,rightLeg,leftArm,rightArm,cap,beanie,board;
@@ -74,7 +74,7 @@ namespace NeonSprint
         public void Jump(){if(!Grounded)return;vy=jumpVelocity*(nextJumpBoost?1.75f:1f);nextJumpBoost=false;}
         public void Tick(float dt,bool running)
         {
-            clock+=dt;var p=transform.position;p.x=Mathf.Lerp(p.x,targetX,1-Mathf.Exp(-laneChangeSpeed*dt));
+            clock+=dt;var p=transform.position;p.x=Mathf.Clamp(Mathf.Lerp(p.x,targetX,1-Mathf.Exp(-laneChangeSpeed*dt)),-1.95f,1.95f);
             if(running){if(flightMode){p.y=Mathf.Lerp(p.y,3.1f,1f-Mathf.Exp(-3.5f*dt));vy=0f;}else{p.y+=vy*dt;vy-=gravity*dt;if(p.y<0){p.y=0;vy=0;}}}
             transform.position=p;
             float swing=running?Mathf.Sin(clock*13f):Mathf.Sin(clock*2f)*.04f;
