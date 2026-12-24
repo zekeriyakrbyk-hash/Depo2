@@ -1,0 +1,36 @@
+# Depo2 Unity Migration Audit
+
+Date: 2026-12-24
+
+## Current architecture (verified from main)
+
+- Android launcher is currently a Capacitor Android application (package ID `com.neonsprint.threed`).
+- The app's web entry point loads `/src/main.js`, which imports Three.js, Capacitor Geolocation, Capacitor AdMob, RevenueCat and the web UI.
+- `package.json` builds the Vite application and runs `npx cap sync android` before the Android Gradle bundle task.
+- Unity C# scripts exist under `Assets/Scripts`, but this does not yet make Unity the Android app's runtime.
+- The repository currently contains only `ProjectSettings/Project version.txt` under ProjectSettings; a complete Unity-generated settings set and a committed Unity scene are absent.
+- `Packages/manifest.json` currently lists only basic Unity modules (audio, physics, UI and UnityWebRequest modules). No Unity Ads/Google Mobile Ads Unity package is configured.
+- The existing Unity scene setup is an Editor menu action; it must be run and verified in a real Unity Editor before a scene can be considered valid.
+
+## Migration boundary
+
+Do not simply delete the Three.js/Capacitor files or change the Android launcher class by hand. A correct migration requires a Unity Android export/build (or a deliberately configured Unity-as-a-Library integration), followed by wiring the existing Android package ID, app lifecycle, permissions, audio, location, purchases and ads into that Unity build.
+
+The existing web implementation is the current feature reference. Port and validate its gameplay and systems in stages before disabling the old runtime:
+1. Core runner, camera, road/environment, obstacle and collectible loop.
+2. Menu, HUD, pause/restart, cosmetics/store and local save data.
+3. Radio/location/audio behaviour and mobile lifecycle.
+4. AdMob consent, app ID, ad unit IDs, interstitial placements and rewarded callback flow using a Unity-compatible SDK.
+5. RevenueCat purchase flow, only after confirming the correct Unity SDK and product configuration.
+6. Android manifest, device ABI, SDK targets, AAB signing and Play Console internal testing.
+
+## Release and security checks
+
+- The current Android Gradle app configuration uses application ID `com.neonsprint.threed`, min SDK 26, compile SDK 36, target SDK 35, version code 30 and version name 1.1.1 (as read from the current main branch).
+- The GitHub Actions workflow explicitly skips signing when upload-signing secrets are absent, then names the artifact as unsigned. A successful AAB build is therefore not proof of a Play-uploadable signed bundle.
+- A keystore file is currently tracked inside the repository. If this repository is public, treat that upload key as exposed: restrict/remove public access and arrange an upload-key reset through Play Console where applicable. Do not commit passwords or new private keys. Preserve the Play App Signing app-signing key; an upload-key reset is a separate operation.
+- Never print keystore contents, passwords, aliases or secret values in logs or reports.
+
+## Validation status
+
+No Unity Editor compilation, scene-open test, Android device test, signed AAB validation, or live AdMob display test has been performed by this audit. Mark each as pending until the corresponding test evidence exists.
