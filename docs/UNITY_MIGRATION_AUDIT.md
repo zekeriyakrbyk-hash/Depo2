@@ -107,3 +107,11 @@ Still pending: actual Unity Editor compilation, scene generation, Android build,
 - Corrected the runtime UI branch ordering so the game-over summary is rendered even though the game-over state also allows a restart.
 - The restart button remains available in both the initial menu and game-over state.
 - Source change committed; Unity compilation and on-device UI verification remain outstanding.
+
+
+## Cosmetic store reliability pass (2026-12-25)
+
+- Expire and restore an earlier daily cosmetic trial before granting the next day's trial, preventing stale temporary equipment from becoming the next trial's rollback target.
+- Restore a valid previously equipped owned item (or the explicit empty slot) when a trial expires; fall back to the default character for an invalid character slot.
+- Crystal earnings now saturate at the integer limit rather than throwing an overflow exception during a run.
+- Source changes committed; Unity compilation and device-level store verification remain outstanding.
