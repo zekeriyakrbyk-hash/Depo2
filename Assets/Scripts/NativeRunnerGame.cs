@@ -16,12 +16,20 @@ namespace NeonSprint.Native
         {
             if (!runner) runner = FindObjectOfType<NativeRunnerMotor>();
             if (!world) world = FindObjectOfType<NativeRunnerWorld>();
-            if (runner) runner.ObstacleHit += OnObstacleHit;
+            if (runner)
+            {
+                runner.ObstacleHit += OnObstacleHit;
+                runner.PickupCollected += OnPickupCollected;
+            }
         }
 
         void OnDestroy()
         {
-            if (runner) runner.ObstacleHit -= OnObstacleHit;
+            if (runner)
+            {
+                runner.ObstacleHit -= OnObstacleHit;
+                runner.PickupCollected -= OnPickupCollected;
+            }
         }
 
         void Update()
@@ -32,7 +40,7 @@ namespace NeonSprint.Native
 
         public void StartRun()
         {
-            if (world) world.ResetWorld();
+            if (world) { world.ResetWorld(); world.SetRunning(true); }
             if (runner) runner.ResetRunner();
             Lives = startingLives;
             Score = 0;
@@ -51,7 +59,7 @@ namespace NeonSprint.Native
             }
         }
 
-        public void CollectCrystal()
+        void OnPickupCollected(NativeRunnerObstacle pickup)
         {
             if (IsRunning) Crystals++;
         }
