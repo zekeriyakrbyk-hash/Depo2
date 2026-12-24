@@ -146,6 +146,7 @@ namespace NeonSprint.Native
         void RegisterObstacleHit(NativeRunnerObstacle obstacle)
         {
             if (invulnerability > 0f || !obstacle) return;
+            if (obstacle.RequiresSlide && IsSliding) return;
             invulnerability = 1.1f;
             ObstacleHit?.Invoke(obstacle);
         }
