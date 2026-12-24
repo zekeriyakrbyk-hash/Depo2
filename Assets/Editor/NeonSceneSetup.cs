@@ -58,6 +58,12 @@ public static class NeonSceneSetup
         input.manager = manager;
         input.runner = runner;
 
+        var hud = root.AddComponent<NeonRuntimeUI>();
+        hud.manager = manager;
+        hud.store = store;
+        hud.audioSettings = root.GetComponent<NeonAudioSettings>();
+        hud.radio = radio;
+
         if (!AssetDatabase.LoadAssetAtPath<Material>("Assets/Resources/Keep.mat"))
         {
             var shader = Shader.Find("Standard");
