@@ -2,13 +2,6 @@ name: Unity Android Development APK
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - 'Assets/**'
-      - 'Packages/**'
-      - 'ProjectSettings/**'
-      - '.github/workflows/unity-android-apk.yml'
-    branches: [main]
 
 jobs:
   unity-android-apk:
