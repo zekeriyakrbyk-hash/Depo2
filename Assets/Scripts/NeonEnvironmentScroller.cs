@@ -132,25 +132,21 @@ namespace NeonSprint
             {
                 Transform row = slowRows[i];
                 if (!row) continue;
-                row.position += Vector3.forward * speed * buildingSpeedFactor * dt;
-                if (row.localPosition.z > FrontLimit)
-                {
-                    Vector3 p = row.localPosition;
-                    p.z -= RecycleDistance;
-                    row.localPosition = p;
-                }
+                // Move and recycle in the same coordinate space. This remains
+                // correct if a scene designer later positions or rotates the scenery root.
+                Vector3 rowPosition = row.localPosition;
+                rowPosition.z += speed * buildingSpeedFactor * dt;
+                if (rowPosition.z > FrontLimit) rowPosition.z -= RecycleDistance;
+                row.localPosition = rowPosition;
             }
             for (int i = 0; i < fastMarks.Count; i++)
             {
                 Transform mark = fastMarks[i];
                 if (!mark) continue;
-                mark.position += Vector3.forward * speed * dt;
-                if (mark.localPosition.z > FrontLimit)
-                {
-                    Vector3 p = mark.localPosition;
-                    p.z -= 160f;
-                    mark.localPosition = p;
-                }
+                Vector3 markPosition = mark.localPosition;
+                markPosition.z += speed * dt;
+                if (markPosition.z > FrontLimit) markPosition.z -= 160f;
+                mark.localPosition = markPosition;
             }
         }
     }
