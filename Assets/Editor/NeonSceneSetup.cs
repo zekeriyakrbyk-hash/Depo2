@@ -31,8 +31,11 @@ public static class NeonSceneSetup
 
         var cityRoot = new GameObject("CityEnvironment").transform;
         CreateEnvironment(cityRoot);
+        cityRoot.gameObject.AddComponent<NeonEnvironmentScroller>();
         var forestRoot = new GameObject("BambooForestEnvironment").transform;
         CreateBambooEnvironment(forestRoot);
+        var forestScroller = forestRoot.gameObject.AddComponent<NeonEnvironmentScroller>();
+        forestScroller.bambooForest = true;
         forestRoot.gameObject.SetActive(false);
 
         var light = new GameObject("Light").AddComponent<Light>();
