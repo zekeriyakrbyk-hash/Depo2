@@ -217,3 +217,10 @@ Still pending: actual Unity Editor compilation, scene generation, Android build,
 - When the game manager is not yet available during scene initialization, the scenery recycler now retries discovery at a two-second interval instead of performing a scene-wide lookup every frame.
 - Once found, the manager reference is cached and the existing scenery movement/recycling logic is unchanged.
 - Source change only; Unity compilation and profiler/device verification remain pending.
+
+
+## Crystal wallet persistence optimization (2026-12-25)
+
+- Collecting crystals still updates the wallet and HUD immediately, but repeated pickups now debounce disk persistence for 0.75 seconds rather than forcing a PlayerPrefs.Save on every pickup.
+- Pending wallet changes flush on app pause, focus loss, quit, component disable, and before a normal store save, preserving the latest balance across lifecycle and purchase/equip operations.
+- Unity compile, long-session persistence, interruption and Android device tests remain pending.
