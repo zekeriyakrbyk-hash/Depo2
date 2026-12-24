@@ -8,9 +8,9 @@ Date: 2026-12-24
 - The app's web entry point loads `/src/main.js`, which imports Three.js, Capacitor Geolocation, Capacitor AdMob, RevenueCat and the web UI.
 - `package.json` builds the Vite application and runs `npx cap sync android` before the Android Gradle bundle task.
 - Unity C# scripts exist under `Assets/Scripts`, but this does not yet make Unity the Android app's runtime.
-- The repository currently contains only `ProjectSettings/Project version.txt` under ProjectSettings; a complete Unity-generated settings set and a committed Unity scene are absent.
+- `ProjectSettings/ProjectVersion.txt` and the earlier `ProjectSettings/Project version.txt` both exist; the full Unity-generated settings set and a committed Unity scene are still absent.
 - `Packages/manifest.json` currently lists only basic Unity modules (audio, physics, UI and UnityWebRequest modules). No Unity Ads/Google Mobile Ads Unity package is configured.
-- The existing Unity scene setup is an Editor menu action; it must be run and verified in a real Unity Editor before a scene can be considered valid.
+- The existing Unity scene setup is an Editor menu action; it must be run and verified in a real Unity Editor before a scene can be considered valid. The setup now explicitly selects the legacy Input Manager for touch/keyboard calls, preserves the Android application ID `com.neonsprint.threed`, and attaches `NeonAudioSettings`.
 
 ## Migration boundary
 
@@ -33,4 +33,4 @@ The existing web implementation is the current feature reference. Port and valid
 
 ## Validation status
 
-No Unity Editor compilation, scene-open test, Android device test, signed AAB validation, or live AdMob display test has been performed by this audit. Mark each as pending until the corresponding test evidence exists.
+No Unity Editor compilation, scene-open test, Android device test, signed AAB validation, or live AdMob display test has been performed. These remain pending. A broader folder-by-folder review is recorded in `docs/DEPO2_FULL_REPOSITORY_AUDIT.md`.
