@@ -115,3 +115,10 @@ Still pending: actual Unity Editor compilation, scene generation, Android build,
 - Restore a valid previously equipped owned item (or the explicit empty slot) when a trial expires; fall back to the default character for an invalid character slot.
 - Crystal earnings now saturate at the integer limit rather than throwing an overflow exception during a run.
 - Source changes committed; Unity compilation and device-level store verification remain outstanding.
+
+
+## Tilt-control sensitivity correction (2026-12-25)
+
+- Fixed the tilt threshold mapping: increasing the sensitivity setting now lowers the required device tilt, while decreasing sensitivity requires a larger tilt.
+- Touch and keyboard control paths are unchanged.
+- Source change committed; physical-device calibration and play testing remain outstanding.
