@@ -44,7 +44,8 @@ namespace NeonSprint
                         if(data!=null&&data.items!=null)
                         {
                             var music=new List<RadioStation>();
-                            foreach(var s in data.items)if(s!=null&&(s.tags??"").ToLowerInvariant().Contains("music"))music.Add(s);
+                            foreach(var s in data.items)
+                                if(IsMusicStation(s)) music.Add(s);
                             StationsLoaded?.Invoke(music.ToArray());
                             if(music.Count>0)yield return Play(music[0]);else StatusChanged?.Invoke("Uygun müzik istasyonu bulunamadı.");
                             busy=false;yield break;
@@ -54,6 +55,25 @@ namespace NeonSprint
             }
             busy=false;StatusChanged?.Invoke("Radyo sunucularına ulaşılamadı. Bağlantıyı kontrol et.");
         }
+        static readonly string[] MusicTags={
+            "music","pop","rock","dance","electronic","electronica","jazz","hits",
+            "disco","house","techno","classical","metal","indie","alternative",
+            "soul","funk","r&b","hip hop","rap","reggae","country","blues"
+        };
+        static readonly string[] NonMusicTags={"news","talk","speech","sports","religion","podcast"};
+
+        static bool IsMusicStation(RadioStation station)
+        {
+            if(station==null)return false;
+            string tags=(station.tags??"").ToLowerInvariant();
+            if(string.IsNullOrWhiteSpace(tags))return false;
+            foreach(string blocked in NonMusicTags)
+                if(tags.Contains(blocked))return false;
+            foreach(string genre in MusicTags)
+                if(tags.Contains(genre))return true;
+            return false;
+        }
+
         public void PlayStation(RadioStation station){if(station!=null)StartCoroutine(Play(station));}
         IEnumerator Play(RadioStation s)
         {
