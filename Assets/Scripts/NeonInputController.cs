@@ -23,7 +23,13 @@ namespace NeonSprint
 
         void Update()
         {
-            if (manager == null || runner == null || !manager.IsRunning)
+            if (manager == null || runner == null)
+            {
+                activeFingerId = -1;
+                return;
+            }
+
+            if (!manager.IsRunning)
             {
                 activeFingerId = -1;
                 return;
