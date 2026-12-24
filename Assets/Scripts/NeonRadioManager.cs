@@ -151,7 +151,7 @@ namespace NeonSprint
 
         static bool IsMusicStation(RadioStation station)
         {
-            string tags=(station.tags??"").ToLowerInvariant();
+            string tags=((station.tags??"")+" "+(station.name??"")).ToLowerInvariant();
             foreach(string tag in MusicTags)
                 if(tags.Contains(tag)) return true;
             return false;
