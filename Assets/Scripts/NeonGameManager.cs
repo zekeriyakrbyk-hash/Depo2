@@ -13,6 +13,7 @@ namespace NeonSprint
         public NeonRunnerController runner;
         public NeonCosmeticStore store;
         public NeonAudioSettings audioSettings;
+        public NeonAudioManager audioManager;
         public NeonEnvironmentController environment;
         public int CurrentLevel => level;
         public float startSpeed = 16f, maxSpeed = 35f;
@@ -177,17 +178,20 @@ namespace NeonSprint
                     {
                         item.used = true; gems++; score += 50f;
                         if (store) store.AddEarnedCrystals(1);
+                        if (audioManager) audioManager.Play("gem");
                         Remove(i); continue;
                     }
                     if (item.kind == "boot" && Mathf.Abs(t.position.y - (py + 1.05f)) < 1.2f)
                     {
                         item.used = true;
                         if (runner) runner.BoostJump();
+                        if (audioManager) audioManager.Play("pickup");
                         score += 100f; Remove(i); continue;
                     }
                     if (item.kind == "magnet" && Mathf.Abs(t.position.y - (py + 1.05f)) < 1.2f)
                     {
                         item.used = true; magnetActive = true; magnetDuration = 12f;
+                        if (audioManager) audioManager.Play("pickup");
                         Remove(i); continue;
                     }
                     if (item.kind == "block" || item.kind == "barrier")
@@ -233,6 +237,7 @@ namespace NeonSprint
         {
             if (audioSettings) audioSettings.Vibrate();
             lives--; collisionCount++; invulnerable = 1.25f;
+            if (audioManager) audioManager.Play(lives <= 0 ? "over" : "hit");
             score = Mathf.Max(0f,score-100f);
             CreatePursuer();
             if (lives <= 0)
