@@ -217,6 +217,8 @@ namespace NeonSprint.Native
         void SpawnObstacle(Vector3 position, Vector3 scale)
         {
             var go = CreateBox("Runner_Obstacle", position, scale, obstacleMaterial, true);
+            var obstacleCollider = go.GetComponent<Collider>();
+            if (obstacleCollider) obstacleCollider.isTrigger = true;
             var body = go.AddComponent<Rigidbody>();
             body.isKinematic = true;
             body.useGravity = false;
