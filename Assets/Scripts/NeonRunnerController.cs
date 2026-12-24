@@ -51,8 +51,9 @@ namespace NeonSprint
             outfit.color=C(a.character=="character_sage"?"#cdd9c8":a.character=="character_dusk"?"#dfd0c8":"#dce8e3");
             if(a.jacket=="jacket_tide")outfit.color=C("#829e9d");
             if(a.jacket=="jacket_clay")outfit.color=C("#b48f84");
+            if(a.jacket=="daily_jacket")outfit.color=C("#a99aaf");
             skin.color=C(a.face=="light"?"#e8c9aa":a.face=="warm"?"#a96f51":a.face=="deep"?"#704735":"#c99570");
-            shoe.color=C(a.shoes=="shoes_mint"?"#91b9a2":a.shoes=="shoes_amber"?"#c7a969":"#85bca9");
+            shoe.color=C(a.shoes=="shoes_mint"?"#91b9a2":a.shoes=="shoes_amber"?"#c7a969":a.shoes=="daily_shoes"?"#c4aa78":"#85bca9");
             cap.gameObject.SetActive(a.hat=="hat_cap"||a.hat=="daily_cap");
             beanie.gameObject.SetActive(a.hat=="hat_beanie");
             board.gameObject.SetActive(a.board=="board_moon");
