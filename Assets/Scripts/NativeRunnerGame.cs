@@ -11,6 +11,7 @@ namespace NeonSprint.Native
         public int Score { get; private set; }
         public int Crystals { get; private set; }
         public bool IsRunning { get; private set; }
+        public bool HasStartedRun { get; private set; }
 
         void Awake()
         {
@@ -41,11 +42,34 @@ namespace NeonSprint.Native
         public void StartRun()
         {
             if (world) { world.ResetWorld(); world.SetRunning(true); }
-            if (runner) runner.ResetRunner();
+            if (runner) { runner.ResetRunner(); runner.SetControlsEnabled(true); }
             Lives = startingLives;
             Score = 0;
             Crystals = 0;
+            HasStartedRun = true;
             IsRunning = true;
+        }
+
+        public void PauseRun()
+        {
+            if (!IsRunning) return;
+            IsRunning = false;
+            if (runner) runner.SetControlsEnabled(false);
+            if (world) world.SetRunning(false);
+        }
+
+        public void ResumeRun()
+        {
+            if (IsRunning || Lives <= 0) return;
+            IsRunning = true;
+            if (runner) runner.SetControlsEnabled(true);
+            if (world) world.SetRunning(true);
+        }
+
+        public void ReturnToMenu()
+        {
+            PauseRun();
+            HasStartedRun = false;
         }
 
         void OnObstacleHit(NativeRunnerObstacle obstacle)
@@ -55,7 +79,7 @@ namespace NeonSprint.Native
             if (Lives == 0)
             {
                 IsRunning = false;
-                runner.SetControlsEnabled(false);
+                if (runner) runner.SetControlsEnabled(false);
                 if (world) world.SetRunning(false);
             }
         }
@@ -67,17 +91,10 @@ namespace NeonSprint.Native
 
         void OnGUI()
         {
-            GUI.skin.label.fontSize = Mathf.Clamp(Screen.width / 28, 16, 28);
-            GUI.skin.button.fontSize = Mathf.Clamp(Screen.width / 30, 15, 25);
-            GUI.Label(new Rect(18, 16, 280, 40), "PUAN: " + Score + "   CAN: " + Lives + "   KRISTAL: " + Crystals);
-            if (!IsRunning)
-            {
-                float w = Mathf.Min(Screen.width * .75f, 380f);
-                float h = 64f;
-                if (GUI.Button(new Rect((Screen.width-w)*.5f, Screen.height*.68f, w, h),
-                    Lives == 0 ? "YENIDEN BASLA" : "OYUNA BASLA"))
-                    StartRun();
-            }
+            if (!IsRunning) return;
+            GUI.skin.label.fontSize = Mathf.Clamp(Screen.width / 30, 16, 26);
+            GUI.Label(new Rect(16, 14, Mathf.Min(Screen.width - 32, 430), 42),
+                "PUAN: " + Score + "   CAN: " + Lives + "   KRİSTAL: " + Crystals);
         }
     }
 }
