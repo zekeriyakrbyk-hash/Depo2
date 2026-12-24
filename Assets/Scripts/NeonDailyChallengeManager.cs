@@ -91,8 +91,10 @@ namespace NeonSprint
             if (before < task.target && task.Complete)
             {
                 CompletedCount++;
+#if UNITY_ANDROID && !UNITY_EDITOR
                 NeonNotificationManager notice = FindObjectOfType<NeonNotificationManager>();
                 if (notice != null) notice.NotifyDailyRewardReady(task.title);
+#endif
             }
             SaveTasks();
         }
