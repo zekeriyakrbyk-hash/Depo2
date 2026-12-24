@@ -107,29 +107,43 @@ namespace NeonSprint
 
         void DrawStore(float x, float w)
         {
-            GUI.Box(new Rect(x, 220, w, 1180), "MAĞAZA  |  KRİSTAL: " + (store != null ? store.Wallet : 0));
+            GUI.Box(new Rect(x, 220, w, 1180), "GÖRÜNÜM MAĞAZASI");
             if (store == null) { GUI.Label(new Rect(x + 30, 300, 700, 60), "Mağaza sistemi bulunamadı."); return; }
-            storeScroll = GUI.BeginScrollView(new Rect(x + 20, 300, w - 40, 1030), storeScroll, new Rect(0, 0, w - 100, store.Catalog.Count * 145 + 20));
+            GUI.Label(new Rect(x+25,275,720,55),"Toplam kariyer puanı: "+store.TotalCareerScore+"  •  Kristal: "+store.Wallet);
+            GUI.Label(new Rect(x+25,325,720,45),"Reklamla açma: "+store.RewardedAdsUsedToday+"/"+NeonCosmeticStore.MaxCosmeticRewardAdsPerDay+" bugün");
+            float rowHeight=190f;
+            storeScroll = GUI.BeginScrollView(new Rect(x + 20, 380, w - 40, 850), storeScroll,
+                new Rect(0, 0, w - 80, store.Catalog.Count * rowHeight + 20));
             for (int i = 0; i < store.Catalog.Count; i++)
             {
                 CosmeticItem item = store.Catalog[i];
-                float y = i * 145;
-                GUI.Box(new Rect(0, y, w - 115, 130), item.title + "  •  " + item.description);
-                string action = store.IsOwned(item.id) ? "GİYDİR" : "AL";
-                if (GUI.Button(new Rect(w - 330, y + 42, 190, 65), action + "  " + item.cost))
+                float y = i * rowHeight;
+                GUI.Box(new Rect(0, y, w - 90, 178), item.title+"  •  "+item.description);
+                if(store.IsOwned(item.id))
                 {
-                    string result = "";
-                    bool ok = store.IsOwned(item.id) ? store.EquipOwned(item.id) : store.UnlockAndEquip(item.id, out result);
-                    notice = store.IsOwned(item.id) ? (ok ? item.title + " seçildi." : "İşlem yapılamadı.") : result;
+                    GUI.Label(new Rect(18,y+55,300,45),"AÇILDI");
+                    if(GUI.Button(new Rect(350,y+48,250,70),"GİYDİR"))notice=store.EquipOwned(item.id)?item.title+" giydirildi.":"Giydirilemedi.";
+                    continue;
                 }
+                int required=store.ScoreRequirement(item);
+                string scoreLabel=store.CanUnlockByScore(item.id)?"PUANLA AÇ":"PUAN "+store.TotalCareerScore+"/"+required;
+                if(GUI.Button(new Rect(12,y+100,190,62),scoreLabel))
+                { string result;store.UnlockByScore(item.id,out result);notice=result; }
+                string adLabel=store.RewardedAdsUsedToday<NeonCosmeticStore.MaxCosmeticRewardAdsPerDay?"REKLAMLA AÇ":"REKLAM HAKKI BİTTİ";
+                GUI.enabled=store.RewardedAdsUsedToday<NeonCosmeticStore.MaxCosmeticRewardAdsPerDay&&monetization!=null;
+                if(GUI.Button(new Rect(210,y+100,180,62),adLabel))
+                { monetization.UnlockCosmeticWithRewardedAd(item.id,store);notice="Ödüllü reklam isteği gönderildi."; }
+                GUI.enabled=true;
+                if(GUI.Button(new Rect(400,y+100,190,62),"KRİSTAL "+item.cost))
+                { string result;bool ok=store.UnlockAndEquip(item.id,out result);notice=result; }
             }
             GUI.EndScrollView();
-            if (Button(x + 35, 1330, 710, 65, "GÜNLÜK KIYAFET")) { string result; store.ClaimDailyOutfit(out result); notice = result; }
+            if (Button(x + 35, 1245, 710, 65, "GÜNLÜK KIYAFET")) { string result; store.ClaimDailyOutfit(out result); notice = result; }
             if (monetization != null)
             {
-                if (Button(x + 35, 1240, 220, 65, "200 KRİSTAL")) monetization.BuyCrystals("neon_crystals_200", store);
-                if (Button(x + 275, 1240, 220, 65, "450 KRİSTAL")) monetization.BuyCrystals("neon_crystals_450", store);
-                if (Button(x + 515, 1240, 220, 65, "1000 KRİSTAL")) monetization.BuyCrystals("neon_crystals_1000", store);
+                if (Button(x + 35, 1320, 220, 60, "200 KRİSTAL")) monetization.BuyCrystals("neon_crystals_200", store);
+                if (Button(x + 275, 1320, 220, 60, "450 KRİSTAL")) monetization.BuyCrystals("neon_crystals_450", store);
+                if (Button(x + 515, 1320, 220, 60, "1000 KRİSTAL")) monetization.BuyCrystals("neon_crystals_1000", store);
             }
         }
 
