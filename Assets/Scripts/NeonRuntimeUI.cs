@@ -183,8 +183,15 @@ namespace NeonSprint
                 if (GUI.Button(new Rect(panelW - 145, rowY + 6, 112, 38), store.IsOwned(item.id) ? "GİYDİR" : "AÇ"))
                 {
                     string result;
-                    if (store.IsOwned(item.id)) store.EquipOwned(item.id);
-                    else store.UnlockAndEquip(item.id, out result);
+                    if (store.IsOwned(item.id))
+                    {
+                        storeStatus = store.EquipOwned(item.id) ? item.title + " giydirildi." : "Bu ürün giydirilemedi.";
+                    }
+                    else
+                    {
+                        store.UnlockAndEquip(item.id, out result);
+                        storeStatus = result;
+                    }
                 }
             }
             GUI.EndScrollView();
