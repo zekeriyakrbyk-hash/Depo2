@@ -48,6 +48,22 @@ namespace NeonSprint
             });
         }
 
+        public void UnlockCosmeticWithRewardedAd(string cosmeticId, NeonCosmeticStore store)
+        {
+            if(store==null){StatusChanged?.Invoke("Mağaza bulunamadı.");return;}
+            if(store.IsOwned(cosmeticId)){StatusChanged?.Invoke("Bu görünüm zaten açık.");return;}
+            if(store.RewardedAdsUsedToday>=NeonCosmeticStore.MaxCosmeticRewardAdsPerDay)
+            {StatusChanged?.Invoke("Günlük reklamla açma sınırı doldu.");return;}
+            if(ads==null){StatusChanged?.Invoke("Ödüllü reklam sağlayıcısı bağlı değil; görünüm açılmadı.");return;}
+            ads.ShowRewarded(ok=>
+            {
+                if(!ok){StatusChanged?.Invoke("Reklam ödülü doğrulanmadı; görünüm açılmadı.");return;}
+                string result;
+                bool granted=store.UnlockWithRewardedAd(cosmeticId,out result);
+                StatusChanged?.Invoke(granted?result:"Reklam tamamlandı ancak ödül açılamadı: "+result);
+            });
+        }
+
         public void BuyCrystals(string productId, NeonCosmeticStore store)
         {
             if (store == null) { StatusChanged?.Invoke("Mağaza bulunamadı."); return; }
