@@ -118,6 +118,7 @@ namespace NeonSprint
                 level = nextLevel;
                 if (store) store.UpdateHighestLevel(level);
                 if (environment) environment.SetLevel(level);
+                if (audioManager) audioManager.Play("level");
             }
             if (runner) runner.Tick(dt, true);
             spawn -= dt;
