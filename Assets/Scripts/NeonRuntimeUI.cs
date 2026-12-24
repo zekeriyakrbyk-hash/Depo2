@@ -1,0 +1,195 @@
+using UnityEngine;
+
+namespace NeonSprint
+{
+    /// <summary>
+    /// Lightweight, resolution-aware in-game HUD for the generated Unity scene.
+    /// Uses IMGUI so the starter scene does not depend on a prefab or UI package.
+    /// </summary>
+    public sealed class NeonRuntimeUI : MonoBehaviour
+    {
+        public NeonGameManager manager;
+        public NeonCosmeticStore store;
+        public NeonAudioSettings audioSettings;
+        public NeonRadioManager radio;
+
+        int score, gems, lives;
+        string radioStatus = "Müzik aranıyor…";
+        bool showStore, showRadio, showSettings;
+        Vector2 storeScroll;
+
+        GUIStyle panelStyle, titleStyle, valueStyle, smallStyle, buttonStyle;
+        bool stylesReady;
+
+        void Awake()
+        {
+            if (!manager) manager = FindObjectOfType<NeonGameManager>();
+            if (!store) store = FindObjectOfType<NeonCosmeticStore>();
+            if (!audioSettings) audioSettings = FindObjectOfType<NeonAudioSettings>();
+            if (!radio) radio = FindObjectOfType<NeonRadioManager>();
+        }
+
+        void OnEnable()
+        {
+            if (manager != null)
+            {
+                manager.HudChanged += OnHudChanged;
+                manager.StateChanged += OnStateChanged;
+            }
+            if (radio != null) radio.StatusChanged += OnRadioStatus;
+            if (store != null) store.WalletChanged += OnWalletChanged;
+        }
+
+        void Start()
+        {
+            // Resolve references again after all scene components have awakened.
+            if (!manager) manager = FindObjectOfType<NeonGameManager>();
+            if (!store) store = FindObjectOfType<NeonCosmeticStore>();
+            if (!audioSettings) audioSettings = FindObjectOfType<NeonAudioSettings>();
+            if (!radio) radio = FindObjectOfType<NeonRadioManager>();
+            if (manager != null)
+            {
+                manager.HudChanged += OnHudChanged;
+                manager.StateChanged += OnStateChanged;
+            }
+            if (radio != null) radio.StatusChanged += OnRadioStatus;
+            if (store != null) store.WalletChanged += OnWalletChanged;
+        }
+
+        void OnDisable()
+        {
+            if (manager != null)
+            {
+                manager.HudChanged -= OnHudChanged;
+                manager.StateChanged -= OnStateChanged;
+            }
+            if (radio != null) radio.StatusChanged -= OnRadioStatus;
+            if (store != null) store.WalletChanged -= OnWalletChanged;
+        }
+
+        void OnHudChanged(int newScore, int newGems, int newLives)
+        {
+            score = newScore; gems = newGems; lives = newLives;
+        }
+        void OnStateChanged(NeonGameManager.State state) { }
+        void OnRadioStatus(string status) { radioStatus = status ?? ""; }
+        void OnWalletChanged(int wallet) { }
+
+        void EnsureStyles()
+        {
+            if (stylesReady) return;
+            panelStyle = new GUIStyle(GUI.skin.box);
+            panelStyle.normal.background = Texture2D.whiteTexture;
+            panelStyle.normal.textColor = Color.white;
+            panelStyle.padding = new RectOffset(12, 12, 10, 10);
+            titleStyle = new GUIStyle(GUI.skin.label) { fontSize = 18, fontStyle = FontStyle.Bold, normal = { textColor = Color.white } };
+            valueStyle = new GUIStyle(GUI.skin.label) { fontSize = 14, fontStyle = FontStyle.Bold, normal = { textColor = new Color(.55f, .95f, .86f) } };
+            smallStyle = new GUIStyle(GUI.skin.label) { fontSize = 11, wordWrap = true, normal = { textColor = new Color(.85f, .86f, .92f) } };
+            buttonStyle = new GUIStyle(GUI.skin.button) { fontSize = 13, fontStyle = FontStyle.Bold, fixedHeight = 42 };
+            stylesReady = true;
+        }
+
+        void OnGUI()
+        {
+            if (manager == null) return;
+            EnsureStyles();
+            float scale = Mathf.Clamp(Screen.width / 420f, .78f, 1.35f);
+            Matrix4x4 oldMatrix = GUI.matrix;
+            GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
+            float w = Screen.width / scale;
+            float h = Screen.height / scale;
+            float margin = 12f;
+
+            GUI.color = new Color(.035f, .045f, .09f, .86f);
+            GUI.Box(new Rect(margin, margin, w - margin * 2, 64), GUIContent.none, panelStyle);
+            GUI.color = Color.white;
+            GUI.Label(new Rect(margin + 12, margin + 7, 170, 24), "NEON SPRINT", titleStyle);
+            GUI.Label(new Rect(margin + 12, margin + 34, w - 190, 20),
+                "SKOR " + score.ToString("00000") + "   KRİSTAL " + gems + "   CAN " + Mathf.Max(0, lives), valueStyle);
+
+            float buttonY = margin + 78;
+            float buttonW = Mathf.Max(62, (w - margin * 2 - 18) / 4f);
+            if (GUI.Button(new Rect(margin, buttonY, buttonW, 36), "MAĞAZA", buttonStyle)) showStore = !showStore;
+            if (GUI.Button(new Rect(margin + buttonW + 6, buttonY, buttonW, 36), "RADYO", buttonStyle)) showRadio = !showRadio;
+            if (GUI.Button(new Rect(margin + (buttonW + 6) * 2, buttonY, buttonW, 36), "AYAR", buttonStyle)) showSettings = !showSettings;
+            if (manager.IsRunning)
+            {
+                if (GUI.Button(new Rect(margin + (buttonW + 6) * 3, buttonY, buttonW, 36), "DURAKLAT", buttonStyle)) manager.Pause();
+            }
+            else if (!manager.CanStartRun)
+            {
+                if (GUI.Button(new Rect(margin + (buttonW + 6) * 3, buttonY, buttonW, 36), "DEVAM", buttonStyle)) manager.Resume();
+            }
+
+            if (manager.CanStartRun)
+            {
+                float bw = Mathf.Min(w - 40, 320);
+                GUI.color = new Color(.30f, .88f, .76f, .98f);
+                if (GUI.Button(new Rect((w - bw) / 2, h * .68f, bw, 58), "KOŞUYA BAŞLA", buttonStyle))
+                    manager.StartRun();
+                GUI.color = Color.white;
+            }
+            else if (!manager.IsRunning)
+            {
+                GUI.Box(new Rect(w * .2f, h * .43f, w * .6f, 62), "OYUN DURAKLATILDI", panelStyle);
+            }
+
+            if (showStore) DrawStore(w, h, margin);
+            if (showRadio) DrawRadio(w, h, margin);
+            if (showSettings) DrawSettings(w, h, margin);
+            GUI.matrix = oldMatrix;
+            GUI.color = Color.white;
+        }
+
+        void DrawStore(float width, float height, float margin)
+        {
+            float x = margin, y = height * .25f, panelW = width - margin * 2, panelH = height * .57f;
+            GUI.Box(new Rect(x, y, panelW, panelH), GUIContent.none, panelStyle);
+            GUI.Label(new Rect(x + 12, y + 8, panelW - 70, 28), "NEON DOLABI  •  ◇ " + (store ? store.Wallet : 0), titleStyle);
+            if (GUI.Button(new Rect(x + panelW - 48, y + 8, 36, 32), "X")) showStore = false;
+            if (store == null) { GUI.Label(new Rect(x + 12, y + 45, panelW - 24, 30), "Mağaza yüklenemedi.", smallStyle); return; }
+            float contentHeight = store.Catalog.Count * 54f;
+            storeScroll = GUI.BeginScrollView(new Rect(x + 8, y + 44, panelW - 16, panelH - 54), storeScroll,
+                new Rect(0, 0, panelW - 38, contentHeight));
+            for (int i = 0; i < store.Catalog.Count; i++)
+            {
+                CosmeticItem item = store.Catalog[i];
+                float rowY = i * 54f;
+                GUI.Label(new Rect(4, rowY + 2, panelW - 155, 22), item.title, valueStyle);
+                GUI.Label(new Rect(4, rowY + 24, panelW - 155, 22),
+                    store.IsOwned(item.id) ? "Açık" : "◇ " + item.cost + "  •  Seviye " + item.level, smallStyle);
+                if (GUI.Button(new Rect(panelW - 145, rowY + 6, 112, 38), store.IsOwned(item.id) ? "GİYDİR" : "AÇ"))
+                {
+                    string result;
+                    if (store.IsOwned(item.id)) store.EquipOwned(item.id);
+                    else store.UnlockAndEquip(item.id, out result);
+                }
+            }
+            GUI.EndScrollView();
+        }
+
+        void DrawRadio(float width, float height, float margin)
+        {
+            float x = margin, y = height * .36f, panelW = width - margin * 2;
+            GUI.Box(new Rect(x, y, panelW, 146), GUIContent.none, panelStyle);
+            GUI.Label(new Rect(x + 12, y + 8, panelW - 60, 26), "OTOMATİK MÜZİK RADYOSU", titleStyle);
+            if (GUI.Button(new Rect(x + panelW - 48, y + 8, 36, 30), "X")) showRadio = false;
+            GUI.Label(new Rect(x + 12, y + 42, panelW - 24, 46), radioStatus, smallStyle);
+            if (GUI.Button(new Rect(x + 12, y + 94, (panelW - 30) / 2, 40), "YAYINI DURDUR") && radio) radio.StopRadio();
+            if (GUI.Button(new Rect(x + 18 + (panelW - 30) / 2, y + 94, (panelW - 30) / 2, 40), "YENİDEN ARA") && radio) radio.FindNearbyStations();
+        }
+
+        void DrawSettings(float width, float height, float margin)
+        {
+            float x = margin, y = height * .4f, panelW = width - margin * 2;
+            GUI.Box(new Rect(x, y, panelW, 170), GUIContent.none, panelStyle);
+            GUI.Label(new Rect(x + 12, y + 8, panelW - 60, 26), "OYUN AYARLARI", titleStyle);
+            if (GUI.Button(new Rect(x + panelW - 48, y + 8, 36, 30), "X")) showSettings = false;
+            if (audioSettings == null) return;
+            if (GUI.Button(new Rect(x + 12, y + 48, panelW - 24, 36), "SES: " + (audioSettings.SoundEnabled ? "AÇIK" : "KAPALI")))
+                audioSettings.SetSound(!audioSettings.SoundEnabled);
+            if (GUI.Button(new Rect(x + 12, y + 92, panelW - 24, 36), "TİTREŞİM: " + (audioSettings.VibrationEnabled ? "AÇIK" : "KAPALI")))
+                audioSettings.SetVibration(!audioSettings.VibrationEnabled);
+        }
+    }
+}
