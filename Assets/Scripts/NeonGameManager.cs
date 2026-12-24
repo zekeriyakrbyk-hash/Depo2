@@ -26,6 +26,8 @@ namespace NeonSprint
 
         readonly List<Item> items = new List<Item>();
         static readonly float[] Lanes = { -2.9f, 0f, 2.9f };
+        // Reuse pickup/obstacle materials instead of allocating a new GPU material on every spawn.
+        static readonly Dictionary<string, Material> SharedMaterials = new Dictionary<string, Material>();
         State state = State.Menu;
         public bool IsRunning => state == State.Running;
         public State CurrentState => state;
@@ -144,18 +146,32 @@ namespace NeonSprint
 
             var renderer = go.GetComponent<Renderer>();
             if (renderer)
-            {
-                var material = new Material(Shader.Find("Standard"));
-                material.color = kind == "gem" ? new Color(1f, 0.75f, 0.2f)
-                    : kind == "magnet" ? new Color(0.2f, 0.85f, 1f)
-                    : kind == "shoes" ? new Color(0.3f, 1f, 0.55f)
-                    : new Color(0.9f, 0.15f, 0.5f);
-                renderer.sharedMaterial = material;
-            }
+                renderer.sharedMaterial = GetSharedMaterial(kind);
 
             var collider = go.GetComponent<Collider>();
             if (collider) Destroy(collider);
             items.Add(new Item { go = go, kind = kind });
+        }
+
+        Material GetSharedMaterial(string kind)
+        {
+            if (SharedMaterials.TryGetValue(kind, out Material cached) && cached)
+                return cached;
+
+            Shader shader = Shader.Find("Standard");
+            if (!shader)
+                shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (!shader)
+                return null;
+
+            var material = new Material(shader);
+            material.name = "Neon_" + kind;
+            material.color = kind == "gem" ? new Color(1f, 0.75f, 0.2f)
+                : kind == "magnet" ? new Color(0.2f, 0.85f, 1f)
+                : kind == "shoes" ? new Color(0.3f, 1f, 0.55f)
+                : new Color(0.9f, 0.15f, 0.5f);
+            SharedMaterials[kind] = material;
+            return material;
         }
 
         void TickItems(float dt)
