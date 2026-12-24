@@ -12,6 +12,7 @@ namespace NeonSprint
         public NeonCosmeticStore store;
         public NeonAudioSettings audioSettings;
         public NeonRadioManager radio;
+        public NeonInputController input;
 
         int score, gems, lives;
         string radioStatus = "Müzik aranıyor…";
@@ -29,6 +30,7 @@ namespace NeonSprint
             if (!store) store = FindObjectOfType<NeonCosmeticStore>();
             if (!audioSettings) audioSettings = FindObjectOfType<NeonAudioSettings>();
             if (!radio) radio = FindObjectOfType<NeonRadioManager>();
+            if (!input) input = FindObjectOfType<NeonInputController>();
         }
 
         void Start()
@@ -183,7 +185,7 @@ namespace NeonSprint
         void DrawSettings(float width, float height, float margin)
         {
             float x = margin, y = height * .4f, panelW = width - margin * 2;
-            GUI.Box(new Rect(x, y, panelW, 212), GUIContent.none, panelStyle);
+            GUI.Box(new Rect(x, y, panelW, 292), GUIContent.none, panelStyle);
             GUI.Label(new Rect(x + 12, y + 8, panelW - 60, 26), "OYUN AYARLARI", titleStyle);
             if (GUI.Button(new Rect(x + panelW - 48, y + 8, 36, 30), "X")) showSettings = false;
             if (audioSettings == null) return;
@@ -194,6 +196,20 @@ namespace NeonSprint
             if (newVolume != audioSettings.Volume) audioSettings.SetVolume(newVolume);
             if (GUI.Button(new Rect(x + 12, y + 143, panelW - 24, 36), "TİTREŞİM: " + (audioSettings.VibrationEnabled ? "AÇIK" : "KAPALI")))
                 audioSettings.SetVibration(!audioSettings.VibrationEnabled);
+            if (input != null)
+            {
+                GUI.Label(new Rect(x + 12, y + 181, panelW - 24, 22), "KONTROL: " + input.ControlMode.ToUpperInvariant(), valueStyle);
+                float third = (panelW - 36f) / 3f;
+                if (GUI.Button(new Rect(x + 12, y + 205, third, 34), "DOKUN"))
+                    input.SetControlMode("touch");
+                if (GUI.Button(new Rect(x + 18 + third, y + 205, third, 34), "EĞİM"))
+                    input.SetControlMode("tilt");
+                if (GUI.Button(new Rect(x + 24 + third * 2, y + 205, third, 34), "İKİSİ"))
+                    input.SetControlMode("both");
+                GUI.Label(new Rect(x + 12, y + 243, panelW - 24, 20), "EĞİM HASSASİYETİ: " + input.TiltSensitivity.ToString("0") + "°", smallStyle);
+                float sensitivity = GUI.HorizontalSlider(new Rect(x + 12, y + 263, panelW - 24, 18), input.TiltSensitivity, 10f, 30f);
+                if (Mathf.Abs(sensitivity - input.TiltSensitivity) > .4f) input.SetTiltSensitivity(sensitivity);
+            }
         }
     }
 }
