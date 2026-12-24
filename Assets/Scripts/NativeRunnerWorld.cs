@@ -73,6 +73,14 @@ namespace NeonSprint.Native
             if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", metallic);
             if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smoothness);
             if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", smoothness);
+            if (name.Contains("Lamp") || name.Contains("Window"))
+            {
+                if (m.HasProperty("_EmissionColor"))
+                {
+                    m.EnableKeyword("_EMISSION");
+                    m.SetColor("_EmissionColor", color * 1.35f);
+                }
+            }
             return m;
         }
 
@@ -201,8 +209,9 @@ namespace NeonSprint.Native
             if (patternIndex++ % 3 != 0)
                 for (int i = 0; i < 3; i++) SpawnPickup(new Vector3(pickupX, 1.15f, spawnDistance + 3f + i * 2.8f));
             if (Random.value > .68f)
-                SpawnObstacle(new Vector3(((blockedLane + 2) % 5 - 2) * 1.8f, .38f, spawnDistance + 18f),
-                    new Vector3(1.4f, .75f, .9f));
+                // Raised beam: standing/jumping collides, the reduced slide capsule clears underneath.
+                SpawnObstacle(new Vector3(((blockedLane + 2) % 5 - 2) * 1.8f, 1.28f, spawnDistance + 18f),
+                    new Vector3(1.4f, .5f, .9f));
         }
 
         void SpawnObstacle(Vector3 position, Vector3 scale)
