@@ -138,6 +138,16 @@ namespace NeonSprint
                 if (GUI.Button(new Rect(margin + (buttonW + 6) * 3, buttonY, buttonW, 36), "DEVAM", buttonStyle)) manager.Resume();
             }
 
+            if (manager.IsGameOver)
+            {
+                GUI.Box(new Rect(w * .16f, h * .39f, w * .68f, 82),
+                    "KOŞU BİTTİ\nSKOR: " + score + "   EN İYİ: " + manager.BestScore, panelStyle);
+            }
+            else if (manager.IsPaused)
+            {
+                GUI.Box(new Rect(w * .2f, h * .43f, w * .6f, 62), "OYUN DURAKLATILDI", panelStyle);
+            }
+
             if (manager.CanStartRun)
             {
                 float bw = Mathf.Min(w - 40, 320);
@@ -145,15 +155,6 @@ namespace NeonSprint
                 if (GUI.Button(new Rect((w - bw) / 2, h * .68f, bw, 58), manager.IsGameOver ? "YENİDEN KOŞ" : "KOŞUYA BAŞLA", buttonStyle))
                     manager.StartRun();
                 GUI.color = Color.white;
-            }
-            else if (manager.IsPaused)
-            {
-                GUI.Box(new Rect(w * .2f, h * .43f, w * .6f, 62), "OYUN DURAKLATILDI", panelStyle);
-            }
-            else if (manager.IsGameOver)
-            {
-                GUI.Box(new Rect(w * .16f, h * .39f, w * .68f, 82),
-                    "KOŞU BİTTİ\nSKOR: " + score + "   EN İYİ: " + manager.BestScore, panelStyle);
             }
 
             if (showStore) DrawStore(w, h, margin);
