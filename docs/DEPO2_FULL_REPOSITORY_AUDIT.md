@@ -11,7 +11,7 @@ Depo kökü, `Assets`, `Packages`, `ProjectSettings`, `src`, Android uygulaması
 
 - `Assets/Scripts`: koşucu, oyun yöneticisi, giriş, kamera, radyo, kozmetik mağazası, ses ayarları, çözünürlüğe uyumlu oyun arayüzü ve yerel tanılama betikleri mevcut.
 - `Assets/Editor`: ana sahne oluşturucu, görsel kurulum, proje doğrulama menüsü ve Android geliştirme APK derleme giriş noktası mevcut. Unity APK iş akışı lisans sırrı gerektirdiği için yalnızca elle başlatılır.
-- `Assets/Scenes/Main.unity`: henüz depoda yok. Ana sahne Unity Editor menüsünden oluşturulmalı. Oluşturucu artık oyun HUD'ını, mağaza/radyo/ayar panellerini ve titreşim ayarlarını da sahneye bağlıyor.
+- `Assets/Scenes/Main.unity`: henüz depoda yok. Ana sahne Unity Editor menüsünden oluşturulmalı. Oluşturucu artık oyun HUD'ını, mağaza/radyo/ayar panellerini, titreşim ayarlarını ve şehir/bambu ormanı ortamlarını sahneye bağlıyor. Her beş seviyede ortam değişiyor.
 - `Assets/Art`: görsel kurulum betikleri doku klasörlerini bekliyor; gerçek sanat/doku varlıkları henüz doğrulanmadı.
 - `Packages/manifest.json`: yalnızca temel Unity modülleri listeleniyor. Unity Ads/Google Mobile Ads ve RevenueCat Unity SDK'ları ekli değil.
 - `ProjectSettings`: Unity sürüm dosyası mevcut; Unity Editor tarafından üretilen tam proje ayarları henüz doğrulanmadı.
@@ -25,13 +25,14 @@ Depo kökü, `Assets`, `Packages`, `ProjectSettings`, `src`, Android uygulaması
 1. Unity ana sahne kurulumuna Android uygulama kimliği `com.neonsprint.threed` ve eski Input Manager girdi modu eklendi. Böylece mevcut klavye/dokunmatik `Input` çağrıları için Unity proje ayarı açıkça yapılandırılır.
 2. Sahne kurulumunda `NeonAudioSettings` bileşeni oluşturuluyor.
 3. `NeonGameManager`, ses ayarları bileşenini buluyor ve çarpışmada kullanıcının titreşim tercihi açıksa titreşim çağırıyor.
-4. Unity için skor/kristal/can bilgisi, koşuya başlatma/duraklatma, mağaza, günlük kıyafet, otomatik radyo paneli, ses seviyesi ve titreşim ayarları sunan NeonRuntimeUI.cs eklendi; mağazadan giydirilen görünümün karaktere uygulanması bağlandı.
-5. NeonProjectValidator.cs ile Unity Editor içinden proje/Android modül/sahne/girdi ayarlarını denetleyen rapor menüsü eklendi.
-6. NeonAndroidBuild.cs ve elle çalıştırılan unity-android-apk.yml ile Unity geliştirme APK'sı üretmek için ayrı bir yol eklendi. Bu iş akışı henüz çalıştırılmadı ve UNITY_LICENSE GitHub sırrı gerektiriyor.
-7. Unity Editor'ın yerel Library, Temp, Logs, Build gibi çıktıları .gitignore kapsamına alındı.
-8. Radyo yakın çevrede istasyon bulamazsa genel müzik aramasına geçecek, ilk yayın açılamazsa alternatif istasyonları deneyecek şekilde düzenlendi.
-9. Oyun 60 FPS hedefi ve ekranın uykuya geçmesini önleyen ayarla başlıyor; engel materyalleri tekrar kullanılarak her engelde yeni materyal oluşturulması önlendi.
-10. Var olan Three.js/Capacitor Android akışı, uygulama kimliği, reklam ve satın alma dosyaları, imzalama yapılandırması ve depodaki dosyalar silinmedi veya değiştirilmedi.
+4. Unity için bölüm/skor/kristal/can bilgisi, koşuya başlatma/duraklatma, mağaza, günlük kıyafet, otomatik radyo paneli, ses seviyesi ve titreşim ayarları sunan NeonRuntimeUI.cs eklendi; mağazadan giydirilen görünümün karaktere uygulanması bağlandı.
+5. NeonEnvironmentController.cs ile ilk beş seviyede şehir, sonraki beş seviyede bambu ormanı ve bu iki ortam arasında dönüşümlü bölüm yapısı eklendi. Ortamlar prosedürel başlangıç geometrisidir; gerçek sanat varlıkları değildir.
+6. NeonProjectValidator.cs ile Unity Editor içinden proje/Android modül/sahne/girdi ayarlarını denetleyen rapor menüsü eklendi.
+7. NeonAndroidBuild.cs ve elle çalıştırılan unity-android-apk.yml ile Unity geliştirme APK'sı üretmek için ayrı bir yol eklendi. Bu iş akışı henüz çalıştırılmadı ve UNITY_LICENSE GitHub sırrı gerektiriyor.
+8. Unity Editor'ın yerel Library, Temp, Logs, Build gibi çıktıları .gitignore kapsamına alındı.
+9. Radyo yakın çevrede istasyon bulamazsa genel müzik aramasına geçecek, ilk yayın açılamazsa alternatif istasyonları deneyecek şekilde düzenlendi.
+10. Oyun 60 FPS hedefi ve ekranın uykuya geçmesini önleyen ayarla başlıyor; engel materyalleri tekrar kullanılarak her engelde yeni materyal oluşturulması önlendi.
+11. Var olan Three.js/Capacitor Android akışı, uygulama kimliği, reklam ve satın alma dosyaları, imzalama yapılandırması ve depodaki dosyalar silinmedi veya değiştirilmedi.
 
 ## Hâlâ engel olan işler
 
@@ -44,4 +45,4 @@ Depo kökü, `Assets`, `Packages`, `ProjectSettings`, `src`, Android uygulaması
 
 ## Sonuç
 
-Depo içindeki mevcut sistemler korunarak güvenli Unity hazırlıkları yapıldı. Ancak Depo2 henüz doğrulanmış, cihazda çalışan Unity Android oyunu değildir. Unity Editor derlemesi ve Play'e yüklenebilir imzalı AAB doğrulanmadan tamamlandı olarak işaretlenmemelidir.
+Depo içindeki mevcut sistemler korunarak güvenli Unity hazırlıkları yapıldı. Ancak Depo2 henüz doğrulanmış, cihazda çalışan Unity Android oyunu değildir. Unity Editor derlemesi ve Play'e yüklenebilir Unity imzalı AAB doğrulanmadan tamamlandı olarak işaretlenmemelidir. Capacitor AAB iş akışı artık imzalama sırları yoksa başarısız olacak ve AAB imzasını doğrulayacak şekilde sıkılaştırıldı; bu değişiklikten sonraki yeni çalıştırma henüz doğrulanmadı.
