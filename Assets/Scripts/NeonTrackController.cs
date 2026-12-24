@@ -13,6 +13,10 @@ namespace NeonSprint
         Camera mainCamera;
         Material roadMaterial;
         int theme;
+        const int DynamicLaneCount = 5;
+        public int LaneCount => DynamicLaneCount;
+        public float LaneSpacing => Mathf.Min(1.72f, roadWidth * .17f);
+        public float LaneOffset(int index) => (Mathf.Clamp(index, 0, DynamicLaneCount - 1) - (DynamicLaneCount - 1) * .5f) * LaneSpacing;
         void Awake()
         {
             mainCamera = Camera.main;
@@ -43,6 +47,7 @@ namespace NeonSprint
         public void SetTheme(int index)
         {
             theme = Mathf.Abs(index) % 5;
+            roadWidth = theme == 1 ? 11.5f : theme == 2 ? 12.5f : theme == 3 ? 9.2f : theme == 4 ? 10.8f : 10f;
             if (roadMaterial)
             {
                 Color[] colors = { new Color(.075f,.09f,.12f), new Color(.10f,.16f,.11f), new Color(.13f,.20f,.22f), new Color(.22f,.20f,.18f), new Color(.045f,.055f,.12f) };
@@ -66,14 +71,17 @@ namespace NeonSprint
         public float CenterAt(float z)
         {
             float d = distance - z;
-            float strength = theme == 3 ? 3.1f : theme == 1 ? 1.45f : 2.25f;
-            return strength * Mathf.Sin(d * .0135f) + .85f * Mathf.Sin(d * .031f + .8f);
+            float strength = theme == 3 ? 3.1f : theme == 1 ? 1.45f : theme == 2 ? 2.8f : theme == 4 ? 3.4f : 2.25f;
+            float primary = theme == 4 ? Mathf.Sin(d * .009f) : Mathf.Sin(d * .0135f);
+            float secondary = theme == 2 ? Mathf.Sin(d * .024f + 1.4f) : Mathf.Sin(d * .031f + .8f);
+            return strength * primary + .85f * secondary;
         }
         public float HeightAt(float z)
         {
             float d = distance - z;
-            float ramp = theme == 3 ? 1.5f : .72f;
-            return ramp * Mathf.Sin(d * .018f + .4f) + .38f * Mathf.Sin(d * .043f);
+            float ramp = theme == 3 ? 1.5f : theme == 2 ? 1.05f : .72f;
+            float wave = theme == 4 ? Mathf.Sin(d * .012f + .4f) : Mathf.Sin(d * .018f + .4f);
+            return ramp * wave + .38f * Mathf.Sin(d * .043f);
         }
         void RefreshRoad()
         {
