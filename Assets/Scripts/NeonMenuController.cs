@@ -14,6 +14,7 @@ namespace NeonSprint
         NeonRadioManager radio;
         NeonMonetizationBridge monetization;
         NeonDailyChallengeManager dailyChallenges;
+        NeonNotificationManager notifications;
         string notice = "Hazır";
         Vector2 storeScroll;
         int selectedTab;
@@ -28,6 +29,8 @@ namespace NeonSprint
             radio = FindObjectOfType<NeonRadioManager>();
             monetization = FindObjectOfType<NeonMonetizationBridge>();
             dailyChallenges = FindObjectOfType<NeonDailyChallengeManager>();
+            notifications = FindObjectOfType<NeonNotificationManager>();
+            if (notifications == null) notifications = gameObject.AddComponent<NeonNotificationManager>();
             if (audioSettings == null) audioSettings = gameObject.AddComponent<NeonAudioSettings>();
             if (radio == null) radio = gameObject.AddComponent<NeonRadioManager>();
             radio.StatusChanged += OnRadioStatus;
@@ -207,6 +210,17 @@ namespace NeonSprint
             GUI.Label(new Rect(x + 50, 640, 680, 55), "SES SEVİYESİ: " + audioSettings.Volume);
             int volume = (int)GUI.HorizontalSlider(new Rect(x + 60, 720, 650, 55), audioSettings.Volume, 0, 100);
             if (volume != audioSettings.Volume) audioSettings.SetVolume(volume);
+
+            if (notifications != null)
+            {
+                bool reminders = GUI.Toggle(new Rect(x + 50, 850, 680, 75),
+                    notifications.IsEnabled, " GÜNLÜK BİLDİRİMLER");
+                if (reminders != notifications.IsEnabled)
+                    notifications.SetEnabled(reminders);
+                GUI.Label(new Rect(x + 50, 940, 680, 90), notifications.StatusText);
+                GUI.Label(new Rect(x + 50, 1040, 680, 100),
+                    "Açarsan her gün en fazla bir hatırlatma alırsın. İstediğin zaman buradan kapatabilirsin.");
+            }
         }
 
         void DrawRadio(float x, float w)
