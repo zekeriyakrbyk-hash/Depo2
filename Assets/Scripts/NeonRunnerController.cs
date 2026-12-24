@@ -256,6 +256,7 @@ namespace NeonSprint
         public void Tick(float dt,bool running)
         {
             isRunning=running;clock+=dt;windPhase+=dt;var p=transform.position;float roadCenter=track?track.CenterAt(3f):0f;
+            if(track) targetX=track.LaneOffset(Lane);
             float laneOffset=Mathf.Lerp(p.x-roadCenter,targetX,1-Mathf.Exp(-laneChangeSpeed*dt));
             float roadLimit=track?track.roadWidth*.43f:3.5f;
             p.x=roadCenter+Mathf.Clamp(laneOffset,-roadLimit,roadLimit);
