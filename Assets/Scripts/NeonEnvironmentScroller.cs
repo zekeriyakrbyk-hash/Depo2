@@ -9,7 +9,7 @@ namespace NeonSprint
         public bool bambooForest;
         public float buildingSpeedFactor = .34f;
         const float FrontLimit = 28f;
-        const float RecycleDistance = 144f;
+        const float RecycleDistance = 162f;
         readonly List<Transform> slowRows = new List<Transform>();
         readonly List<Transform> fastMarks = new List<Transform>();
         NeonGameManager manager;
@@ -68,7 +68,7 @@ namespace NeonSprint
 
             for (int i = 0; i < 9; i++)
             {
-                float z = -112f + i * 18f;
+                float z = -130f + i * 18f;
                 var row = new GameObject("MovingSceneryRow_" + i).transform;
                 row.SetParent(transform, false);
                 row.localPosition = new Vector3(0f,0f,z);
