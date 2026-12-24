@@ -1,0 +1,150 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace NeonSprint
+{
+    public sealed class NeonStageEnvironment : MonoBehaviour
+    {
+        readonly List<Transform> props = new List<Transform>();
+        readonly List<float> sideOffsets = new List<float>();
+        readonly List<float> baseHeights = new List<float>();
+        readonly List<string> propKinds = new List<string>();
+        readonly List<Material> ownedMaterials = new List<Material>();
+        NeonTrackController track;
+        int stage = -1;
+        float roadSpeed;
+
+        static readonly string[] Names = { "NEON CITY", "BAMBU ORMANI", "KIYI YOLU", "DAĞ GEÇİDİ", "GECE METROPOLÜ" };
+        public static string GetStageName(int index) => Names[Mathf.Abs(index) % Names.Length];
+
+        public void Initialize(NeonTrackController road) { track = road; SetStage(0); }
+
+        public void SetStage(int stageIndex)
+        {
+            stage = Mathf.Max(0, stageIndex);
+            ClearProps();
+            if (track) track.SetTheme(stage);
+            CreateMaterials();
+            if (stage % Names.Length == 1) BuildBamboo();
+            else if (stage % Names.Length == 2) BuildCoast();
+            else if (stage % Names.Length == 3) BuildMountain();
+            else BuildCity(stage % Names.Length == 4);
+        }
+
+        public void Tick(float speed, float dt)
+        {
+            roadSpeed = speed;
+            for (int i = 0; i < props.Count; i++)
+            {
+                Transform item = props[i];
+                if (!item) continue;
+                Vector3 p = item.position;
+                p.z += roadSpeed * dt;
+                if (p.z > 26f) p.z -= 132f;
+                float side = sideOffsets[i];
+                p.x = (track ? track.CenterAt(p.z) : 0f) + side;
+                p.y = (track ? track.HeightAt(p.z) : 0f) + baseHeights[i];
+                item.position = p;
+            }
+        }
+
+        void CreateMaterials()
+        {
+            Color[] palettes =
+            {
+                new Color(.12f,.24f,.31f), new Color(.15f,.34f,.18f),
+                new Color(.16f,.34f,.39f), new Color(.34f,.31f,.27f),
+                new Color(.12f,.14f,.25f)
+            };
+            Material ground = MakeMaterial("StageGround", palettes[stage % palettes.Length]);
+            Material accent = MakeMaterial("StageAccent", stage % Names.Length == 1 ? new Color(.24f,.48f,.20f) : new Color(.55f,.62f,.68f));
+            materialsGround = ground; materialsAccent = accent;
+        }
+        Material materialsGround, materialsAccent;
+
+        Material MakeMaterial(string name, Color color)
+        {
+            Shader shader = Shader.Find("Standard");
+            if (!shader) shader = Shader.Find("Universal Render Pipeline/Lit");
+            var material = new Material(shader) { name = name, color = color };
+            ownedMaterials.Add(material);
+            return material;
+        }
+
+        void BuildCity(bool night)
+        {
+            for (int i = 0; i < 16; i++)
+            {
+                float z = -100f + i * 8f;
+                float h = 7f + (i % 4) * 2.6f;
+                AddProp(PrimitiveType.Cube, -8.2f, z, h * .5f, new Vector3(4f,h,7f), materialsGround, "City_Block");
+                AddProp(PrimitiveType.Cube, 8.2f, z - 4f, h * .55f, new Vector3(4f,h + 2f,7f), materialsAccent, "City_Block");
+            }
+        }
+
+        void BuildBamboo()
+        {
+            for (int i = 0; i < 52; i++)
+            {
+                float z = -105f + (i % 26) * 5f;
+                float side = (i < 26 ? -1f : 1f) * (6.2f + (i % 4) * .65f);
+                float height = 8f + (i % 5) * .8f;
+                var trunk = AddProp(PrimitiveType.Cylinder, side, z, height * .5f,
+                    new Vector3(.22f, height * .5f, .22f), materialsGround, "Bamboo_Trunk");
+                trunk.localRotation = Quaternion.Euler(0f, 0f, (i % 3 - 1) * 3f);
+                AddProp(PrimitiveType.Sphere, side, z, height + .15f,
+                    new Vector3(1.5f,.55f,1.1f), materialsAccent, "Bamboo_Canopy");
+            }
+        }
+
+        void BuildCoast()
+        {
+            for (int i = 0; i < 22; i++)
+            {
+                float z = -105f + i * 6f;
+                float side = i % 2 == 0 ? -9f : 9f;
+                AddProp(PrimitiveType.Cylinder, side, z, 3.3f, new Vector3(.18f,3.3f,.18f), materialsGround, "Coastal_Palm");
+                AddProp(PrimitiveType.Sphere, side, z, 6.5f, new Vector3(2f,.5f,1.8f), materialsAccent, "Palm_Crown");
+            }
+        }
+
+        void BuildMountain()
+        {
+            for (int i = 0; i < 26; i++)
+            {
+                float z = -105f + i * 5f;
+                float side = i % 2 == 0 ? -9f : 9f;
+                AddProp(PrimitiveType.Cube, side, z, 3f, new Vector3(4f,6f,5f), materialsGround, "Mountain_Rock");
+            }
+        }
+
+        Transform AddProp(PrimitiveType type, float side, float z, float height, Vector3 scale, Material mat, string label)
+        {
+            GameObject go = GameObject.CreatePrimitive(type);
+            go.name = label;
+            go.transform.SetParent(transform, true);
+            go.transform.localScale = scale;
+            go.transform.position = new Vector3((track ? track.CenterAt(z) : 0f) + side,
+                (track ? track.HeightAt(z) : 0f) + height, z);
+            var renderer = go.GetComponent<Renderer>();
+            if (renderer) renderer.sharedMaterial = mat;
+            var collider = go.GetComponent<Collider>();
+            if (collider) Destroy(collider);
+            props.Add(go.transform);
+            sideOffsets.Add(side);
+            baseHeights.Add(height);
+            propKinds.Add(label);
+            return go.transform;
+        }
+
+        void ClearProps()
+        {
+            foreach (var item in props) if (item) Destroy(item.gameObject);
+            props.Clear(); sideOffsets.Clear(); baseHeights.Clear(); propKinds.Clear();
+            foreach (var material in ownedMaterials) if (material) Destroy(material);
+            ownedMaterials.Clear();
+        }
+
+        void OnDestroy() { ClearProps(); }
+    }
+}
