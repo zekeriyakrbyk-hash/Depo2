@@ -1,9 +1,43 @@
-node_modules/
-dist/
+# Unity generated files
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Mm]emoryCaptures/
+[Rr]ecordings/
+
+# IDE
+.vs/
+.idea/
+.vscode/
+*.csproj
+*.sln
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svclog
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+
+# OS
 .DS_Store
+Thumbs.db
+
+# Signing secrets / generated Android output
 android/.gradle/
 android/app/build/
 android/build/
+android/key.properties
 *.keystore
 *.jks
-android/key.properties
+!android/app/NeonRun.jks
+
+# Unity crash / profiling
+sysinfo.txt
