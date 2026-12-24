@@ -9,9 +9,9 @@ Depo kökü, `Assets`, `Packages`, `ProjectSettings`, `src`, Android uygulaması
 
 ## Doğrulanan yapı
 
-- `Assets/Scripts`: koşucu, oyun yöneticisi, giriş, kamera, radyo, kozmetik mağazası, ses ayarları ve yerel tanılama betikleri mevcut.
-- `Assets/Editor`: ana sahne oluşturucu, görsel kurulum ve doku içe aktarma ayarları mevcut.
-- `Assets/Scenes/Main.unity`: henüz depoda yok. Ana sahne Unity Editor menüsünden oluşturulmalı.
+- `Assets/Scripts`: koşucu, oyun yöneticisi, giriş, kamera, radyo, kozmetik mağazası, ses ayarları, çözünürlüğe uyumlu oyun arayüzü ve yerel tanılama betikleri mevcut.
+- `Assets/Editor`: ana sahne oluşturucu, görsel kurulum, proje doğrulama menüsü ve Android geliştirme APK derleme giriş noktası mevcut. Unity APK iş akışı lisans sırrı gerektirdiği için yalnızca elle başlatılır.
+- `Assets/Scenes/Main.unity`: henüz depoda yok. Ana sahne Unity Editor menüsünden oluşturulmalı. Oluşturucu artık oyun HUD'ını, mağaza/radyo/ayar panellerini ve titreşim ayarlarını da sahneye bağlıyor.
 - `Assets/Art`: görsel kurulum betikleri doku klasörlerini bekliyor; gerçek sanat/doku varlıkları henüz doğrulanmadı.
 - `Packages/manifest.json`: yalnızca temel Unity modülleri listeleniyor. Unity Ads/Google Mobile Ads ve RevenueCat Unity SDK'ları ekli değil.
 - `ProjectSettings`: Unity sürüm dosyası mevcut; Unity Editor tarafından üretilen tam proje ayarları henüz doğrulanmadı.
@@ -25,11 +25,16 @@ Depo kökü, `Assets`, `Packages`, `ProjectSettings`, `src`, Android uygulaması
 1. Unity ana sahne kurulumuna Android uygulama kimliği `com.neonsprint.threed` ve eski Input Manager girdi modu eklendi. Böylece mevcut klavye/dokunmatik `Input` çağrıları için Unity proje ayarı açıkça yapılandırılır.
 2. Sahne kurulumunda `NeonAudioSettings` bileşeni oluşturuluyor.
 3. `NeonGameManager`, ses ayarları bileşenini buluyor ve çarpışmada kullanıcının titreşim tercihi açıksa titreşim çağırıyor.
-4. Var olan Three.js/Capacitor Android akışı, uygulama kimliği, reklam ve satın alma dosyaları, imzalama yapılandırması ve depodaki dosyalar silinmedi veya değiştirilmedi.
+4. Unity için skor/kristal/can bilgisi, koşuya başlatma/duraklatma, mağaza, otomatik radyo paneli ve ses/titreşim ayarları sunan NeonRuntimeUI.cs eklendi; eski giriş betiğindeki ikinci başlatma düğmesi kaldırıldı.
+5. NeonProjectValidator.cs ile Unity Editor içinden proje/Android modül/sahne/girdi ayarlarını denetleyen rapor menüsü eklendi.
+6. NeonAndroidBuild.cs ve elle çalıştırılan unity-android-apk.yml ile Unity geliştirme APK'sı üretmek için ayrı bir yol eklendi. Bu iş akışı henüz çalıştırılmadı ve UNITY_LICENSE GitHub sırrı gerektiriyor.
+7. Unity Editor'ın yerel Library, Temp, Logs, Build gibi çıktıları .gitignore kapsamına alındı.
+8. Radyo yakın çevrede istasyon bulamazsa genel müzik aramasına geçecek şekilde düzenlendi.
+9. Var olan Three.js/Capacitor Android akışı, uygulama kimliği, reklam ve satın alma dosyaları, imzalama yapılandırması ve depodaki dosyalar silinmedi veya değiştirilmedi.
 
 ## Hâlâ engel olan işler
 
-- Unity Editor açılışı, C# derlemesi, sahnenin kaydedilmesi ve Android Unity build henüz gerçek Unity Editor ortamında çalıştırılmadı.
+- Unity Editor açılışı, C# derlemesi, sahnenin kaydedilmesi ve Android Unity build henüz gerçek Unity Editor ortamında çalıştırılmadı. Projeyi Denetle menüsü ve Android Test APK Derle menüsü eklendi; çalıştırılmaları bekleniyor.
 - Unity sahnesi hâlâ temel prosedürel geometri kullanıyor; yüksek kaliteli karakter, şehir ve bambu ormanı varlıkları tamamlanmış değil.
 - Unity tarafında AdMob ve satın alma SDK entegrasyonu yok. Mevcut AdMob/RevenueCat bağlantıları Capacitor uygulamasına ait; Unity'ye otomatik taşınmış sayılmaz.
 - Unity Android AAB üretim hattı yok. Mevcut Actions akışları Capacitor/Vite AAB veya debug APK üretir.
