@@ -6,6 +6,9 @@ namespace NeonSprint
     public sealed class NeonDynamicMusicController : MonoBehaviour
     {
         AudioSource source;
+        AudioSource secondary;
+        bool transitioning;
+        float transitionProgress;
         float targetVolume;
         float fade;
         float currentSpeed;
@@ -17,6 +20,11 @@ namespace NeonSprint
         void Awake()
         {
             source = GetComponent<AudioSource>();
+            secondary = gameObject.AddComponent<AudioSource>();
+            secondary.playOnAwake = false;
+            secondary.loop = true;
+            secondary.spatialBlend = 0f;
+            secondary.volume = 0f;
             source.playOnAwake = false;
             source.loop = true;
             source.spatialBlend = 0f;
@@ -42,13 +50,18 @@ namespace NeonSprint
             int next = Mathf.Abs(index) % 5;
             if (next == stage) return;
             stage = next;
-            AudioClip nextClip = BuildOriginalLoop(stage);
-            AudioClip previous = source.clip;
-            source.Stop();
-            source.clip = nextClip;
-            if (previous) Destroy(previous);
-            source.pitch = 1f;
-            source.Play();
+            if (transitioning)
+            {
+                secondary.Stop();
+                if (secondary.clip) Destroy(secondary.clip);
+                transitioning = false;
+            }
+            secondary.clip = BuildOriginalLoop(stage);
+            secondary.pitch = source.pitch;
+            secondary.volume = 0f;
+            secondary.Play();
+            transitionProgress = 0f;
+            transitioning = true;
         }
 
         void Update()
@@ -59,7 +72,26 @@ namespace NeonSprint
             float targetPitch = Mathf.Lerp(0.88f, 1.34f, normalized);
             source.pitch = Mathf.Lerp(source.pitch, targetPitch, 1f - Mathf.Exp(-2.4f * Time.unscaledDeltaTime));
             fade = Mathf.MoveTowards(fade, targetVolume, Time.unscaledDeltaTime * 0.45f);
-            source.volume = fade;
+            if (transitioning)
+            {
+                secondary.pitch = source.pitch;
+                transitionProgress = Mathf.Min(1f, transitionProgress + Time.unscaledDeltaTime / 1.8f);
+                source.volume = fade * (1f - transitionProgress);
+                secondary.volume = fade * transitionProgress;
+                if (transitionProgress >= 1f)
+                {
+                    AudioClip previous = source.clip;
+                    source.Stop();
+                    source.clip = secondary.clip;
+                    source.pitch = secondary.pitch;
+                    source.volume = fade;
+                    secondary.Stop();
+                    secondary.clip = null;
+                    if (previous) Destroy(previous);
+                    transitioning = false;
+                }
+            }
+            else source.volume = fade;
         }
 
         AudioClip BuildOriginalLoop(int theme)
