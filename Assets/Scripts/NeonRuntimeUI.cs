@@ -18,6 +18,7 @@ namespace NeonSprint
         string radioStatus = "Müzik aranıyor…";
         string storeStatus = "";
         bool showStore, showRadio, showSettings;
+        bool pausedByPanel;
         Vector2 storeScroll;
 
         GUIStyle panelStyle, titleStyle, valueStyle, smallStyle, buttonStyle;
@@ -85,6 +86,24 @@ namespace NeonSprint
             stylesReady = true;
         }
 
+        void OpenPanel(string panel)
+        {
+            bool alreadyOpen = panel == "store" ? showStore : panel == "radio" ? showRadio : showSettings;
+            if (alreadyOpen) { ClosePanel(); return; }
+            showStore = panel == "store";
+            showRadio = panel == "radio";
+            showSettings = panel == "settings";
+            if (manager != null && manager.IsRunning) { manager.Pause(); pausedByPanel = true; }
+            if (showRadio && radio != null) radio.OpenRadio();
+        }
+
+        void ClosePanel()
+        {
+            showStore = showRadio = showSettings = false;
+            if (pausedByPanel && manager != null) manager.Resume();
+            pausedByPanel = false;
+        }
+
         void OnGUI()
         {
             if (manager == null) return;
@@ -105,13 +124,9 @@ namespace NeonSprint
 
             float buttonY = margin + 78;
             float buttonW = Mathf.Max(62, (w - margin * 2 - 18) / 4f);
-            if (GUI.Button(new Rect(margin, buttonY, buttonW, 36), "MAĞAZA", buttonStyle)) { showStore = !showStore; showRadio = false; showSettings = false; }
-            if (GUI.Button(new Rect(margin + buttonW + 6, buttonY, buttonW, 36), "RADYO", buttonStyle))
-            {
-                showRadio = !showRadio; showStore = false; showSettings = false;
-                if (showRadio && radio) radio.OpenRadio();
-            }
-            if (GUI.Button(new Rect(margin + (buttonW + 6) * 2, buttonY, buttonW, 36), "AYAR", buttonStyle)) { showSettings = !showSettings; showStore = false; showRadio = false; }
+            if (GUI.Button(new Rect(margin, buttonY, buttonW, 36), "MAĞAZA", buttonStyle)) OpenPanel("store");
+            if (GUI.Button(new Rect(margin + buttonW + 6, buttonY, buttonW, 36), "RADYO", buttonStyle)) OpenPanel("radio");
+            if (GUI.Button(new Rect(margin + (buttonW + 6) * 2, buttonY, buttonW, 36), "AYAR", buttonStyle)) OpenPanel("settings");
             if (manager.IsRunning)
             {
                 if (GUI.Button(new Rect(margin + (buttonW + 6) * 3, buttonY, buttonW, 36), "DURAKLAT", buttonStyle)) manager.Pause();
@@ -146,7 +161,7 @@ namespace NeonSprint
             float x = margin, y = height * .25f, panelW = width - margin * 2, panelH = height * .57f;
             GUI.Box(new Rect(x, y, panelW, panelH), GUIContent.none, panelStyle);
             GUI.Label(new Rect(x + 12, y + 8, panelW - 70, 28), "NEON DOLABI  •  ◇ " + (store ? store.Wallet : 0), titleStyle);
-            if (GUI.Button(new Rect(x + panelW - 48, y + 8, 36, 32), "X")) showStore = false;
+            if (GUI.Button(new Rect(x + panelW - 48, y + 8, 36, 32), "X")) ClosePanel();
             if (store == null) { GUI.Label(new Rect(x + 12, y + 45, panelW - 24, 30), "Mağaza yüklenemedi.", smallStyle); return; }
             if (GUI.Button(new Rect(x + 12, y + 42, panelW - 24, 34), "GÜNLÜK KIYAFETİ AL"))
             {
@@ -180,7 +195,7 @@ namespace NeonSprint
             float x = margin, y = height * .36f, panelW = width - margin * 2;
             GUI.Box(new Rect(x, y, panelW, 146), GUIContent.none, panelStyle);
             GUI.Label(new Rect(x + 12, y + 8, panelW - 60, 26), "OTOMATİK MÜZİK RADYOSU", titleStyle);
-            if (GUI.Button(new Rect(x + panelW - 48, y + 8, 36, 30), "X")) showRadio = false;
+            if (GUI.Button(new Rect(x + panelW - 48, y + 8, 36, 30), "X")) ClosePanel();
             GUI.Label(new Rect(x + 12, y + 42, panelW - 24, 46), radioStatus, smallStyle);
             if (GUI.Button(new Rect(x + 12, y + 94, (panelW - 30) / 2, 40), "YAYINI DURDUR") && radio) radio.StopRadio();
             if (GUI.Button(new Rect(x + 18 + (panelW - 30) / 2, y + 94, (panelW - 30) / 2, 40), "YENİDEN ARA") && radio) radio.FindNearbyStations();
@@ -191,7 +206,7 @@ namespace NeonSprint
             float x = margin, y = height * .4f, panelW = width - margin * 2;
             GUI.Box(new Rect(x, y, panelW, 292), GUIContent.none, panelStyle);
             GUI.Label(new Rect(x + 12, y + 8, panelW - 60, 26), "OYUN AYARLARI", titleStyle);
-            if (GUI.Button(new Rect(x + panelW - 48, y + 8, 36, 30), "X")) showSettings = false;
+            if (GUI.Button(new Rect(x + panelW - 48, y + 8, 36, 30), "X")) ClosePanel();
             if (audioSettings == null) return;
             if (GUI.Button(new Rect(x + 12, y + 48, panelW - 24, 36), "SES: " + (audioSettings.SoundEnabled ? "AÇIK" : "KAPALI")))
                 audioSettings.SetSound(!audioSettings.SoundEnabled);
