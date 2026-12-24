@@ -9,6 +9,10 @@ public static class NeonSceneSetup
     [MenuItem("Araclar/Neon Sprint/Ana Sahneyi Olustur")]
     public static void Create()
     {
+        // Keep legacy touch/keyboard input available in the generated Android player.
+        PlayerSettings.activeInputHandler = PlayerSettings.ActiveInputHandler.InputManager;
+        PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.neonsprint.threed");
+
         // Klasörleri oluştur ve Unity'ye tanıt
         System.IO.Directory.CreateDirectory("Assets/Resources");
         System.IO.Directory.CreateDirectory("Assets/Scenes");
@@ -40,6 +44,7 @@ public static class NeonSceneSetup
 
         var root = new GameObject("GameManager");
         var store = root.AddComponent<NeonCosmeticStore>();
+        root.AddComponent<NeonAudioSettings>();
         var radioAudio = root.AddComponent<AudioSource>();
         radioAudio.playOnAwake = false;
         radioAudio.loop = true;
