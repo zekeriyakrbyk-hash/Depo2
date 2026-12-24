@@ -137,3 +137,10 @@ Still pending: actual Unity Editor compilation, scene generation, Android build,
 - Added support feet and a reflective strip to barrier obstacles.
 - Decorative pieces have their colliders removed; gameplay collision remains governed by the existing obstacle logic.
 - Shared materials are reused to avoid allocating a new material for each obstacle. Unity compilation, visual review, and device performance checks are still pending.
+
+
+## Staggered obstacle patterns (2026-12-25)
+
+- After the opening 12 seconds, some spawn waves now include a second obstacle in a different lane, staggered 10.5 world units behind the first.
+- The pair alternates block/barrier types and reserves the third lane as a route through the pattern; optional crystals can mark that route.
+- The pattern is chance-based, preserving single-obstacle waves and avoiding a constant maximum-density sequence. Gameplay balance still needs playtesting in Unity.
