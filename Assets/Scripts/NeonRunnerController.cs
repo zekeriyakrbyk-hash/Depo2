@@ -5,14 +5,15 @@ namespace NeonSprint
 {
     public sealed class NeonRunnerController : MonoBehaviour
     {
-        public float laneChangeSpeed=12f, gravity=25f, jumpVelocity=10.5f;
+        public float laneChangeSpeed=12f, gravity=25f, jumpVelocity=10.5f, slideDuration=0.72f;
+        public bool IsSliding => slideRemaining > 0f;
         static readonly float[] lanes={-2.9f,0f,2.9f};
         public int Lane { get; private set; }=1;
         public bool Grounded=>transform.position.y<=0.02f;
         Transform model,leftLeg,rightLeg,leftArm,rightArm,cap,beanie,board;
         readonly List<GameObject> hair=new List<GameObject>();
         Material outfit,skin,hairMat,shoe,hat;
-        float targetX,vy,clock;
+        float targetX,vy,clock,slideRemaining;
         static Color C(string h){Color c;ColorUtility.TryParseHtmlString(h,out c);return c;}
         Material Mat(string h){var m=new Material(Shader.Find("Standard"));m.color=C(h);return m;}
         GameObject Part(string n,PrimitiveType p,Transform parent,Vector3 pos,Vector3 scale,Material mat)
@@ -68,10 +69,11 @@ namespace NeonSprint
             vy = 0f;
         }
         public void MoveLane(int direction){Lane=Mathf.Clamp(Lane+direction,0,2);targetX=lanes[Lane];}
-        public void Jump(){if(Grounded)vy=jumpVelocity;}
+        public void Jump(){if(Grounded && !IsSliding)vy=jumpVelocity;}
+        public void Slide(){if(Grounded && !IsSliding)slideRemaining=slideDuration;}
         public void Tick(float dt,bool running)
         {
-            clock+=dt;var p=transform.position;p.x=Mathf.Lerp(p.x,targetX,1-Mathf.Exp(-laneChangeSpeed*dt));
+            clock+=dt;if(running)slideRemaining=Mathf.Max(0f,slideRemaining-dt);\n            model.localScale=Vector3.Lerp(model.localScale,IsSliding?new Vector3(1f,.52f,1f):Vector3.one,1f-Mathf.Exp(-18f*dt));\n            model.localPosition=Vector3.Lerp(model.localPosition,IsSliding?new Vector3(0f,-.42f,0f):Vector3.zero,1f-Mathf.Exp(-18f*dt));\n            var p=transform.position;p.x=Mathf.Lerp(p.x,targetX,1-Mathf.Exp(-laneChangeSpeed*dt));
             if(running){p.y+=vy*dt;vy-=gravity*dt;if(p.y<0){p.y=0;vy=0;}}
             transform.position=p;
             float swing=running?Mathf.Sin(clock*13f):Mathf.Sin(clock*2f)*.04f;
