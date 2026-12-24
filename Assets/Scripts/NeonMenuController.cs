@@ -53,8 +53,12 @@ namespace NeonSprint
 
         void OnGUI()
         {
-            GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity,
-                new Vector3(Screen.width / 900f, Screen.height / 1600f, 1f));
+            // Keep the 900x1600 layout proportional on narrow phones, tablets and landscape screens.
+            float uiScale = Mathf.Min(Screen.width / 900f, Screen.height / 1600f);
+            float offsetX = (Screen.width - 900f * uiScale) * 0.5f;
+            float offsetY = (Screen.height - 1600f * uiScale) * 0.5f;
+            GUI.matrix = Matrix4x4.TRS(new Vector3(offsetX, offsetY, 0f),
+                Quaternion.identity, Vector3.one * uiScale);
             GUI.skin.label.fontSize = 30;
             GUI.skin.button.fontSize = 30;
             GUI.skin.box.fontSize = 28;
