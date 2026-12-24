@@ -21,6 +21,7 @@ namespace NeonSprint.Native
         Texture2D facadeTexture;
         float spawnTimer;
         float elapsed;
+        bool running;
         int patternIndex;
 
         public float Speed { get; private set; }
@@ -36,11 +37,11 @@ namespace NeonSprint.Native
 
         void Update()
         {
+            if (!running) return;
             float dt = Mathf.Min(Time.deltaTime, .04f);
             elapsed += dt;
             Speed = Mathf.Min(maximumSpeed, startSpeed + elapsed * acceleration);
             Distance += Speed * dt;
-            MoveWorld(dt);
             spawnTimer -= dt;
             if (spawnTimer <= 0f)
             {
@@ -97,6 +98,11 @@ namespace NeonSprint.Native
             return tex;
         }
 
+        void FixedUpdate()
+        {
+            if (running) MoveWorld(Time.fixedDeltaTime);
+        }
+
         void BuildRoad()
         {
             for (int i = 0; i < 5; i++)
@@ -108,8 +114,9 @@ namespace NeonSprint.Native
 
                 for (int side = -1; side <= 1; side += 2)
                 {
-                    CreateBox("Sidewalk", new Vector3(side * (roadWidth * .5f + .8f), -.05f, z),
+                    var sidewalk = CreateBox("Sidewalk", new Vector3(side * (roadWidth * .5f + .8f), -.05f, z),
                         new Vector3(1.6f, .5f, segmentLength), sidewalkMaterial, true);
+                    roadSegments.Add(sidewalk.transform);
                     var stripe = CreateBox("Road_Edge", new Vector3(side * (roadWidth * .5f - .12f), .012f, z),
                         new Vector3(.10f, .025f, segmentLength), windowMaterial, false);
                     roadSegments.Add(stripe.transform);
@@ -201,6 +208,11 @@ namespace NeonSprint.Native
         void SpawnObstacle(Vector3 position, Vector3 scale)
         {
             var go = CreateBox("Runner_Obstacle", position, scale, obstacleMaterial, true);
+            var body = go.AddComponent<Rigidbody>();
+            body.isKinematic = true;
+            body.useGravity = false;
+            body.interpolation = RigidbodyInterpolation.Interpolate;
+            body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
             go.AddComponent<NativeRunnerObstacle>().Configure(false);
             movingObjects.Add(go.transform);
         }
@@ -215,6 +227,10 @@ namespace NeonSprint.Native
             go.GetComponent<Renderer>().sharedMaterial = pickupMaterial;
             var collider = go.GetComponent<SphereCollider>();
             collider.isTrigger = true;
+            var body = go.AddComponent<Rigidbody>();
+            body.isKinematic = true;
+            body.useGravity = false;
+            body.interpolation = RigidbodyInterpolation.Interpolate;
             go.AddComponent<NativeRunnerObstacle>().Configure(true);
             movingObjects.Add(go.transform);
         }
@@ -226,7 +242,9 @@ namespace NeonSprint.Native
             {
                 Transform item = movingObjects[i];
                 if (!item) { movingObjects.RemoveAt(i); continue; }
-                item.position += movement;
+                var rb = item.GetComponent<Rigidbody>();
+                if (rb) rb.MovePosition(item.position + movement);
+                else item.position += movement;
                 if (item.position.z < -despawnDistance)
                 {
                     Destroy(item.gameObject);
@@ -248,8 +266,11 @@ namespace NeonSprint.Native
             }
         }
 
+        public void SetRunning(bool value) { running = value; }
+
         public void ResetWorld()
         {
+            running = false;
             elapsed = Distance = 0f;
             Speed = startSpeed;
             spawnTimer = .4f;
