@@ -21,6 +21,7 @@ namespace NeonSprint
         void Awake()
         {
 #if UNITY_ANDROID && !UNITY_EDITOR
+            AndroidNotificationCenter.Initialize();
             AndroidNotificationCenter.RegisterNotificationChannel(new AndroidNotificationChannel
             {
                 Id = ChannelId,
@@ -94,7 +95,8 @@ namespace NeonSprint
                 Title = "NEON SPRINT",
                 Text = "Günlük görevlerin yenilendi. Hazır olduğunda yeni koşuna başlayabilirsin.",
                 FireTime = next,
-                RepeatInterval = TimeSpan.FromDays(1)
+                RepeatInterval = TimeSpan.FromDays(1),
+                ShouldAutoCancel = true
             };
             AndroidNotificationCenter.SendNotificationWithExplicitID(
                 notification, ChannelId, DailyNotificationId);
