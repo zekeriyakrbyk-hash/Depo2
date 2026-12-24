@@ -75,7 +75,8 @@ namespace NeonSprint
         {
             Vector3 acceleration = Input.acceleration;
             float tilt = acceleration.x;
-            float threshold = Mathf.Lerp(.12f, .42f, (tiltSensitivity - 10f) / 20f);
+            // A higher UI value means greater sensitivity: less device tilt is needed.
+            float threshold = Mathf.Lerp(.42f, .12f, (tiltSensitivity - 10f) / 20f);
             if (Mathf.Abs(tilt) < threshold * .45f) tiltArmed = true;
             if (!tiltArmed || Mathf.Abs(tilt) < threshold || Time.unscaledTime - lastTiltMove < tiltCooldown) return;
             runner.MoveLane(tilt > 0f ? 1 : -1);
