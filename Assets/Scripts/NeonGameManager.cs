@@ -12,6 +12,8 @@ namespace NeonSprint
         public NeonRunnerController runner;
         public NeonCosmeticStore store;
         public NeonAudioSettings audioSettings;
+        public NeonEnvironmentController environment;
+        public int CurrentLevel => level;
         public float startSpeed=16f,maxSpeed=35f;
         public int startingLives=3;
         class Item { public GameObject go;public string kind;public bool used; }
@@ -23,11 +25,11 @@ namespace NeonSprint
         public bool CanStartRun => state == State.Menu || state == State.Over;
         float score,elapsed,speed,spawn,invulnerable;
         int lives,gems,level=1,best;
-        void Awake(){Application.targetFrameRate=60;QualitySettings.vSyncCount=0;Screen.sleepTimeout=SleepTimeout.NeverSleep;if(!runner)runner=FindAnyObjectByType<NeonRunnerController>();if(!store)store=FindObjectOfType<NeonCosmeticStore>();if(!audioSettings)audioSettings=FindObjectOfType<NeonAudioSettings>();best=PlayerPrefs.GetInt("neon-sprint-3d-best",0);}
+        void Awake(){Application.targetFrameRate=60;QualitySettings.vSyncCount=0;Screen.sleepTimeout=SleepTimeout.NeverSleep;if(!runner)runner=FindAnyObjectByType<NeonRunnerController>();if(!store)store=FindObjectOfType<NeonCosmeticStore>();if(!audioSettings)audioSettings=FindObjectOfType<NeonAudioSettings>();if(!environment)environment=FindObjectOfType<NeonEnvironmentController>();best=PlayerPrefs.GetInt("neon-sprint-3d-best",0);}
         void OnEnable(){if(store)store.AppearanceChanged+=ApplyAppearance;}
         void OnDisable(){if(store)store.AppearanceChanged-=ApplyAppearance;}
         void ApplyAppearance(RunnerAppearance appearance){if(runner)runner.ApplyAppearance(appearance);}
-        void Start(){if(runner&&store)runner.ApplyAppearance(store.Appearance);}
+        void Start(){if(runner&&store)runner.ApplyAppearance(store.Appearance);if(environment)environment.SetLevel(level);}
         public void StartRun()
         {
             Clear();score=elapsed=0;gems=0;level=1;lives=startingLives;speed=startSpeed;spawn=.7f;invulnerable=0;
@@ -42,7 +44,7 @@ namespace NeonSprint
             if(state!=State.Running){if(runner)runner.Tick(dt,false);return;}
             elapsed+=dt;invulnerable=Mathf.Max(0,invulnerable-dt);speed=Mathf.Min(maxSpeed,startSpeed+elapsed*.22f);
             score+=dt*speed*1.35f;int next=Mathf.FloorToInt(score/1200)+1;
-            if(next>level){level=next;if(store)store.UpdateHighestLevel(level);}
+            if(next>level){level=next;if(store)store.UpdateHighestLevel(level);if(environment)environment.SetLevel(level);}
             if(runner)runner.Tick(dt,true);
             spawn-=dt;if(spawn<=0){SpawnPattern();spawn=Mathf.Max(.95f,1.55f-elapsed*.007f)+UnityEngine.Random.Range(0,.48f);}
             TickItems(dt);Publish();
