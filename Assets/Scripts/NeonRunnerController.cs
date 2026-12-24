@@ -67,6 +67,8 @@ namespace NeonSprint
             p.y = 0f;
             transform.position = p;
             vy = 0f;
+            nextJumpBoost = false;
+            flightMode = false;
         }
         public void MoveLane(int direction){Lane=Mathf.Clamp(Lane+direction,0,2);targetX=lanes[Lane];}
         public void EnableNextLongJump(){nextJumpBoost=true;}
