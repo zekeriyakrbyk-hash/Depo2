@@ -2,6 +2,7 @@ using NeonSprint;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public static class NeonSceneSetup
 {
@@ -13,7 +14,9 @@ public static class NeonSceneSetup
         System.IO.Directory.CreateDirectory("Assets/Scenes");
         AssetDatabase.Refresh();
 
-        var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+        // Additive mode keeps existing and unsaved user scenes untouched.
+        var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+        SceneManager.SetActiveScene(scene);
 
         var cam = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener));
         cam.tag = "MainCamera";
@@ -32,6 +35,8 @@ public static class NeonSceneSetup
         player.name = "Runner";
         player.transform.position = new Vector3(0, 0, 3);
         var runner = player.AddComponent<NeonRunnerController>();
+        var cameraFollow = cam.AddComponent<NeonCameraFollow>();
+        cameraFollow.target = player.transform;
 
         var root = new GameObject("GameManager");
         var store = root.AddComponent<NeonCosmeticStore>();
@@ -110,9 +115,26 @@ public static class NeonSceneSetup
         var shader = Shader.Find("Standard");
         if (shader == null)
             throw new System.Exception("Standard shader bulunamadı");
-        var material = new Material(shader);
-        material.name = name;
-        material.color = color;
+
+        const string folder = "Assets/Materials";
+        if (!AssetDatabase.IsValidFolder(folder))
+            AssetDatabase.CreateFolder("Assets", "Materials");
+
+        string assetPath = folder + "/" + name + ".mat";
+        var material = AssetDatabase.LoadAssetAtPath<Material>(assetPath);
+        if (material == null)
+        {
+            material = new Material(shader);
+            material.name = name;
+            material.color = color;
+            AssetDatabase.CreateAsset(material, assetPath);
+        }
+        else
+        {
+            material.shader = shader;
+            material.color = color;
+            EditorUtility.SetDirty(material);
+        }
         return material;
     }
 
