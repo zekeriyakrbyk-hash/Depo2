@@ -94,7 +94,7 @@ namespace NeonSprint
             string today = Today;
             board.Add(new NeonLeaderboardEntry { player = "Bu Cihaz", score = score, date = today });
             board.Sort((a, b) => b.score.CompareTo(a.score));
-            if (board.Count > 10) board.RemoveRange(10, board.Count - 10);
+            if (board.Count > 100) board.RemoveRange(100, board.Count - 100);
             PlayerPrefs.SetString(BoardKey, JsonUtility.ToJson(new BoardData { entries = board }));
             PlayerPrefs.Save();
         }
