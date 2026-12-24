@@ -7,7 +7,7 @@ namespace NeonSprint
     [Serializable] public class RunnerAppearance
     {
         public string character="character_nova", hat="none", jacket="none", shoes="none", board="none";
-        public string gender="female", face="medium", hair="short";
+        public string gender="female", face="medium", hair="short", hairColor="brown";
     }
 
     [Serializable] public class CosmeticItem
@@ -54,7 +54,7 @@ namespace NeonSprint
 
         [Serializable] class Equipment { public string character="character_nova",hat="none",jacket="none",shoes="none",board="none"; }
         [Serializable] class Trial { public string date,id,slot,previous; }
-        [Serializable] class Look { public string gender="female",face="medium",hair="short"; }
+        [Serializable] class Look { public string gender="female",face="medium",hair="short",hairColor="brown"; }
         Equipment equipment=new Equipment(); Trial trial; Look look=new Look();
 
         void Awake()
@@ -121,11 +121,11 @@ namespace NeonSprint
             SetSlot(trial.slot,trial.id);PlayerPrefs.SetString(DailyKey,today);Save();
             result="Günlük kıyafetin gece yarısına kadar kullanılabilir.";Notify();return true;
         }
-        public void SetAppearance(string gender,string face,string hair)
+        public void SetAppearance(string gender,string face,string hair,string hairColor="brown")
         {
             look.gender=gender=="male"?"male":"female";
             look.face=Array.IndexOf(new[]{"light","medium","warm","deep"},face)>=0?face:"medium";
-            look.hair=Array.IndexOf(new[]{"short","long","curly"},hair)>=0?hair:"short";
+            look.hair=Array.IndexOf(new[]{"short","long","long_wavy","ponytail","bun","braids","bob","afro","undercut","curly"},hair)>=0?hair:"short";
             Save();Notify();
         }
         void Equip(CosmeticItem item){SetSlot(item.slot,item.id);if(trial!=null&&trial.slot==item.slot)trial=null;Save();Notify();}
@@ -157,7 +157,7 @@ namespace NeonSprint
         void Notify()
         {
             ExpireTrial();
-            Appearance=new RunnerAppearance{character=equipment.character,hat=equipment.hat,jacket=equipment.jacket,shoes=equipment.shoes,board=equipment.board,gender=look.gender,face=look.face,hair=look.hair};
+            Appearance=new RunnerAppearance{character=equipment.character,hat=equipment.hat,jacket=equipment.jacket,shoes=equipment.shoes,board=equipment.board,gender=look.gender,face=look.face,hair=look.hair,hairColor=look.hairColor};
             AppearanceChanged?.Invoke(Appearance);WalletChanged?.Invoke(Wallet);
         }
     }
