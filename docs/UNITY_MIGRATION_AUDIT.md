@@ -179,3 +179,10 @@ Still pending: actual Unity Editor compilation, scene generation, Android build,
 - The Unity game manager now publishes HUD values only when the displayed integer score, crystal count, or lives actually change, while forcing an initial update when a run starts.
 - This removes redundant per-frame UI event dispatches without changing score calculation, gameplay timing, or visible HUD values.
 - Source change committed; Unity compilation, profiler measurements, and device performance checks remain outstanding.
+
+
+## Radio playback URL validation pass (2026-12-25)
+
+- Added a final URL validation immediately before UnityWebRequest audio playback. Even if a station object is passed directly to the public playback method, only absolute HTTPS stream URLs are requested.
+- Invalid and non-HTTPS stream addresses are skipped with a visible radio status message; normal HTTPS station discovery and fallback behaviour are unchanged.
+- Static source review only. Live station discovery, playback, and Android networking remain untested on device.
