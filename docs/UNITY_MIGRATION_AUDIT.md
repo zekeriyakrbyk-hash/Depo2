@@ -231,3 +231,10 @@ Still pending: actual Unity Editor compilation, scene generation, Android build,
 - Tilt sensitivity changes continue to affect control immediately, while PlayerPrefs disk persistence is debounced until the slider is idle for 0.6 seconds.
 - Pending sensitivity is flushed on pause, focus loss, quit, and component disable. Tiny repeated slider values are ignored.
 - Input feel, touch gestures, legacy/new Input System configuration, and Android sensor behavior still require Unity and physical-device validation.
+
+
+## Runtime HUD event lifecycle fix (2026-12-25)
+
+- The runtime HUD now resolves scene references and subscribes to game HUD/radio status events when enabled, and safely unsubscribes when disabled.
+- A subscription guard prevents duplicate handlers when Unity calls both the enable and start lifecycle paths; re-enabling the component restores updates instead of leaving the HUD disconnected.
+- Source-level lifecycle fix committed. Unity compilation and an enable/disable play-mode regression test remain pending.
