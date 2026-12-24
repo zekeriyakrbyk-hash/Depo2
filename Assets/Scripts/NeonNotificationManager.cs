@@ -5,21 +5,26 @@ using Unity.Notifications.Android;
 
 namespace NeonSprint
 {
-    // Optional, bounded local reminders. The player chooses whether they are enabled and how many arrive per day.
+    // Optional, bounded notifications. Milestones replace one scheduled reminder, never add an extra slot.
     public sealed class NeonNotificationManager : MonoBehaviour
     {
         const string ChannelId = "neon_daily_reminders";
         const string EnabledKey = "neon_notifications_enabled_v1";
         const string DailyCountKey = "neon_daily_notification_count_v1";
+        const string QuietHoursKey = "neon_quiet_hours_enabled_v1";
+        const string DoNotDisturbKey = "neon_do_not_disturb_all_day_v1";
+        const string RecordDateKey = "neon_record_notification_date_v1";
         const int FirstNotificationId = 74021;
         const int MaxNotificationsPerDay = 4;
-
+        const int RecordNotificationOffset = 10;
         static readonly int[] TwoReminderHours = { 11, 19 };
         static readonly int[] ThreeReminderHours = { 10, 15, 20 };
         static readonly int[] FourReminderHours = { 9, 13, 17, 20 };
 
         public bool IsEnabled => PlayerPrefs.GetInt(EnabledKey, 0) == 1;
         public int DailyCount => Mathf.Clamp(PlayerPrefs.GetInt(DailyCountKey, 3), 2, MaxNotificationsPerDay);
+        public bool QuietHoursEnabled => PlayerPrefs.GetInt(QuietHoursKey, 1) == 1;
+        public bool DoNotDisturbAllDay => PlayerPrefs.GetInt(DoNotDisturbKey, 0) == 1;
         public bool HasPermission => AndroidNotificationCenter.UserPermissionToPost == PermissionStatus.Allowed;
         public string StatusText { get; private set; } = "Bildirimler isteğe bağlıdır.";
 
@@ -30,8 +35,8 @@ namespace NeonSprint
             AndroidNotificationCenter.RegisterNotificationChannel(new AndroidNotificationChannel
             {
                 Id = ChannelId,
-                Name = "Günlük hatırlatmalar",
-                Description = "Oyuncunun seçtiği sıklıkta, günde en fazla dört hatırlatma.",
+                Name = "NEON SPRINT bildirimleri",
+                Description = "Oyuncunun seçtiği sıklıkta, sessiz saatlere uyan bildirimler.",
                 Importance = Importance.Default
             });
 #endif
@@ -39,13 +44,26 @@ namespace NeonSprint
 
         public void SetDailyCount(int count)
         {
-            int safeCount = Mathf.Clamp(count, 2, MaxNotificationsPerDay);
-            PlayerPrefs.SetInt(DailyCountKey, safeCount);
+            PlayerPrefs.SetInt(DailyCountKey, Mathf.Clamp(count, 2, MaxNotificationsPerDay));
             PlayerPrefs.Save();
-#if UNITY_ANDROID && !UNITY_EDITOR
-            if (IsEnabled && HasPermission) ScheduleDailyReminders();
-#endif
-            StatusText = "Günlük bildirim sayısı: " + safeCount + ".";
+            RefreshSchedule();
+            StatusText = "Günlük bildirim sayısı: " + DailyCount + ".";
+        }
+
+        public void SetQuietHours(bool enabled)
+        {
+            PlayerPrefs.SetInt(QuietHoursKey, enabled ? 1 : 0);
+            PlayerPrefs.Save();
+            RefreshSchedule();
+            StatusText = enabled ? "Sessiz saatler açık: 22.00–08.00." : "Sessiz saatler kapalı.";
+        }
+
+        public void SetDoNotDisturbAllDay(bool enabled)
+        {
+            PlayerPrefs.SetInt(DoNotDisturbKey, enabled ? 1 : 0);
+            PlayerPrefs.Save();
+            RefreshSchedule();
+            StatusText = enabled ? "Rahatsız Etme açık; bildirimler durduruldu." : "Rahatsız Etme kapalı.";
         }
 
         public void SetEnabled(bool enabled)
@@ -58,14 +76,8 @@ namespace NeonSprint
                 StatusText = "Bildirimler kapatıldı.";
                 return;
             }
-
 #if UNITY_ANDROID && !UNITY_EDITOR
-            if (IsEnabled && HasPermission)
-            {
-                ScheduleDailyReminders();
-                StatusText = "Günde " + DailyCount + " bildirim açık.";
-                return;
-            }
+            if (IsEnabled && HasPermission) { RefreshSchedule(); return; }
             StartCoroutine(RequestPermissionAndEnable());
 #else
             StatusText = "Bildirimler yalnızca Android cihaz derlemesinde kullanılabilir.";
@@ -76,15 +88,13 @@ namespace NeonSprint
         IEnumerator RequestPermissionAndEnable()
         {
             var request = new PermissionRequest();
-            while (request.Status == PermissionStatus.RequestPending)
-                yield return null;
-
+            while (request.Status == PermissionStatus.RequestPending) yield return null;
             if (request.Status == PermissionStatus.Allowed)
             {
                 PlayerPrefs.SetInt(EnabledKey, 1);
                 PlayerPrefs.Save();
-                ScheduleDailyReminders();
-                StatusText = "İzin verildi. Günde " + DailyCount + " bildirim planlandı.";
+                RefreshSchedule();
+                StatusText = "Bildirim izni verildi.";
             }
             else
             {
@@ -95,11 +105,33 @@ namespace NeonSprint
             }
         }
 
+        void RefreshSchedule()
+        {
+            CancelReminders();
+            if (!IsEnabled || !HasPermission || DoNotDisturbAllDay) return;
+            ScheduleDailyReminders();
+        }
+
+        bool IsQuietTime(DateTime time)
+        {
+            if (!QuietHoursEnabled) return false;
+            return time.Hour >= 22 || time.Hour < 8;
+        }
+
+        DateTime MoveOutsideQuietHours(DateTime time)
+        {
+            if (IsQuietTime(time))
+            {
+                DateTime morning = time.Date.AddHours(8);
+                if (time.Hour >= 22) morning = morning.AddDays(1);
+                return morning;
+            }
+            return time;
+        }
+
         void ScheduleDailyReminders()
         {
-            if (!IsEnabled || !HasPermission) return;
-
-            CancelReminders();
+            if (!IsEnabled || !HasPermission || DoNotDisturbAllDay) return;
             int[] hours = DailyCount == 2 ? TwoReminderHours :
                           DailyCount == 4 ? FourReminderHours : ThreeReminderHours;
             string[] messages =
@@ -109,12 +141,10 @@ namespace NeonSprint
                 "Yeni bir koşu için hazır olduğunda günlük hedeflerini tamamlayabilirsin.",
                 "İstersen bugünkü görevlerini tamamlayıp ilerlemeni kaydedebilirsin."
             };
-
             for (int i = 0; i < hours.Length; i++)
             {
-                DateTime next = DateTime.Today.AddHours(hours[i]);
-                if (next <= DateTime.Now) next = next.AddDays(1);
-
+                DateTime next = MoveOutsideQuietHours(DateTime.Today.AddHours(hours[i]));
+                if (next <= DateTime.Now) next = MoveOutsideQuietHours(next.AddDays(1));
                 var notification = new AndroidNotification
                 {
                     Title = "NEON SPRINT",
@@ -123,9 +153,30 @@ namespace NeonSprint
                     RepeatInterval = TimeSpan.FromDays(1),
                     ShouldAutoCancel = true
                 };
-                AndroidNotificationCenter.SendNotificationWithExplicitID(
-                    notification, ChannelId, FirstNotificationId + i);
+                AndroidNotificationCenter.SendNotificationWithExplicitID(notification, ChannelId, FirstNotificationId + i);
             }
+        }
+
+        // Called only after a genuine personal-best update. It replaces the last daily reminder slot.
+        public void NotifyNewRecord(int score)
+        {
+            if (!IsEnabled || !HasPermission || DoNotDisturbAllDay) return;
+            string today = DateTime.Now.ToString("yyyyMMdd");
+            if (PlayerPrefs.GetString(RecordDateKey, "") == today) return;
+
+            int slotId = FirstNotificationId + DailyCount - 1;
+            AndroidNotificationCenter.CancelNotification(slotId);
+            DateTime fireTime = MoveOutsideQuietHours(DateTime.Now.AddSeconds(3));
+            var notification = new AndroidNotification
+            {
+                Title = "YENİ REKOR! 🏆",
+                Text = "Tebrikler! Kişisel rekorun " + score.ToString("N0") + " puana yükseldi.",
+                FireTime = fireTime,
+                ShouldAutoCancel = true
+            };
+            AndroidNotificationCenter.SendNotificationWithExplicitID(notification, ChannelId, slotId);
+            PlayerPrefs.SetString(RecordDateKey, today);
+            PlayerPrefs.Save();
         }
 
         void OnApplicationFocus(bool hasFocus)
@@ -139,7 +190,7 @@ namespace NeonSprint
                 StatusText = "Cihaz ayarlarında bildirim izni kapatılmış.";
                 return;
             }
-            ScheduleDailyReminders();
+            RefreshSchedule();
         }
 #endif
 
