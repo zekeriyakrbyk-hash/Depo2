@@ -194,3 +194,11 @@ Still pending: actual Unity Editor compilation, scene generation, Android build,
 - Obstacle warning details and shared materials are built once per pooled obstacle instance; pooled transforms are reset before reuse.
 - Starting a new run returns active items to their pools, preserving the existing spawn patterns and gameplay rules.
 - This is a source-level allocation reduction. Unity profiling, memory bounds under long sessions, collision/gameplay regression tests, and Android device performance checks remain pending.
+
+
+## Audio settings persistence optimization (2026-12-25)
+
+- Volume slider changes now update the live audio level immediately but debounce disk persistence until the slider has been idle for 0.6 seconds.
+- Pending volume changes are flushed when the app pauses, loses focus, quits, or the settings component is disabled.
+- Repeated identical sound, vibration, and volume values are ignored to avoid unnecessary preference writes.
+- Unity compilation, slider interaction, lifecycle persistence, and Android device tests remain pending.
