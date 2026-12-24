@@ -217,9 +217,18 @@ namespace NeonSprint
                     notifications.IsEnabled, " GÜNLÜK BİLDİRİMLER");
                 if (reminders != notifications.IsEnabled)
                     notifications.SetEnabled(reminders);
-                GUI.Label(new Rect(x + 50, 940, 680, 90), notifications.StatusText);
-                GUI.Label(new Rect(x + 50, 1040, 680, 100),
-                    "Açarsan her gün en fazla bir hatırlatma alırsın. İstediğin zaman buradan kapatabilirsin.");
+                GUI.Label(new Rect(x + 50, 940, 680, 55), "GÜNLÜK BİLDİRİM SAYISI");
+                if (Button(x + 50, 1000, 200, 70, "2 / GÜN"))
+                    notifications.SetDailyCount(2);
+                if (Button(x + 290, 1000, 200, 70, "3 / GÜN"))
+                    notifications.SetDailyCount(3);
+                if (Button(x + 530, 1000, 200, 70, "4 / GÜN"))
+                    notifications.SetDailyCount(4);
+                GUI.Label(new Rect(x + 50, 1080, 680, 55),
+                    "Seçili: " + notifications.DailyCount + " bildirim / gün (en fazla 4).");
+                GUI.Label(new Rect(x + 50, 1140, 680, 90), notifications.StatusText);
+                GUI.Label(new Rect(x + 50, 1230, 680, 90),
+                    "Bildirimler isteğe bağlıdır; gün içine yayılır ve istediğin zaman kapatılabilir.");
             }
         }
 
