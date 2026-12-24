@@ -202,3 +202,11 @@ Still pending: actual Unity Editor compilation, scene generation, Android build,
 - Pending volume changes are flushed when the app pauses, loses focus, quits, or the settings component is disabled.
 - Repeated identical sound, vibration, and volume values are ignored to avoid unnecessary preference writes.
 - Unity compilation, slider interaction, lifecycle persistence, and Android device tests remain pending.
+
+
+## Radio playback lifecycle fix (2026-12-25)
+
+- Manual station playback now marks the radio busy for the full stream request, preventing overlapping fetch/playback coroutines.
+- Stop now cancels active location lookup, station requests, and stream downloads, resets radio state, clears the clip, and stops location services.
+- Disabling the radio component cancels outstanding coroutines and stops audio/location activity.
+- HTTPS stream validation remains in place. Network behavior, permission prompts, and audio decoding still require Unity and physical Android testing; this source change does not establish that the reported “Failed to fetch” issue is resolved.
