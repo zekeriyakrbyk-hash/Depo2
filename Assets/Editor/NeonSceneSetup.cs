@@ -17,8 +17,13 @@ public static class NeonSceneSetup
 
         var cam = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener));
         cam.tag = "MainCamera";
-        cam.transform.position = new Vector3(0, 5, 11);
-        cam.transform.rotation = Quaternion.Euler(18, 180, 0);
+        cam.transform.position = new Vector3(0, 5.5f, 11f);
+        // The runner is at +Z; the road and approaching obstacles extend toward -Z.
+        // Aim down the road so the player and incoming gameplay are both visible.
+        cam.transform.LookAt(new Vector3(0f, 1f, -18f));
+        cam.GetComponent<Camera>().fieldOfView = 62f;
+        cam.GetComponent<Camera>().nearClipPlane = 0.1f;
+        cam.GetComponent<Camera>().farClipPlane = 180f;
         cam.GetComponent<Camera>().clearFlags = CameraClearFlags.SolidColor;
         cam.GetComponent<Camera>().backgroundColor = new Color(.03f, .02f, .08f);
 
@@ -31,6 +36,10 @@ public static class NeonSceneSetup
         var player = GameObject.CreatePrimitive(PrimitiveType.Capsule);
         player.name = "Runner";
         player.transform.position = new Vector3(0, 0, 3);
+        var playerRenderer = player.GetComponent<Renderer>();
+        if (playerRenderer) playerRenderer.enabled = false; // The detailed child model is rendered by NeonRunnerController.
+        var playerCollider = player.GetComponent<Collider>();
+        if (playerCollider) Object.DestroyImmediate(playerCollider);
         var runner = player.AddComponent<NeonRunnerController>();
 
         var root = new GameObject("GameManager");
