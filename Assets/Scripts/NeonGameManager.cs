@@ -221,6 +221,8 @@ namespace NeonSprint
 
             var collider = go.GetComponent<Collider>();
             if (collider) Destroy(collider);
+            var stageVisual = go.AddComponent<NeonStageObstacleVisual>();
+            stageVisual.Configure(kind, stageIndex);
             items.Add(new Item { go = go, kind = kind, laneOffset = x, heightOffset = y });
         }
 
