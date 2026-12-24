@@ -18,6 +18,7 @@ namespace NeonSprint
         readonly float[] lane={-2.9f,0,2.9f};
         State state=State.Menu;
         public bool IsRunning => state == State.Running;
+        public bool CanStartRun => state == State.Menu || state == State.Over;
         float score,elapsed,speed,spawn,invulnerable;
         int lives,gems,level=1,best;
         void Awake(){if(!runner)runner=FindAnyObjectByType<NeonRunnerController>();if(!store)store=FindObjectOfType<NeonCosmeticStore>();best=PlayerPrefs.GetInt("neon-sprint-3d-best",0);}
