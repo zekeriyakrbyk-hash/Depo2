@@ -15,6 +15,7 @@ namespace NeonSprint.Native
         public int laneCount = 5;
 
         public event Action<Collision> ObstacleHit;
+        public event Action<NativeRunnerObstacle> PickupCollected;
         public bool IsGrounded { get; private set; }
         public bool IsSliding { get; private set; }
         public int Lane { get; private set; } = 2;
@@ -67,8 +68,8 @@ namespace NeonSprint.Native
                 body.AddForce(Physics.gravity * (gravityMultiplier - 1f), ForceMode.Acceleration);
 
             IsGrounded = Physics.SphereCast(
-                body.position + Vector3.up * .12f, .28f, Vector3.down,
-                out _, .22f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                body.position + Vector3.up * .35f, .28f, Vector3.down,
+                out _, .14f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
         }
 
         public void SetControlsEnabled(bool enabled)
@@ -119,6 +120,16 @@ namespace NeonSprint.Native
             invulnerability = 0f;
             EndSlide();
             SetControlsEnabled(true);
+        }
+
+        void OnTriggerEnter(Collider other)
+        {
+            var pickup = other.GetComponentInParent<NativeRunnerObstacle>();
+            if (pickup && pickup.IsPickup)
+            {
+                PickupCollected?.Invoke(pickup);
+                Destroy(pickup.gameObject);
+            }
         }
 
         void OnCollisionEnter(Collision collision)
