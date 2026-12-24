@@ -42,9 +42,12 @@ namespace NeonSprint
         public bool CanStartRun => state == State.Menu || state == State.Over;
         public int BestScore => best;
         public int CurrentScore => Mathf.FloorToInt(score);
+        public const int StageCoreTarget = 5;
+        public int StageCoresCollected => stageCores;
+        public string StoryObjective => "Sinyal çekirdeği: "+stageCores+"/"+StageCoreTarget;
 
         float score, elapsed, stageElapsed, speed, spawn, invulnerable, slowTimer;
-        int lives, gems, level = 1, best, stageIndex;
+        int lives, gems, level = 1, best, stageIndex, stageCores;
         const float StageAcceleration = 0.38f;
 
         void Awake()
@@ -70,6 +73,7 @@ namespace NeonSprint
             if (track) track.ResetTrack();
             score = elapsed = stageElapsed = 0f;
             gems = 0;
+            stageCores = 0;
             level = 1;
             stageIndex = 0;
             if (stageEnvironment) stageEnvironment.SetStage(stageIndex);
@@ -112,7 +116,7 @@ namespace NeonSprint
             speed = normalSpeed * (slowTimer > 0f ? 0.68f : 1f);
             score += dt * speed * 1.35f;
             if (track) track.Advance(speed * dt);
-            if (normalSpeed >= stageTargetSpeed && slowTimer <= 0f)
+            if (normalSpeed >= stageTargetSpeed && slowTimer <= 0f && stageCores >= StageCoreTarget)
             {
                 CompleteStage();
                 stageStartSpeed = Mathf.Min(startSpeed + stageIndex * 0.7f, 23f);
@@ -141,6 +145,7 @@ namespace NeonSprint
             stageIndex++;
             level = stageIndex + 1;
             stageElapsed = 0f;
+            stageCores = 0;
             int unlocked = Mathf.Max(UnlockedStage, level);
             PlayerPrefs.SetInt("neon-unlocked-stage", unlocked);
             PlayerPrefs.Save();
@@ -306,6 +311,7 @@ namespace NeonSprint
         void CollectGem(int index)
         {
             gems++;
+            stageCores++;
             score += 50f;
             if (store) store.AddEarnedCrystals(1);
             Remove(index);
