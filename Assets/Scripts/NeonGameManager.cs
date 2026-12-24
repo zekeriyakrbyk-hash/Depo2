@@ -32,6 +32,7 @@ namespace NeonSprint
         public bool CanStartRun => state == State.Menu || state == State.Over;
         float score, elapsed, speed, spawn, invulnerable, bootTimer, magnetTimer, magnetDuration;
         int lives, gems, level = 1, best, collisionCount;
+        int publishedScore = int.MinValue, publishedGems = int.MinValue, publishedLives = int.MinValue;
         GameObject pursuer;
         Transform pursuerVisual, pursuerGuard, pursuerDog;
         float pursuerDistance = 19f;
@@ -98,7 +99,7 @@ namespace NeonSprint
             invulnerable = 0f; bootTimer = UnityEngine.Random.Range(180f, 300f);
             magnetTimer = UnityEngine.Random.Range(95f, 150f); magnetDuration = 0f; magnetActive = false;
             if (runner) { runner.transform.position = new Vector3(0,0,3); runner.ResetToCenter(); }
-            SetState(State.Running); Publish();
+            SetState(State.Running); Publish(true);
         }
         public void Pause() { if (state == State.Running) SetState(State.Paused); }
         public void Resume() { if (state == State.Paused) SetState(State.Running); }
@@ -347,6 +348,14 @@ namespace NeonSprint
         void Remove(int index) { if (items[index].go) Destroy(items[index].go); items.RemoveAt(index); }
         void Clear() { foreach (Item item in items) if (item.go) Destroy(item.go); items.Clear(); }
         void SetState(State value) { state = value; StateChanged?.Invoke(value); }
-        void Publish() { HudChanged?.Invoke(Mathf.FloorToInt(score),gems,lives); }
+        void Publish(bool force = false)
+        {
+            int currentScore = Mathf.FloorToInt(score);
+            if (!force && currentScore == publishedScore && gems == publishedGems && lives == publishedLives) return;
+            publishedScore = currentScore;
+            publishedGems = gems;
+            publishedLives = lives;
+            HudChanged?.Invoke(currentScore, gems, lives);
+        }
     }
 }
