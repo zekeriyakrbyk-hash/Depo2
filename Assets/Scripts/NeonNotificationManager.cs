@@ -159,6 +159,20 @@ namespace NeonSprint
             }
         }
 
+        const string DailyRewardNoticeDateKey = "neon_daily_reward_notice_date_v1";
+
+        // One notification per local day when a daily task first becomes claimable.
+        public void NotifyDailyRewardReady(string taskTitle)
+        {
+            if (!IsEnabled || !HasPermission || DoNotDisturbAllDay) return;
+            string today = DateTime.Now.ToString("yyyyMMdd");
+            if (PlayerPrefs.GetString(DailyRewardNoticeDateKey, "") == today) return;
+            string detail = string.IsNullOrWhiteSpace(taskTitle) ? "Günlük görev" : taskTitle;
+            SchedulePriorityMessage("GÜNLÜK ÖDÜL HAZIR", detail + " görevini tamamladın. Ödülünü istediğinde alabilirsin.", DateTime.Now.AddMinutes(2));
+            PlayerPrefs.SetString(DailyRewardNoticeDateKey, today);
+            PlayerPrefs.Save();
+        }
+
         // Called only after a genuine personal-best update. It replaces the last daily reminder slot.
         public void NotifyNewRecord(int score)
         {
