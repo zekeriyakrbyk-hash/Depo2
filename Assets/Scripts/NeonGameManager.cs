@@ -363,8 +363,10 @@ namespace NeonSprint
                 best = Mathf.Max(best, completedScore);
                 if (best > previousBest)
                 {
+#if UNITY_ANDROID && !UNITY_EDITOR
                     var notificationManager = FindObjectOfType<NeonNotificationManager>();
                     if (notificationManager != null) notificationManager.NotifyNewRecord(best);
+#endif
                 }
                 if (dailyChallenges) dailyChallenges.SubmitRun(completedScore);
                 PlayerPrefs.SetInt("neon-sprint-3d-best", best);
