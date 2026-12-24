@@ -12,7 +12,8 @@ namespace NeonSprint
         Transform model,leftLeg,rightLeg,leftArm,rightArm,cap,beanie,board;
         readonly List<GameObject> hair=new List<GameObject>();
         Material outfit,skin,hairMat,shoe,hat;
-        float targetX,vy,clock;
+        float targetX,vy,clock,slideRemaining;
+        public bool IsSliding => slideRemaining > 0f;
         static Color C(string h){Color c;ColorUtility.TryParseHtmlString(h,out c);return c;}
         Material Mat(string h){var m=new Material(Shader.Find("Standard"));m.color=C(h);return m;}
         GameObject Part(string n,PrimitiveType p,Transform parent,Vector3 pos,Vector3 scale,Material mat)
@@ -68,10 +69,11 @@ namespace NeonSprint
             vy = 0f;
         }
         public void MoveLane(int direction){Lane=Mathf.Clamp(Lane+direction,0,2);targetX=lanes[Lane];}
-        public void Jump(){if(Grounded)vy=jumpVelocity;}
+        public void Jump(){if(Grounded){slideRemaining=0f;vy=jumpVelocity;}}
+        public void Slide(){if(Grounded&&slideRemaining<=0f)slideRemaining=.72f;}
         public void Tick(float dt,bool running)
         {
-            clock+=dt;var p=transform.position;p.x=Mathf.Lerp(p.x,targetX,1-Mathf.Exp(-laneChangeSpeed*dt));
+            clock+=dt;if(running&&slideRemaining>0f)slideRemaining=Mathf.Max(0f,slideRemaining-dt);if(model)model.localScale=Vector3.Lerp(model.localScale,IsSliding?new Vector3(1f,.56f,1f):Vector3.one,1f-Mathf.Exp(-18f*dt));var p=transform.position;p.x=Mathf.Lerp(p.x,targetX,1-Mathf.Exp(-laneChangeSpeed*dt));
             if(running){p.y+=vy*dt;vy-=gravity*dt;if(p.y<0){p.y=0;vy=0;}}
             transform.position=p;
             float swing=running?Mathf.Sin(clock*13f):Mathf.Sin(clock*2f)*.04f;
