@@ -27,6 +27,7 @@ namespace NeonSprint
         public event Action<RadioStation[]> StationsLoaded;
         bool busy;
         bool autoStarted;
+        bool foundStation;
 
         void Start()
         {
@@ -78,7 +79,13 @@ namespace NeonSprint
             string path="/json/stations/search?geo_lat="+p.latitude.ToString(System.Globalization.CultureInfo.InvariantCulture)
                 +"&geo_long="+p.longitude.ToString(System.Globalization.CultureInfo.InvariantCulture)
                 +"&geo_distance=50000&is_https=true&hidebroken=true&limit=100&order=clickcount&reverse=true";
+            foundStation=false;
             yield return Fetch(path);
+            if(!foundStation)
+            {
+                StatusChanged?.Invoke("Yakında müzik bulunamadı; genel müzik listesi aranıyor.");
+                StartAutomaticMusic();
+            }
         }
 
         public void FindCityStations(string city)
@@ -121,6 +128,7 @@ namespace NeonSprint
                     StationsLoaded?.Invoke(music.ToArray());
                     if(music.Count>0)
                     {
+                        foundStation=true;
                         yield return Play(music[0]);
                         busy=false;
                         yield break;
