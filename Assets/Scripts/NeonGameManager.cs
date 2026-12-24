@@ -33,6 +33,7 @@ namespace NeonSprint
             public bool used;
             public float laneOffset;
             public float heightOffset;
+            public float previousZ;
         }
 
         readonly List<Item> items = new List<Item>();
@@ -223,7 +224,7 @@ namespace NeonSprint
             if (collider) Destroy(collider);
             var stageVisual = go.AddComponent<NeonStageObstacleVisual>();
             stageVisual.Configure(kind, stageIndex);
-            items.Add(new Item { go = go, kind = kind, laneOffset = x, heightOffset = y });
+            items.Add(new Item { go = go, kind = kind, laneOffset = x, heightOffset = y, previousZ = z });
         }
 
         Material GetSharedMaterial(string kind)
@@ -262,6 +263,7 @@ namespace NeonSprint
                 if (!item.go) { items.RemoveAt(i); continue; }
 
                 Transform itemTransform = item.go.transform;
+                float previousZ = itemTransform.position.z;
                 itemTransform.position += Vector3.forward * speed * dt;
                 if (track)
                 {
@@ -272,9 +274,12 @@ namespace NeonSprint
                 }
                 float dz = Mathf.Abs(itemTransform.position.z - 3f);
                 float dx = Mathf.Abs(itemTransform.position.x - playerX);
+                bool crossedPlayer = previousZ <= 4.0f && itemTransform.position.z >= 2.0f;
                 bool magnetPull = item.kind == "gem" && abilities && abilities.MagnetActive
                     && dz < 10f && dx < 6f;
-                bool contact = dz < 0.75f && (dx < 0.9f || magnetPull);
+                // Sweep across the player's depth instead of relying on a tiny end-of-frame window.
+                // At top speed an item can move about 2 metres in one frame and otherwise tunnel through.
+                bool contact = (crossedPlayer && dx < 1.05f) || magnetPull;
 
                 if (!item.used && contact)
                 {
@@ -313,7 +318,7 @@ namespace NeonSprint
                         continue;
                     }
 
-                    if (item.kind == "block" && playerJumpHeight < 1.15f && invulnerable <= 0f)
+                    if (item.kind == "block" && playerJumpHeight < 1.45f && invulnerable <= 0f)
                     {
                         item.used = true;
                         Hit();
@@ -326,6 +331,7 @@ namespace NeonSprint
                     }
                 }
 
+                item.previousZ = itemTransform.position.z;
                 if (itemTransform.position.z > 5f) Remove(i);
             }
         }
