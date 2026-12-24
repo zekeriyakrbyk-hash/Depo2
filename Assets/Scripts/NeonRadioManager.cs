@@ -11,25 +11,82 @@ namespace NeonSprint
 
     public sealed class NeonRadioManager : MonoBehaviour
     {
-        static readonly string[] Hosts={"https://all.api.radio-browser.info","https://de1.api.radio-browser.info","https://nl1.api.radio-browser.info","https://at1.api.radio-browser.info"};
+        static readonly string[] Hosts={
+            "https://all.api.radio-browser.info",
+            "https://de1.api.radio-browser.info",
+            "https://nl1.api.radio-browser.info",
+            "https://at1.api.radio-browser.info"
+        };
+        static readonly string[] MusicTags={
+            "music","pop","rock","dance","electronic","electronica","jazz",
+            "hits","disco","indie","alternative","house","techno","r&b","hip hop"
+        };
+
         public AudioSource audioSource;
         public event Action<string> StatusChanged;
         public event Action<RadioStation[]> StationsLoaded;
         bool busy;
-        public void FindNearbyStations(){if(!busy)StartCoroutine(Nearby());}
+        bool autoStarted;
+
+        void Start()
+        {
+            // Start with music automatically; do not require the player to choose a station.
+            StartAutomaticMusic();
+        }
+
+        public void StartAutomaticMusic()
+        {
+            if (autoStarted || busy) return;
+            autoStarted = true;
+            string path="/json/stations/search?hidebroken=true&is_https=true&limit=100&order=clickcount&reverse=true";
+            StartCoroutine(Fetch(path));
+        }
+
+        public void FindNearbyStations()
+        {
+            if(!busy) StartCoroutine(Nearby());
+        }
+
         IEnumerator Nearby()
         {
-            busy=true;StatusChanged?.Invoke("Konum izni bekleniyor…");
-            if(!Input.location.isEnabledByUser){busy=false;StatusChanged?.Invoke("Konum servisi kapalı.");yield break;}
-            Input.location.Start();int wait=15;
-            while(Input.location.status==LocationServiceStatus.Initializing&&wait-->0)yield return new WaitForSeconds(1);
-            if(Input.location.status!=LocationServiceStatus.Running){Input.location.Stop();busy=false;StatusChanged?.Invoke("Konum alınamadı.");yield break;}
-            var p=Input.location.lastData;Input.location.Stop();
-            string path="/json/stations/search?geo_lat="+p.latitude.ToString(System.Globalization.CultureInfo.InvariantCulture)+"&geo_long="+p.longitude.ToString(System.Globalization.CultureInfo.InvariantCulture)+"&geo_distance=50000&is_https=true&hidebroken=true&limit=25&order=clickcount&reverse=true";
+            busy=true;
+            StatusChanged?.Invoke("Yakındaki müzik istasyonları aranıyor…");
+            if(!Input.location.isEnabledByUser)
+            {
+                busy=false;
+                StatusChanged?.Invoke("Konum kapalı; çevrimiçi müzik istasyonları aranıyor.");
+                StartAutomaticMusic();
+                yield break;
+            }
+
+            Input.location.Start();
+            int wait=15;
+            while(Input.location.status==LocationServiceStatus.Initializing && wait-->0)
+                yield return new WaitForSeconds(1);
+
+            if(Input.location.status!=LocationServiceStatus.Running)
+            {
+                Input.location.Stop();
+                busy=false;
+                StatusChanged?.Invoke("Konum alınamadı; genel müzik istasyonları aranıyor.");
+                StartAutomaticMusic();
+                yield break;
+            }
+
+            var p=Input.location.lastData;
+            Input.location.Stop();
+            string path="/json/stations/search?geo_lat="+p.latitude.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                +"&geo_long="+p.longitude.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                +"&geo_distance=50000&is_https=true&hidebroken=true&limit=100&order=clickcount&reverse=true";
             yield return Fetch(path);
         }
+
         public void FindCityStations(string city)
-        {if(!busy&&!string.IsNullOrWhiteSpace(city))StartCoroutine(Fetch("/json/stations/bycity/"+UnityWebRequest.EscapeURL(city)+"?hidebroken=true&is_https=true&limit=25"));}
+        {
+            if(!busy && !string.IsNullOrWhiteSpace(city))
+                StartCoroutine(Fetch("/json/stations/bycity/"+UnityWebRequest.EscapeURL(city)+"?hidebroken=true&is_https=true&limit=100"));
+        }
+
         IEnumerator Fetch(string path)
         {
             busy=true;
@@ -37,37 +94,85 @@ namespace NeonSprint
             {
                 using(var req=UnityWebRequest.Get(host+path))
                 {
-                    req.timeout=10;yield return req.SendWebRequest();
-                    if(req.result==UnityWebRequest.Result.Success)
+                    req.timeout=12;
+                    yield return req.SendWebRequest();
+                    if(req.result!=UnityWebRequest.Result.Success) continue;
+
+                    RadioList data=null;
+                    try
                     {
-                        var data=JsonUtility.FromJson<RadioList>("{\"items\":"+req.downloadHandler.text+"}");
-                        if(data!=null&&data.items!=null)
-                        {
-                            var music=new List<RadioStation>();
-                            foreach(var s in data.items)if(s!=null&&(s.tags??"").ToLowerInvariant().Contains("music"))music.Add(s);
-                            StationsLoaded?.Invoke(music.ToArray());
-                            if(music.Count>0)yield return Play(music[0]);else StatusChanged?.Invoke("Uygun müzik istasyonu bulunamadı.");
-                            busy=false;yield break;
-                        }
+                        data=JsonUtility.FromJson<RadioList>("{\"items\":"+req.downloadHandler.text+"}");
                     }
+                    catch(Exception)
+                    {
+                        data=null;
+                    }
+
+                    if(data==null || data.items==null) continue;
+
+                    var music=new List<RadioStation>();
+                    foreach(var station in data.items)
+                    {
+                        if(station!=null && IsMusicStation(station) &&
+                           (!string.IsNullOrWhiteSpace(station.url_resolved) || !string.IsNullOrWhiteSpace(station.url)))
+                            music.Add(station);
+                    }
+
+                    StationsLoaded?.Invoke(music.ToArray());
+                    if(music.Count>0)
+                        yield return Play(music[0]);
+                    else
+                        StatusChanged?.Invoke("Müzik istasyonu bulunamadı; başka sunucu deneniyor.");
+                    busy=false;
+                    yield break;
                 }
             }
-            busy=false;StatusChanged?.Invoke("Radyo sunucularına ulaşılamadı. Bağlantıyı kontrol et.");
+
+            busy=false;
+            StatusChanged?.Invoke("Radyo sunucularına ulaşılamadı. İnternet bağlantısını kontrol et.");
         }
-        public void PlayStation(RadioStation station){if(station!=null)StartCoroutine(Play(station));}
-        IEnumerator Play(RadioStation s)
+
+        static bool IsMusicStation(RadioStation station)
         {
-            if(audioSource==null)audioSource=gameObject.AddComponent<AudioSource>();
-            StatusChanged?.Invoke("Yayın başlatılıyor…");
-            string url=string.IsNullOrEmpty(s.url_resolved)?s.url:s.url_resolved;
+            string tags=(station.tags??"").ToLowerInvariant();
+            foreach(string tag in MusicTags)
+                if(tags.Contains(tag)) return true;
+            return false;
+        }
+
+        public void PlayStation(RadioStation station)
+        {
+            if(station!=null && !busy) StartCoroutine(Play(station));
+        }
+
+        IEnumerator Play(RadioStation station)
+        {
+            if(audioSource==null) audioSource=gameObject.AddComponent<AudioSource>();
+            StatusChanged?.Invoke("Müzik yayını başlatılıyor…");
+            string url=string.IsNullOrEmpty(station.url_resolved)?station.url:station.url_resolved;
+
             using(var req=UnityWebRequestMultimedia.GetAudioClip(url,AudioType.UNKNOWN))
             {
-                req.timeout=20;yield return req.SendWebRequest();
-                if(req.result!=UnityWebRequest.Result.Success){StatusChanged?.Invoke("Yayın açılamadı.");yield break;}
-                audioSource.Stop();audioSource.clip=DownloadHandlerAudioClip.GetContent(req);audioSource.loop=true;audioSource.Play();
-                StatusChanged?.Invoke("Canlı yayın: "+s.name);
+                req.timeout=20;
+                yield return req.SendWebRequest();
+                if(req.result!=UnityWebRequest.Result.Success)
+                {
+                    StatusChanged?.Invoke("Bu yayın açılamadı; başka istasyon aranıyor.");
+                    yield break;
+                }
+
+                audioSource.Stop();
+                audioSource.clip=DownloadHandlerAudioClip.GetContent(req);
+                audioSource.loop=true;
+                audioSource.Play();
+                StatusChanged?.Invoke("Canlı müzik: "+station.name);
             }
         }
-        public void StopRadio(){if(audioSource)audioSource.Stop();StatusChanged?.Invoke("Yayın durduruldu.");}
+
+        public void StopRadio()
+        {
+            if(audioSource) audioSource.Stop();
+            StatusChanged?.Invoke("Yayın durduruldu.");
+        }
     }
 }
