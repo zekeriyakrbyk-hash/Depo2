@@ -15,6 +15,10 @@ namespace NeonSprint
         public NeonCosmeticStore store;
         public NeonTrackController track;
         public NeonStageEnvironment stageEnvironment;
+        NeonDynamicMusicController dynamicMusic;
+        NeonDailyChallengeManager dailyChallenges;
+        float dailyDistanceRemainder;
+        int submittedRunScore;
         public event Action<int,string> StageChanged;
         public int CurrentStageNumber => stageIndex + 1;
         public int UnlockedStage => PlayerPrefs.GetInt("neon-unlocked-stage", 1);
@@ -57,6 +61,10 @@ namespace NeonSprint
             if (store) store.AppearanceChanged += OnAppearanceChanged;
             if (!track) track = FindObjectOfType<NeonTrackController>();
             if (!stageEnvironment) stageEnvironment = FindObjectOfType<NeonStageEnvironment>();
+            dynamicMusic = GetComponent<NeonDynamicMusicController>();
+            if (!dynamicMusic) dynamicMusic = gameObject.AddComponent<NeonDynamicMusicController>();
+            dailyChallenges = FindObjectOfType<NeonDailyChallengeManager>();
+            if (!dailyChallenges) dailyChallenges = gameObject.AddComponent<NeonDailyChallengeManager>();
             if (stageEnvironment) stageEnvironment.Initialize(track);
             if (runner && !abilities) abilities = runner.GetComponent<NeonRunnerAbilities>();
             if (runner && !abilities) abilities = runner.gameObject.AddComponent<NeonRunnerAbilities>();
@@ -83,6 +91,9 @@ namespace NeonSprint
             Clear();
             if (track) track.ResetTrack();
             score = elapsed = stageElapsed = 0f;
+            dailyDistanceRemainder = 0f;
+            submittedRunScore = 0;
+            if (dynamicMusic) { dynamicMusic.SetStage(0); dynamicMusic.SetSpeed(startSpeed, maxSpeed); }
             gems = 0;
             stageCores = 0;
             bankedRunScore = 0;
@@ -127,6 +138,10 @@ namespace NeonSprint
             float normalSpeed = Mathf.Min(stageTargetSpeed, stageStartSpeed + stageElapsed * StageAcceleration);
             speed = normalSpeed * (slowTimer > 0f ? 0.68f : 1f);
             score += dt * speed * 1.35f;
+            dailyDistanceRemainder += speed * dt;
+            int wholeMetres = Mathf.FloorToInt(dailyDistanceRemainder);
+            if (wholeMetres > 0 && dailyChallenges) { dailyChallenges.RecordDistance(wholeMetres); dailyDistanceRemainder -= wholeMetres; }
+            if (dynamicMusic) dynamicMusic.SetSpeed(speed, stageTargetSpeed);
             if (track) track.Advance(speed * dt);
             if (normalSpeed >= stageTargetSpeed && slowTimer <= 0f && stageCores >= StageCoreTarget)
             {
@@ -327,6 +342,7 @@ namespace NeonSprint
             stageCores++;
             score += 50f;
             if (store) store.AddEarnedCrystals(1);
+            if (dailyChallenges) dailyChallenges.RecordGems(1);
             Remove(index);
         }
 
@@ -341,6 +357,7 @@ namespace NeonSprint
             {
                 BankRunScore();
                 best = Mathf.Max(best, Mathf.FloorToInt(score));
+                if (dailyChallenges) dailyChallenges.SubmitRun(Mathf.FloorToInt(score));
                 PlayerPrefs.SetInt("neon-sprint-3d-best", best);
                 PlayerPrefs.Save();
                 SetState(State.Over);
