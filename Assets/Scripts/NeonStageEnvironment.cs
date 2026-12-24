@@ -10,6 +10,7 @@ namespace NeonSprint
         readonly List<float> baseHeights = new List<float>();
         readonly List<string> propKinds = new List<string>();
         readonly List<Material> ownedMaterials = new List<Material>();
+        readonly List<Texture2D> ownedTextures = new List<Texture2D>();
         NeonTrackController track;
         int stage = -1;
         float roadSpeed;
@@ -80,6 +81,10 @@ namespace NeonSprint
             Material ground = MakeMaterial("StageGround", palettes[stage % palettes.Length], .72f, .12f);
             Material accent = MakeMaterial("StageAccent", stage % Names.Length == 1 ? new Color(.24f,.48f,.20f) : new Color(.55f,.62f,.68f), .35f, .24f);
             materialsGround = ground; materialsAccent = accent;
+            facadeMaterial = MakeMaterial("Building_Facade_Detailed", new Color(.78f,.82f,.86f), .08f, .24f);
+            accentFacadeMaterial = MakeMaterial("Building_Facade_Accent", new Color(.68f,.75f,.82f), .12f, .28f);
+            facadeMaterial.mainTexture = CreateFacadeTexture(new Color(.78f,.82f,.86f), new Color(.16f,.23f,.30f));
+            accentFacadeMaterial.mainTexture = CreateFacadeTexture(new Color(.68f,.75f,.82f), new Color(.18f,.28f,.34f));
             windowMaterial = MakeMaterial("Building_Window_Lit", new Color(.8f,.68f,.38f), .05f, .5f);
             if (windowMaterial.HasProperty("_EmissionColor"))
             {
@@ -87,7 +92,29 @@ namespace NeonSprint
                 windowMaterial.SetColor("_EmissionColor", new Color(1.1f,.72f,.28f));
             }
         }
-        Material materialsGround, materialsAccent, windowMaterial;
+        Material materialsGround, materialsAccent, windowMaterial, facadeMaterial, accentFacadeMaterial;
+
+        Texture2D CreateFacadeTexture(Color wall, Color glass)
+        {
+            const int size = 128;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            texture.name = "Procedural_Building_Facade";
+            texture.wrapMode = TextureWrapMode.Repeat;
+            texture.filterMode = FilterMode.Bilinear;
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                int cellX = x % 32, cellY = y % 32;
+                bool window = cellX >= 7 && cellX <= 24 && cellY >= 8 && cellY <= 25;
+                bool trim = cellY <= 3 || cellY >= 29;
+                float grain = .94f + Mathf.PerlinNoise(x * .11f, y * .11f) * .10f;
+                Color pixel = window ? glass : trim ? wall * .72f : wall * grain;
+                texture.SetPixel(x, y, pixel);
+            }
+            texture.Apply(false, true);
+            ownedTextures.Add(texture);
+            return texture;
+        }
 
         Material MakeMaterial(string name, Color color, float metallic = 0f, float smoothness = .18f)
         {
@@ -106,8 +133,8 @@ namespace NeonSprint
             {
                 float z = -100f + i * 8f;
                 float h = 7f + (i % 4) * 2.6f;
-                AddProp(PrimitiveType.Cube, -8.2f, z, h * .5f, new Vector3(4f,h,7f), materialsGround, "City_Block");
-                AddProp(PrimitiveType.Cube, 8.2f, z - 4f, h * .55f, new Vector3(4f,h + 2f,7f), materialsAccent, "City_Block");
+                AddProp(PrimitiveType.Cube, -8.2f, z, h * .5f, new Vector3(4f,h,7f), facadeMaterial, "City_Block");
+                AddProp(PrimitiveType.Cube, 8.2f, z - 4f, h * .55f, new Vector3(4f,h + 2f,7f), accentFacadeMaterial, "City_Block");
                 for (int floor = 0; floor < 3; floor++)
                 {
                     for (int window = 0; window < 3; window++)
@@ -124,6 +151,13 @@ namespace NeonSprint
                     AddProp(PrimitiveType.Cylinder, -5.45f, z, 2.3f, new Vector3(.09f,2.3f,.09f), materialsAccent, "Street_Lamp");
                     AddProp(PrimitiveType.Cube, -5.45f, z, 4.55f, new Vector3(.10f,2.1f,.10f), materialsAccent, "Street_Lamp_Arm");
                     AddProp(PrimitiveType.Sphere, -5.45f, z - .8f, 4.7f, new Vector3(.42f,.22f,.42f), windowMaterial, "Street_Lamp_Glow");
+                    var lamp = new GameObject("Street_Lamp_PointLight").AddComponent<Light>();
+                    lamp.type = LightType.Point;
+                    lamp.color = new Color(1f, .72f, .38f);
+                    lamp.intensity = 1.15f;
+                    lamp.range = 9f;
+                    lamp.shadows = LightShadows.None;
+                    lamp.transform.position = new Vector3(-5.45f, 4.55f, z - .8f);
                 }
             }
         }
@@ -174,8 +208,7 @@ namespace NeonSprint
                 (track ? track.HeightAt(z) : 0f) + height, z);
             var renderer = go.GetComponent<Renderer>();
             if (renderer) renderer.sharedMaterial = mat;
-            var collider = go.GetComponent<Collider>();
-            if (collider) Destroy(collider);
+            // Keep the primitive collider on scenery; gameplay objects use swept collision checks.
             props.Add(go.transform);
             sideOffsets.Add(side);
             baseHeights.Add(height);
@@ -189,6 +222,8 @@ namespace NeonSprint
             props.Clear(); sideOffsets.Clear(); baseHeights.Clear(); propKinds.Clear();
             foreach (var material in ownedMaterials) if (material) Destroy(material);
             ownedMaterials.Clear();
+            foreach (var texture in ownedTextures) if (texture) Destroy(texture);
+            ownedTextures.Clear();
         }
 
         void OnDestroy() { ClearProps(); }
