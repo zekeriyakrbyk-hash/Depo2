@@ -120,11 +120,12 @@ namespace NeonSprint
 
                     StationsLoaded?.Invoke(music.ToArray());
                     if(music.Count>0)
+                    {
                         yield return Play(music[0]);
-                    else
-                        StatusChanged?.Invoke("Müzik istasyonu bulunamadı; başka sunucu deneniyor.");
-                    busy=false;
-                    yield break;
+                        busy=false;
+                        yield break;
+                    }
+                    StatusChanged?.Invoke("Bu sunucuda uygun müzik yok; başka sunucu deneniyor.");
                 }
             }
 
