@@ -109,6 +109,7 @@ namespace NeonSprint
             if (state != State.Running) { if (runner) runner.Tick(dt, false); return; }
             elapsed += dt;
             invulnerable = Mathf.Max(0f, invulnerable - dt);
+            if (runner) runner.SetDamageFlash(invulnerable > 0f);
             speed = Mathf.Min(maxSpeed, startSpeed + elapsed * .22f + (level - 1) * .05f);
             score += dt * speed * 1.35f;
             int nextLevel = Mathf.FloorToInt(score / 1200f) + 1;
