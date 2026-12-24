@@ -36,6 +36,7 @@ namespace NeonSprint
         Transform pursuerVisual;
         float pursuerDistance = 19f;
         bool magnetActive;
+        bool pausedBySystem;
 
         void Awake()
         {
@@ -49,6 +50,39 @@ namespace NeonSprint
             if (!environment) environment = FindObjectOfType<NeonEnvironmentController>();
             best = PlayerPrefs.GetInt("neon-sprint-3d-best", 0);
         }
+        void OnApplicationPause(bool paused)
+        {
+            if (paused)
+            {
+                if (IsRunning)
+                {
+                    Pause();
+                    pausedBySystem = true;
+                }
+                return;
+            }
+
+            if (pausedBySystem && IsPaused)
+            {
+                pausedBySystem = false;
+                Resume();
+            }
+        }
+
+        void OnApplicationFocus(bool focused)
+        {
+            if (!focused && IsRunning)
+            {
+                Pause();
+                pausedBySystem = true;
+            }
+            else if (focused && pausedBySystem && IsPaused)
+            {
+                pausedBySystem = false;
+                Resume();
+            }
+        }
+
         void OnEnable() { if (store) store.AppearanceChanged += ApplyAppearance; }
         void OnDisable() { if (store) store.AppearanceChanged -= ApplyAppearance; }
         void ApplyAppearance(RunnerAppearance appearance) { if (runner) runner.ApplyAppearance(appearance); }
