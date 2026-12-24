@@ -26,8 +26,8 @@ The existing web implementation is the current feature reference. Port and valid
 
 ## Release and security checks
 
-- The current Android Gradle app configuration uses application ID `com.neonsprint.threed`, min SDK 26, compile SDK 36, target SDK 35, version code 30 and version name 1.1.1 (as read from the current main branch).
-- The GitHub Actions workflow explicitly skips signing when upload-signing secrets are absent, then names the artifact as unsigned. A successful AAB build is therefore not proof of a Play-uploadable signed bundle.
+- The Android Gradle app configuration was last audited with application ID `com.neonsprint.threed`, min SDK 26, compile SDK 36, target SDK 35, version code 30 and version name 1.1.1; re-check these values before release.
+- The Android AAB workflow was subsequently hardened to require upload-signing secrets and fail rather than emit an unsigned release bundle. The hardened workflow has not yet been run; a successful build and signature verification must be confirmed from an actual Actions run.
 - A keystore file is currently tracked inside the repository. If this repository is public, treat that upload key as exposed: restrict/remove public access and arrange an upload-key reset through Play Console where applicable. Do not commit passwords or new private keys. Preserve the Play App Signing app-signing key; an upload-key reset is a separate operation.
 - Never print keystore contents, passwords, aliases or secret values in logs or reports.
 
@@ -210,3 +210,10 @@ Still pending: actual Unity Editor compilation, scene generation, Android build,
 - Stop now cancels active location lookup, station requests, and stream downloads, resets radio state, clears the clip, and stops location services.
 - Disabling the radio component cancels outstanding coroutines and stops audio/location activity.
 - HTTPS stream validation remains in place. Network behavior, permission prompts, and audio decoding still require Unity and physical Android testing; this source change does not establish that the reported “Failed to fetch” issue is resolved.
+
+
+## Scenery initialization lookup optimization (2026-12-25)
+
+- When the game manager is not yet available during scene initialization, the scenery recycler now retries discovery at a two-second interval instead of performing a scene-wide lookup every frame.
+- Once found, the manager reference is cached and the existing scenery movement/recycling logic is unchanged.
+- Source change only; Unity compilation and profiler/device verification remain pending.
