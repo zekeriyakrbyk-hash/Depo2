@@ -201,7 +201,7 @@ namespace NeonSprint
 
         void DrawSettings(float x, float w)
         {
-            GUI.Box(new Rect(x, 240, w, 1000), "AYARLAR");
+            GUI.Box(new Rect(x, 240, w, 1120), "AYARLAR");
             if (audioSettings == null) return;
             bool sound = GUI.Toggle(new Rect(x + 50, 360, 680, 80), audioSettings.SoundEnabled, " SES");
             if (sound != audioSettings.SoundEnabled) audioSettings.SetSound(sound);
@@ -224,11 +224,15 @@ namespace NeonSprint
                     notifications.SetDailyCount(3);
                 if (Button(x + 530, 1000, 200, 70, "4 / GÜN"))
                     notifications.SetDailyCount(4);
-                GUI.Label(new Rect(x + 50, 1080, 680, 55),
-                    "Seçili: " + notifications.DailyCount + " bildirim / gün (en fazla 4).");
-                GUI.Label(new Rect(x + 50, 1140, 680, 90), notifications.StatusText);
-                GUI.Label(new Rect(x + 50, 1230, 680, 90),
-                    "Bildirimler isteğe bağlıdır; gün içine yayılır ve istediğin zaman kapatılabilir.");
+                GUI.Label(new Rect(x + 50, 1080, 680, 50),
+                    "Seçili: " + notifications.DailyCount + " bildirim / gün (rekor mesajı bu sınıra dahildir).");
+                bool quiet = GUI.Toggle(new Rect(x + 50, 1140, 680, 60),
+                    notifications.QuietHoursEnabled, " SESSİZ SAATLER (22.00–08.00)");
+                if (quiet != notifications.QuietHoursEnabled) notifications.SetQuietHours(quiet);
+                bool dnd = GUI.Toggle(new Rect(x + 50, 1210, 680, 60),
+                    notifications.DoNotDisturbAllDay, " RAHATSIZ ETME (TÜM GÜN)");
+                if (dnd != notifications.DoNotDisturbAllDay) notifications.SetDoNotDisturbAllDay(dnd);
+                GUI.Label(new Rect(x + 50, 1280, 680, 90), notifications.StatusText);
             }
         }
 
