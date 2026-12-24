@@ -181,24 +181,11 @@ namespace NeonSprint
             PlayerPrefs.Save();
         }
 
-        // Optional one-time return message after seven full days away.
+        // Schedule one gentle return message seven days after leaving; resuming cancels it.
         void OnApplicationPause(bool paused)
         {
-            if (!paused || !IsEnabled || !HasPermission || DoNotDisturbAllDay) return;
-            long previousTicks = long.Parse(PlayerPrefs.GetString(LastActiveKey, "0"));
-            DateTime now = DateTime.UtcNow;
-            DateTime last = previousTicks > 0 ? new DateTime(previousTicks, DateTimeKind.Utc) : now;
-            if (previousTicks > 0 && (now - last).TotalDays >= 7d)
-            {
-                long notifiedTicks = long.Parse(PlayerPrefs.GetString(ReturnNoticeKey, "0"));
-                if (notifiedTicks < last.Ticks)
-                {
-                    SchedulePriorityMessage("NEON SPRINT", "Yeni bir bölüm hazır. İstersen kaldığın yerden devam edebilirsin.", DateTime.Now.AddMinutes(1));
-                    PlayerPrefs.SetString(ReturnNoticeKey, now.Ticks.ToString());
-                }
-            }
-            PlayerPrefs.SetString(LastActiveKey, now.Ticks.ToString());
-            PlayerPrefs.Save();
+            if (paused && IsEnabled && HasPermission && !DoNotDisturbAllDay)
+                SchedulePriorityMessage("NEON SPRINT", "Yeni bir bölüm hazır. İstersen kaldığın yerden devam edebilirsin.", DateTime.Now.AddDays(7));
         }
 
         // Call only with a real, configured seasonal event and its actual start/end dates.
