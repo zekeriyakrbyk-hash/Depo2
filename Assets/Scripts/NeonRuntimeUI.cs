@@ -15,8 +15,8 @@ namespace NeonSprint
 
         int score, gems, lives;
         string radioStatus = "Müzik aranıyor…";
+        string storeStatus = "";
         bool showStore, showRadio, showSettings;
-        bool volumeDragging;
         Vector2 storeScroll;
 
         GUIStyle panelStyle, titleStyle, valueStyle, smallStyle, buttonStyle;
@@ -152,8 +152,15 @@ namespace NeonSprint
             GUI.Label(new Rect(x + 12, y + 8, panelW - 70, 28), "NEON DOLABI  •  ◇ " + (store ? store.Wallet : 0), titleStyle);
             if (GUI.Button(new Rect(x + panelW - 48, y + 8, 36, 32), "X")) showStore = false;
             if (store == null) { GUI.Label(new Rect(x + 12, y + 45, panelW - 24, 30), "Mağaza yüklenemedi.", smallStyle); return; }
+            if (GUI.Button(new Rect(x + 12, y + 42, panelW - 24, 34), "GÜNLÜK KIYAFETİ AL"))
+            {
+                string result;
+                store.ClaimDailyOutfit(out result);
+                storeStatus = result;
+            }
+            GUI.Label(new Rect(x + 12, y + 77, panelW - 24, 28), storeStatus, smallStyle);
             float contentHeight = store.Catalog.Count * 54f;
-            storeScroll = GUI.BeginScrollView(new Rect(x + 8, y + 44, panelW - 16, panelH - 54), storeScroll,
+            storeScroll = GUI.BeginScrollView(new Rect(x + 8, y + 104, panelW - 16, panelH - 114), storeScroll,
                 new Rect(0, 0, panelW - 38, contentHeight));
             for (int i = 0; i < store.Catalog.Count; i++)
             {
