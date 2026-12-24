@@ -72,6 +72,7 @@ namespace NeonSprint
         }
         public void MoveLane(int direction){Lane=Mathf.Clamp(Lane+direction,0,2);targetX=lanes[Lane];}
         public void Jump(){if(Grounded){slideRemaining=0f;vy=jumpVelocity;}}
+        public void BoostJump(){if(Grounded){slideRemaining=0f;vy=jumpVelocity*1.57f;}}
         public void Slide(){if(Grounded&&slideRemaining<=0f)slideRemaining=.72f;}
         public void Tick(float dt,bool running)
         {
