@@ -5,14 +5,16 @@ namespace NeonSprint
 {
     public sealed class NeonRunnerController : MonoBehaviour
     {
-        public float laneChangeSpeed=12f, gravity=25f, jumpVelocity=10.5f;
+        public float laneChangeSpeed=12f, gravity=25f, jumpVelocity=10.5f, slideDuration=0.72f;
+        public bool IsSliding => slideRemaining > 0f;
         static readonly float[] lanes={-2.9f,0f,2.9f};
         public int Lane { get; private set; }=1;
         public bool Grounded=>transform.position.y<=0.02f;
         Transform model,leftLeg,rightLeg,leftArm,rightArm,cap,beanie,board;
         readonly List<GameObject> hair=new List<GameObject>();
         Material outfit,skin,hairMat,shoe,hat;
-        float targetX,vy,clock;
+        float targetX,vy,clock,slideRemaining;
+        int jumpBoosts;
         static Color C(string h){Color c;ColorUtility.TryParseHtmlString(h,out c);return c;}
         Material Mat(string h){var m=new Material(Shader.Find("Standard"));m.color=C(h);return m;}
         GameObject Part(string n,PrimitiveType p,Transform parent,Vector3 pos,Vector3 scale,Material mat)
@@ -50,8 +52,9 @@ namespace NeonSprint
             outfit.color=C(a.character=="character_sage"?"#cdd9c8":a.character=="character_dusk"?"#dfd0c8":"#dce8e3");
             if(a.jacket=="jacket_tide")outfit.color=C("#829e9d");
             if(a.jacket=="jacket_clay")outfit.color=C("#b48f84");
+            if(a.jacket=="daily_jacket")outfit.color=C("#a99aaf");
             skin.color=C(a.face=="light"?"#e8c9aa":a.face=="warm"?"#a96f51":a.face=="deep"?"#704735":"#c99570");
-            shoe.color=C(a.shoes=="shoes_mint"?"#91b9a2":a.shoes=="shoes_amber"?"#c7a969":"#85bca9");
+            shoe.color=C(a.shoes=="shoes_mint"?"#91b9a2":a.shoes=="shoes_amber"?"#c7a969":a.shoes=="daily_shoes"?"#c4aa78":"#85bca9");
             cap.gameObject.SetActive(a.hat=="hat_cap"||a.hat=="daily_cap");
             beanie.gameObject.SetActive(a.hat=="hat_beanie");
             board.gameObject.SetActive(a.board=="board_moon");
@@ -66,12 +69,20 @@ namespace NeonSprint
             p.y = 0f;
             transform.position = p;
             vy = 0f;
+            jumpBoosts=0;
+            slideRemaining=0f;
         }
         public void MoveLane(int direction){Lane=Mathf.Clamp(Lane+direction,0,2);targetX=lanes[Lane];}
-        public void Jump(){if(Grounded)vy=jumpVelocity;}
+        public void Jump(){if(Grounded && !IsSliding){vy=jumpBoosts>0?16.5f:jumpVelocity;if(jumpBoosts>0)jumpBoosts--;}}
+        public void AddJumpBoost(){jumpBoosts=Mathf.Min(3,jumpBoosts+1);}
+        public int JumpBoosts=>jumpBoosts;
+        public void Slide(){if(Grounded && !IsSliding)slideRemaining=slideDuration;}
         public void Tick(float dt,bool running)
         {
-            clock+=dt;var p=transform.position;p.x=Mathf.Lerp(p.x,targetX,1-Mathf.Exp(-laneChangeSpeed*dt));
+            clock+=dt;if(running)slideRemaining=Mathf.Max(0f,slideRemaining-dt);
+            model.localScale=Vector3.Lerp(model.localScale,IsSliding?new Vector3(1f,.52f,1f):Vector3.one,1f-Mathf.Exp(-18f*dt));
+            model.localPosition=Vector3.Lerp(model.localPosition,IsSliding?new Vector3(0f,-.42f,0f):Vector3.zero,1f-Mathf.Exp(-18f*dt));
+            var p=transform.position;p.x=Mathf.Lerp(p.x,targetX,1-Mathf.Exp(-laneChangeSpeed*dt));
             if(running){p.y+=vy*dt;vy-=gravity*dt;if(p.y<0){p.y=0;vy=0;}}
             transform.position=p;
             float swing=running?Mathf.Sin(clock*13f):Mathf.Sin(clock*2f)*.04f;
