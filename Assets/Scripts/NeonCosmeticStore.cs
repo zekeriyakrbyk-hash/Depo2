@@ -79,7 +79,8 @@ namespace NeonSprint
         public void AddEarnedCrystals(int amount=1)
         {
             if(amount<=0)return;
-            Wallet=checked(Wallet+amount); PlayerPrefs.SetInt(WalletKey,Wallet); PlayerPrefs.Save();
+            Wallet=(int)Mathf.Min(int.MaxValue,(long)Wallet+amount);
+            PlayerPrefs.SetInt(WalletKey,Wallet); PlayerPrefs.Save();
             WalletChanged?.Invoke(Wallet);
         }
         // Invoke only after a real, verified store receipt.
@@ -112,6 +113,8 @@ namespace NeonSprint
         }
         public bool ClaimDailyOutfit(out string result)
         {
+            // Restore yesterday's temporary item before recording today's trial.
+            ExpireTrial();
             string today=DateTime.Now.ToString("yyyy-MM-dd");
             if(PlayerPrefs.GetString(DailyKey,"")==today){result="Bugünkü ödül zaten alındı.";return false;}
             string[] ids={"daily_cap","daily_jacket","daily_shoes"};
@@ -142,7 +145,12 @@ namespace NeonSprint
         void ExpireTrial()
         {
             if(trial==null||trial.date==DateTime.Now.ToString("yyyy-MM-dd"))return;
-            if(GetSlot(trial.slot)==trial.id)SetSlot(trial.slot,owned.Contains(trial.previous)?trial.previous:"none");
+            if(GetSlot(trial.slot)==trial.id)
+            {
+                string previous=trial.previous;
+                bool previousIsValid=previous=="none" || owned.Contains(previous);
+                SetSlot(trial.slot,previousIsValid?previous:(trial.slot=="character"?"character_nova":"none"));
+            }
             trial=null;Save();
         }
         void Save()
