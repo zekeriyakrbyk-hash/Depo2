@@ -247,3 +247,10 @@ Still pending: actual Unity Editor compilation, scene generation, Android build,
 - Swipe recognition now uses the configured threshold as a minimum and scales the effective gesture distance using Screen.dpi when the device reports a valid density.
 - The DPI-derived threshold is clamped to a conservative 55–120 pixel range; devices without a usable DPI value retain the configured threshold.
 - This aims to make lane changes, jump, and slide gestures feel more consistent across different phone pixel densities. Touch feel and device-specific DPI reporting still require physical-device testing.
+
+
+## Responsive settings panel (2026-12-25)
+
+- The runtime settings panel now sizes and vertically centers itself within the safe-area height rather than using a fixed top offset and fixed card height.
+- On short usable screens, control rows compact proportionally to reduce clipping while retaining sound, volume, vibration, control-mode, and tilt-sensitivity options.
+- Source braces and class structure were checked after the edit. Unity compilation and layout checks across actual device sizes remain pending.
