@@ -158,3 +158,10 @@ Still pending: actual Unity Editor compilation, scene generation, Android build,
 - Expanded music genre matching for pop, rock, dance, electronic, jazz, hits/top 40, disco, indie, house, techno, soul, funk, blues, reggae, and related music tags.
 - Candidate streams are now accepted only when the selected resolved/fallback URL parses as an absolute HTTPS URL, matching the secure-stream search requirement.
 - Live endpoint availability, station metadata quality, and playback on Android still require network/device testing.
+
+
+## Hit feedback pass (2026-12-25)
+
+- The runner now blinks during the existing post-collision invulnerability window, making damage feedback visible without adding particles or per-frame objects.
+- Renderer references are cached once after procedural model construction; renderers are restored when the flash ends and when a new run resets the runner.
+- Source changes committed. Unity compilation, visual timing, and Android performance still require Editor/device verification.
