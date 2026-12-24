@@ -44,7 +44,14 @@ namespace NeonSprint
                         if(data!=null&&data.items!=null)
                         {
                             var music=new List<RadioStation>();
-                            foreach(var s in data.items)if(s!=null&&(s.tags??"").ToLowerInvariant().Contains("music"))music.Add(s);
+                            foreach(var s in data.items)
+                            {
+                                string tags=(s==null?"":(s.tags??"")).ToLowerInvariant();
+                                bool musicTag=tags.Contains("music")||tags.Contains("pop")||tags.Contains("rock")||
+                                    tags.Contains("dance")||tags.Contains("electronic")||tags.Contains("jazz")||
+                                    tags.Contains("hits")||tags.Contains("top 40");
+                                if(s!=null&&musicTag&&!string.IsNullOrWhiteSpace(s.url_resolved??s.url))music.Add(s);
+                            }
                             StationsLoaded?.Invoke(music.ToArray());
                             if(music.Count>0)yield return Play(music[0]);else StatusChanged?.Invoke("Uygun müzik istasyonu bulunamadı.");
                             busy=false;yield break;
