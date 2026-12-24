@@ -23,6 +23,7 @@ namespace NeonSprint
 
         GUIStyle panelStyle, titleStyle, valueStyle, smallStyle, buttonStyle;
         bool stylesReady;
+        bool eventsSubscribed;
         Texture2D panelTexture;
 
         void Awake()
@@ -37,15 +38,40 @@ namespace NeonSprint
         void Start()
         {
             // Resolve references again after all scene components have awakened.
+            ResolveReferences();
+            SubscribeEvents();
+        }
+
+        void OnEnable()
+        {
+            // Awake runs before OnEnable for active scene objects.
+            ResolveReferences();
+            SubscribeEvents();
+        }
+
+        void ResolveReferences()
+        {
             if (!manager) manager = FindObjectOfType<NeonGameManager>();
             if (!store) store = FindObjectOfType<NeonCosmeticStore>();
             if (!audioSettings) audioSettings = FindObjectOfType<NeonAudioSettings>();
             if (!radio) radio = FindObjectOfType<NeonRadioManager>();
-            if (manager != null)
-            {
-                manager.HudChanged += OnHudChanged;
-            }
+            if (!input) input = FindObjectOfType<NeonInputController>();
+        }
+
+        void SubscribeEvents()
+        {
+            if (eventsSubscribed) return;
+            if (manager != null) manager.HudChanged += OnHudChanged;
             if (radio != null) radio.StatusChanged += OnRadioStatus;
+            eventsSubscribed = true;
+        }
+
+        void UnsubscribeEvents()
+        {
+            if (!eventsSubscribed) return;
+            if (manager != null) manager.HudChanged -= OnHudChanged;
+            if (radio != null) radio.StatusChanged -= OnRadioStatus;
+            eventsSubscribed = false;
         }
 
         void OnDestroy()
@@ -53,14 +79,7 @@ namespace NeonSprint
             if (panelTexture != null) Destroy(panelTexture);
         }
 
-        void OnDisable()
-        {
-            if (manager != null)
-            {
-                manager.HudChanged -= OnHudChanged;
-            }
-            if (radio != null) radio.StatusChanged -= OnRadioStatus;
-        }
+        void OnDisable() { UnsubscribeEvents(); }
 
         void OnHudChanged(int newScore, int newGems, int newLives)
         {
