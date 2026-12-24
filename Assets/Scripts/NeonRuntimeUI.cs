@@ -109,7 +109,7 @@ namespace NeonSprint
             GUI.color = Color.white;
             GUI.Label(new Rect(margin + 12, margin + 7, 170, 24), "NEON SPRINT", titleStyle);
             GUI.Label(new Rect(margin + 12, margin + 34, w - 190, 20),
-                "SKOR " + score.ToString("00000") + "   KRİSTAL " + gems + "   CAN " + Mathf.Max(0, lives), valueStyle);
+                "BÖLÜM " + manager.CurrentLevel.ToString("00") + "   SKOR " + score.ToString("00000") + "   ◇ " + gems + "   CAN " + Mathf.Max(0, lives), valueStyle);
 
             float buttonY = margin + 78;
             float buttonW = Mathf.Max(62, (w - margin * 2 - 18) / 4f);
