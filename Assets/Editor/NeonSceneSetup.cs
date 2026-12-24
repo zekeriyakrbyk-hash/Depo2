@@ -57,6 +57,7 @@ public static class NeonSceneSetup
         input.runner = runner;
         root.AddComponent<NeonAudioSettings>();
         root.AddComponent<NeonRadioManager>();
+        root.AddComponent<NeonNotificationManager>();
         root.AddComponent<NeonMonetizationBridge>();
         root.AddComponent<NeonMenuController>();
 
