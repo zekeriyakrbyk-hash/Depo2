@@ -30,8 +30,8 @@ namespace NeonSprint
 
         void Start()
         {
-            // Start with music automatically; do not require the player to choose a station.
-            StartAutomaticMusic();
+            // Prefer nearby music stations; fall back to global music automatically.
+            FindNearbyStations();
         }
 
         public void StartAutomaticMusic()
