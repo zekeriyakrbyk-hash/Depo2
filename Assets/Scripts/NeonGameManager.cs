@@ -17,6 +17,7 @@ namespace NeonSprint
         readonly List<Item> items=new List<Item>();
         readonly float[] lane={-2.9f,0,2.9f};
         State state=State.Menu;
+        public bool IsRunning => state == State.Running;
         float score,elapsed,speed,spawn,invulnerable;
         int lives,gems,level=1,best;
         void Awake(){if(!runner)runner=FindAnyObjectByType<NeonRunnerController>();if(!store)store=FindObjectOfType<NeonCosmeticStore>();best=PlayerPrefs.GetInt("neon-sprint-3d-best",0);}
@@ -24,7 +25,7 @@ namespace NeonSprint
         public void StartRun()
         {
             Clear();score=elapsed=0;gems=0;level=1;lives=startingLives;speed=startSpeed;spawn=.7f;invulnerable=0;
-            if(runner){runner.transform.position=new Vector3(0,0,3);runner.MoveLane(0);}
+            if(runner){runner.transform.position=new Vector3(0,0,3);runner.ResetToCenter();}
             SetState(State.Running);Publish();
         }
         public void Pause(){if(state==State.Running)SetState(State.Paused);}
