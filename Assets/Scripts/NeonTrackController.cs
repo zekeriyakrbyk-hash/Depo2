@@ -11,6 +11,8 @@ namespace NeonSprint
         Vector3[] vertices;
         int[] triangles;
         Camera mainCamera;
+        Material roadMaterial;
+        int theme;
         void Awake()
         {
             mainCamera = Camera.main;
@@ -22,9 +24,9 @@ namespace NeonSprint
             var renderer = road.AddComponent<MeshRenderer>();
             Shader shader = Shader.Find("Standard");
             if (!shader) shader = Shader.Find("Universal Render Pipeline/Lit");
-            var mat = new Material(shader);
-            mat.color = new Color(.075f, .09f, .12f);
-            renderer.sharedMaterial = mat;
+            roadMaterial = new Material(shader);
+            roadMaterial.color = new Color(.075f, .09f, .12f);
+            renderer.sharedMaterial = roadMaterial;
             vertices = new Vector3[(segments + 1) * 2];
             triangles = new int[segments * 6];
             for (int i = 0; i < segments; i++)
@@ -38,6 +40,16 @@ namespace NeonSprint
             RefreshRoad();
         }
         public void ResetTrack() { distance = 0f; RefreshRoad(); }
+        public void SetTheme(int index)
+        {
+            theme = Mathf.Abs(index) % 5;
+            if (roadMaterial)
+            {
+                Color[] colors = { new Color(.075f,.09f,.12f), new Color(.10f,.16f,.11f), new Color(.13f,.20f,.22f), new Color(.22f,.20f,.18f), new Color(.045f,.055f,.12f) };
+                roadMaterial.color = colors[theme];
+            }
+            RefreshRoad();
+        }
         public void Advance(float metres)
         {
             distance += Mathf.Max(0f, metres);
@@ -54,12 +66,14 @@ namespace NeonSprint
         public float CenterAt(float z)
         {
             float d = distance - z;
-            return 2.25f * Mathf.Sin(d * .0135f) + .85f * Mathf.Sin(d * .031f + .8f);
+            float strength = theme == 3 ? 3.1f : theme == 1 ? 1.45f : 2.25f;
+            return strength * Mathf.Sin(d * .0135f) + .85f * Mathf.Sin(d * .031f + .8f);
         }
         public float HeightAt(float z)
         {
             float d = distance - z;
-            return .72f * Mathf.Sin(d * .018f + .4f) + .28f * Mathf.Sin(d * .043f);
+            float ramp = theme == 3 ? 1.5f : .72f;
+            return ramp * Mathf.Sin(d * .018f + .4f) + .38f * Mathf.Sin(d * .043f);
         }
         void RefreshRoad()
         {
