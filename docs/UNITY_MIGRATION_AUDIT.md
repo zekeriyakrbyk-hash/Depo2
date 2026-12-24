@@ -186,3 +186,11 @@ Still pending: actual Unity Editor compilation, scene generation, Android build,
 - Added a final URL validation immediately before UnityWebRequest audio playback. Even if a station object is passed directly to the public playback method, only absolute HTTPS stream URLs are requested.
 - Invalid and non-HTTPS stream addresses are skipped with a visible radio status message; normal HTTPS station discovery and fallback behaviour are unchanged.
 - Static source review only. Live station discovery, playback, and Android networking remain untested on device.
+
+
+## Gameplay object-pooling pass (2026-12-25)
+
+- Added per-kind reuse pools for gems, boots, magnets, blocks, and barriers. Spawned items are reused after collection or passing the player instead of repeatedly creating and destroying their GameObjects.
+- Obstacle warning details and shared materials are built once per pooled obstacle instance; pooled transforms are reset before reuse.
+- Starting a new run returns active items to their pools, preserving the existing spawn patterns and gameplay rules.
+- This is a source-level allocation reduction. Unity profiling, memory bounds under long sessions, collision/gameplay regression tests, and Android device performance checks remain pending.
