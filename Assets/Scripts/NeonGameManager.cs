@@ -47,7 +47,7 @@ namespace NeonSprint
         public string StoryObjective => "Sinyal çekirdeği: "+stageCores+"/"+StageCoreTarget;
 
         float score, elapsed, stageElapsed, speed, spawn, invulnerable, slowTimer;
-        int lives, gems, level = 1, best, stageIndex, stageCores;
+        int lives, gems, level = 1, best, stageIndex, stageCores, bankedRunScore;
         const float StageAcceleration = 0.38f;
 
         void Awake()
@@ -74,6 +74,7 @@ namespace NeonSprint
             score = elapsed = stageElapsed = 0f;
             gems = 0;
             stageCores = 0;
+            bankedRunScore = 0;
             level = 1;
             stageIndex = 0;
             if (stageEnvironment) stageEnvironment.SetStage(stageIndex);
@@ -142,6 +143,7 @@ namespace NeonSprint
 
         void CompleteStage()
         {
+            BankRunScore();
             stageIndex++;
             level = stageIndex + 1;
             stageElapsed = 0f;
@@ -326,11 +328,20 @@ namespace NeonSprint
             slowTimer = lives > 0 ? 2.8f : 0f;
             if (lives <= 0)
             {
+                BankRunScore();
                 best = Mathf.Max(best, Mathf.FloorToInt(score));
                 PlayerPrefs.SetInt("neon-sprint-3d-best", best);
                 PlayerPrefs.Save();
                 SetState(State.Over);
             }
+        }
+
+        void BankRunScore()
+        {
+            int current=Mathf.Max(0,Mathf.FloorToInt(score));
+            int earned=Mathf.Max(0,current-bankedRunScore);
+            if(earned>0&&store)store.RecordRunScore(earned);
+            bankedRunScore=current;
         }
 
         void Remove(int index)
