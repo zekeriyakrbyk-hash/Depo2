@@ -10,6 +10,7 @@ import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import { showRadioCloseAd, showRewardedContinue } from './admob.js';
 import { createStore } from './store.js';
 import './style.css';
+import './diagnostics.js';
 
 const container = document.querySelector('#game');
 const scoreNode = document.querySelector('#score');
