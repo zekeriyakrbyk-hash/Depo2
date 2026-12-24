@@ -36,7 +36,8 @@ namespace NeonSprint
         }
 
         readonly List<Item> items = new List<Item>();
-        static readonly float[] Lanes = { -1.85f, 0f, 1.85f };
+        float LaneOffset(int index) { return track ? track.LaneOffset(index) : (index - 2) * 1.65f; }
+        int LaneCount => track ? track.LaneCount : 5;
         // Reuse pickup/obstacle materials instead of allocating a new GPU material on every spawn.
         static readonly Dictionary<string, Material> SharedMaterials = new Dictionary<string, Material>();
         State state = State.Menu;
@@ -186,30 +187,19 @@ namespace NeonSprint
 
         void SpawnPattern()
         {
-            int blockedLane = UnityEngine.Random.Range(0, 3);
+            int laneCount = LaneCount;
+            int blockedLane = UnityEngine.Random.Range(0, laneCount);
             float z = -62f;
-            Spawn("block", Lanes[blockedLane], z, 0.7f);
-
-            int gemLane = (blockedLane + 1 + UnityEngine.Random.Range(0, 2)) % 3;
+            Spawn("block", LaneOffset(blockedLane), z, 0.7f);
+            int gemLane = (blockedLane + 1 + UnityEngine.Random.Range(0, laneCount - 1)) % laneCount;
             if (UnityEngine.Random.value > 0.2f)
-            {
-                for (int i = 0; i < 3; i++)
-                    Spawn("gem", Lanes[gemLane], z - 1f - i * 3.2f, 1.15f);
-            }
-
-            // Low crossbars require a slide; they appear in a separate lane.
+                for (int i = 0; i < 3; i++) Spawn("gem", LaneOffset(gemLane), z - 1f - i * 3.2f, 1.15f);
             if (UnityEngine.Random.value > 0.68f)
-                Spawn("barrier", Lanes[(blockedLane + 1) % 3], z - 15f, 0.45f);
-
-            // Rare special abilities, spaced farther from the normal obstacle pattern.
+                Spawn("barrier", LaneOffset((blockedLane + 2) % laneCount), z - 15f, 0.45f);
             float specialRoll = UnityEngine.Random.value;
-            if (specialRoll > 0.975f)
-                Spawn("flight", Lanes[UnityEngine.Random.Range(0, 3)], z - 38f, 1.15f);
-            else if (specialRoll > 0.94f)
-                Spawn("longjump", Lanes[UnityEngine.Random.Range(0, 3)], z - 32f, 1.05f);
-            else if (specialRoll > 0.87f)
-                Spawn(UnityEngine.Random.value > 0.5f ? "magnet" : "shoes",
-                    Lanes[UnityEngine.Random.Range(0, 3)], z - 24f, 1.05f);
+            if (specialRoll > 0.975f) Spawn("flight", LaneOffset(UnityEngine.Random.Range(0, laneCount)), z - 38f, 1.15f);
+            else if (specialRoll > 0.94f) Spawn("longjump", LaneOffset(UnityEngine.Random.Range(0, laneCount)), z - 32f, 1.05f);
+            else if (specialRoll > 0.87f) Spawn(UnityEngine.Random.value > 0.5f ? "magnet" : "shoes", LaneOffset(UnityEngine.Random.Range(0, laneCount)), z - 24f, 1.05f);
         }
 
         void Spawn(string kind, float x, float z, float y)
