@@ -29,11 +29,16 @@ namespace NeonSprint
         const string TrialKey="neon-sprint-3d-daily-trial";
         const string AppearanceKey="neon-sprint-3d-free-appearance";
         const string LevelKey="neon-sprint-3d-highest-level";
+        const string TotalScoreKey="neon-total-career-score";
+        const string RewardAdDateKey="neon-cosmetic-ad-date";
+        const string RewardAdCountKey="neon-cosmetic-ad-count";
+        public const int MaxCosmeticRewardAdsPerDay=3;
 
         public event Action<int> WalletChanged;
         public event Action<RunnerAppearance> AppearanceChanged;
         public int Wallet { get; private set; }
         public int HighestLevel { get; private set; }=1;
+        public int TotalCareerScore { get; private set; }
         public RunnerAppearance Appearance { get; private set; }=new RunnerAppearance();
         readonly List<CosmeticItem> catalog=new List<CosmeticItem>{
             new CosmeticItem("character_nova","character","Kıvılcım","Başlangıç karakterin",0,1,0),
@@ -61,6 +66,7 @@ namespace NeonSprint
         {
             Wallet=Mathf.Max(0,PlayerPrefs.GetInt(WalletKey,0));
             HighestLevel=Mathf.Max(1,PlayerPrefs.GetInt(LevelKey,1));
+            TotalCareerScore=Mathf.Max(0,PlayerPrefs.GetInt(TotalScoreKey,0));
             try {
                 var data=JsonUtility.FromJson<StringList>(PlayerPrefs.GetString(OwnedKey,""));
                 if(data!=null&&data.items!=null) foreach(var id in data.items) if(catalog.Exists(x=>x.id==id)) owned.Add(id);
@@ -88,6 +94,49 @@ namespace NeonSprint
             int amount=productId=="neon_crystals_200"?200:productId=="neon_crystals_450"?450:
                 productId=="neon_crystals_1000"?1000:productId=="neon_crystals_1650"?1650:0;
             if(amount>0)AddEarnedCrystals(amount);
+        }
+        public void RecordRunScore(int amount)
+        {
+            if(amount<=0)return;
+            TotalCareerScore=Mathf.Min(int.MaxValue-amount,TotalCareerScore)+amount;
+            PlayerPrefs.SetInt(TotalScoreKey,TotalCareerScore);PlayerPrefs.Save();
+        }
+        public int ScoreRequirement(CosmeticItem item)=>item==null?int.MaxValue:Mathf.Max(250,item.level*350);
+        public bool CanUnlockByScore(string id)
+        {
+            var item=catalog.Find(x=>x.id==id);
+            return item!=null&&!owned.Contains(id)&&TotalCareerScore>=ScoreRequirement(item);
+        }
+        public bool UnlockByScore(string id,out string result)
+        {
+            var item=catalog.Find(x=>x.id==id);
+            if(item==null){result="Ürün bulunamadı.";return false;}
+            if(owned.Contains(id)){Equip(item);result=item.title+" zaten açık.";return true;}
+            int required=ScoreRequirement(item);
+            if(TotalCareerScore<required){result="Gerekli toplam puan: "+required+".";return false;}
+            owned.Add(id);SetSlot(item.slot,id);trial=null;Save();Notify();
+            result=item.title+" puan başarısıyla açıldı ve giydirildi.";return true;
+        }
+        public int RewardedAdsUsedToday
+        {
+            get
+            {
+                string today=DateTime.Now.ToString("yyyy-MM-dd");
+                if(PlayerPrefs.GetString(RewardAdDateKey,"")!=today)return 0;
+                return Mathf.Clamp(PlayerPrefs.GetInt(RewardAdCountKey,0),0,MaxCosmeticRewardAdsPerDay);
+            }
+        }
+        public bool UnlockWithRewardedAd(string id,out string result)
+        {
+            var item=catalog.Find(x=>x.id==id);
+            if(item==null){result="Ürün bulunamadı.";return false;}
+            if(owned.Contains(id)){Equip(item);result=item.title+" zaten açık.";return true;}
+            if(RewardedAdsUsedToday>=MaxCosmeticRewardAdsPerDay){result="Günlük reklamla açma sınırı doldu.";return false;}
+            string today=DateTime.Now.ToString("yyyy-MM-dd");
+            PlayerPrefs.SetString(RewardAdDateKey,today);
+            PlayerPrefs.SetInt(RewardAdCountKey,RewardedAdsUsedToday+1);
+            owned.Add(id);SetSlot(item.slot,id);trial=null;Save();Notify();
+            result=item.title+" ödüllü reklamla açıldı ve giydirildi.";return true;
         }
         public void UpdateHighestLevel(int value)
         {
