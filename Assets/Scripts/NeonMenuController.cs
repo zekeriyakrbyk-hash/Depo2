@@ -6,13 +6,14 @@ namespace NeonSprint
     // Runtime UI is deliberately code-driven so the first Unity scene needs no hand-wired Canvas.
     public sealed class NeonMenuController : MonoBehaviour
     {
-        enum Page { Home, Store, Settings, Radio }
+        enum Page { Home, Store, Daily, Settings, Radio }
         Page page = Page.Home;
         NeonGameManager game;
         NeonCosmeticStore store;
         NeonAudioSettings audioSettings;
         NeonRadioManager radio;
         NeonMonetizationBridge monetization;
+        NeonDailyChallengeManager dailyChallenges;
         string notice = "Hazır";
         Vector2 storeScroll;
         int selectedTab;
@@ -25,6 +26,7 @@ namespace NeonSprint
             audioSettings = FindObjectOfType<NeonAudioSettings>();
             radio = FindObjectOfType<NeonRadioManager>();
             monetization = FindObjectOfType<NeonMonetizationBridge>();
+            dailyChallenges = FindObjectOfType<NeonDailyChallengeManager>();
             if (audioSettings == null) audioSettings = gameObject.AddComponent<NeonAudioSettings>();
             if (radio == null) radio = gameObject.AddComponent<NeonRadioManager>();
             radio.StatusChanged += OnRadioStatus;
@@ -91,14 +93,16 @@ namespace NeonSprint
                     else notice = "Oyun yöneticisi sahnede bulunamadı.";
                 }
                 if (Button(x + 90, 480, 600, 85, "MAĞAZA")) page = Page.Store;
-                if (Button(x + 90, 595, 600, 85, "RADYO")) { page = Page.Radio; if (radio != null) radio.FindNearbyStations(); }
-                if (Button(x + 90, 710, 600, 85, "AYARLAR")) page = Page.Settings;
+                if (Button(x + 90, 595, 600, 85, "GÜNLÜK GÖREVLER / SIRALAMA")) page = Page.Daily;
+                if (Button(x + 90, 710, 600, 85, "RADYO")) { page = Page.Radio; if (radio != null) radio.FindNearbyStations(); }
+                if (Button(x + 90, 825, 600, 85, "AYARLAR")) page = Page.Settings;
                 GUI.Label(new Rect(x + 40, 850, 700, 55), notice);
                 GUI.Label(new Rect(x + 40, 930, 700, 45), "Kristal: " + (store != null ? store.Wallet : 0));
                 GUI.Label(new Rect(x + 40, 1035, 700, 150), "HİKÂYE: Şehrin sinyal kuleleri sustu. Her bölgedeki 5 enerji çekirdeğini topla, bölümün hız sınırına ulaş ve sıradaki bölgenin sinyal kulesini yeniden çalıştır.");
                 GUI.Label(new Rect(x + 40, 1195, 700, 100), "Her tamamlanan bölge yeni bir çevreyi ve daha zorlu bir koşuyu açar.");
             }
             else if (page == Page.Store) DrawStore(x, w);
+            else if (page == Page.Daily) DrawDaily(x, w);
             else if (page == Page.Settings) DrawSettings(x, w);
             else if (page == Page.Radio) DrawRadio(x, w);
 
@@ -145,6 +149,44 @@ namespace NeonSprint
                 if (Button(x + 275, 1320, 220, 60, "450 KRİSTAL")) monetization.BuyCrystals("neon_crystals_450", store);
                 if (Button(x + 515, 1320, 220, 60, "1000 KRİSTAL")) monetization.BuyCrystals("neon_crystals_1000", store);
             }
+        }
+
+        void DrawDaily(float x, float w)
+        {
+            GUI.Box(new Rect(x, 220, w, 1180), "GÜNLÜK GÖREVLER");
+            if (dailyChallenges == null)
+            {
+                GUI.Label(new Rect(x + 30, 300, 700, 60), "Günlük görev sistemi bulunamadı.");
+                return;
+            }
+            GUI.Label(new Rect(x + 25, 285, 720, 50), "Yenilenme: " + dailyChallenges.Today);
+            float y = 355f;
+            foreach (NeonDailyTask task in dailyChallenges.Tasks)
+            {
+                GUI.Box(new Rect(x + 20, y, 740, 205), task.title + "  •  " + task.description);
+                GUI.Label(new Rect(x + 45, y + 65, 480, 48),
+                    "İlerleme: " + Mathf.Min(task.progress, task.target) + " / " + task.target);
+                GUI.Label(new Rect(x + 45, y + 120, 300, 42), "Ödül: " + task.reward + " kristal");
+                GUI.enabled = task.Complete && !task.claimed;
+                if (GUI.Button(new Rect(x + 510, y + 90, 205, 70), task.claimed ? "ALINDI" : "ÖDÜLÜ AL"))
+                {
+                    string result;
+                    dailyChallenges.ClaimReward(task.id, store, out result);
+                    notice = result;
+                }
+                GUI.enabled = true;
+                y += 220f;
+            }
+            GUI.Label(new Rect(x + 30, 1040, 720, 45), "EN İYİ 10 SKOR  •  BU CİHAZDA");
+            int rank = 1;
+            foreach (NeonLeaderboardEntry entry in dailyChallenges.LocalLeaderboard)
+            {
+                GUI.Label(new Rect(x + 40, 1090 + (rank - 1) * 42, 690, 40),
+                    rank + ".  " + entry.player + "  —  " + entry.score + "  (" + entry.date + ")");
+                rank++;
+                if (rank > 6) break;
+            }
+            GUI.Label(new Rect(x + 30, 1360, 720, 45), "Çevrim içi küresel sıralama henüz bağlı değil.");
         }
 
         void DrawSettings(float x, float w)
