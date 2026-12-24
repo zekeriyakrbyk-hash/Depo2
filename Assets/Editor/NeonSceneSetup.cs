@@ -38,8 +38,13 @@ public static class NeonSceneSetup
         player.transform.position = new Vector3(0, 0, 3);
         var playerRenderer = player.GetComponent<Renderer>();
         if (playerRenderer) playerRenderer.enabled = false; // The detailed child model is rendered by NeonRunnerController.
-        var playerCollider = player.GetComponent<Collider>();
-        if (playerCollider) Object.DestroyImmediate(playerCollider);
+        var playerCollider = player.GetComponent<CapsuleCollider>();
+        if (playerCollider)
+        {
+            playerCollider.center = new Vector3(0f, .95f, 0f);
+            playerCollider.height = 1.9f;
+            playerCollider.radius = .38f;
+        }
         var runner = player.AddComponent<NeonRunnerController>();
 
         var root = new GameObject("GameManager");
