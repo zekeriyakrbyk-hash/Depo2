@@ -35,6 +35,16 @@ namespace NeonSprint
         readonly List<NeonLeaderboardEntry> board = new List<NeonLeaderboardEntry>();
         public IReadOnlyList<NeonDailyTask> Tasks => tasks;
         public IReadOnlyList<NeonLeaderboardEntry> LocalLeaderboard => board;
+        public List<NeonLeaderboardEntry> DailyLeaderboard => board.FindAll(e => e.date == Today);
+        public List<NeonLeaderboardEntry> WeeklyLeaderboard
+        {
+            get
+            {
+                DateTime monday = DateTime.Now.Date.AddDays(-(((int)DateTime.Now.DayOfWeek + 6) % 7));
+                return board.FindAll(e => DateTime.TryParse(e.date, out DateTime d) && d.Date >= monday);
+            }
+        }
+        public void RefreshToday() { EnsureToday(); }
         public int CompletedCount { get; private set; }
         public string Today => DateTime.Now.ToString("yyyy-MM-dd");
 
