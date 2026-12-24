@@ -53,9 +53,24 @@ namespace NeonSprint
             new CosmeticItem("jacket_clay","jacket","Kil rengi kazak","Sıcak tonlu kazak",950,12,1600),
             new CosmeticItem("shoes_amber","shoes","Kehribar spor ayakkabı","Sıcak tonlu ayakkabı",1100,15,1900),
             new CosmeticItem("board_moon","board","Ay kaykayı","Kaykay görünümü",1500,18,2500),
-            new CosmeticItem("character_dusk","character","Alacakaranlık","Farklı koşucu",2000,22,3400)
+            new CosmeticItem("character_dusk","character","Alacakaranlık","Farklı koşucu",2000,22,3400),
+            new CosmeticItem("hair_short","hair","Kısa kesim","Başlangıç saç modeli",0,1,0),
+            new CosmeticItem("hair_long","hair","Uzun saç","Uzun ve doğal model",260,2,430),
+            new CosmeticItem("hair_ponytail","hair","At kuyruğu","Hareketli at kuyruğu",420,4,680),
+            new CosmeticItem("hair_braids","hair","Örgülü saç","İkili örgü modeli",560,6,900),
+            new CosmeticItem("hair_bob","hair","Bob kesim","Kısa katlı model",680,8,1100),
+            new CosmeticItem("hair_afro","hair","Afro","Hacimli kıvırcık model",850,10,1350),
+            new CosmeticItem("hair_fade","hair","Fade","Kısa geçişli model",980,12,1550),
+            new CosmeticItem("hair_quiff","hair","Quiff","Hacimli üst model",1150,14,1800),
+            new CosmeticItem("hair_twin_tails","hair","Çift at kuyruğu","İki yandan bağlı model",1320,16,2100),
+            new CosmeticItem("hairColor_black","hairColor","Gece siyahı","Saç rengi",180,2,300),
+            new CosmeticItem("hairColor_blonde","hairColor","Altın sarısı","Saç rengi",300,4,480),
+            new CosmeticItem("hairColor_auburn","hairColor","Kızıl kahve","Saç rengi",420,6,650),
+            new CosmeticItem("hairColor_silver","hairColor","Gümüş","Saç rengi",700,10,1100),
+            new CosmeticItem("hairColor_blue","hairColor","Elektrik mavisi","Saç rengi",900,12,1400),
+            new CosmeticItem("hairColor_pink","hairColor","Pembe","Saç rengi",1050,14,1650)
         };
-        HashSet<string> owned=new HashSet<string>{"character_nova"};
+        HashSet<string> owned=new HashSet<string>{"character_nova","hair_short","hairColor_brown"};
 
         [Serializable] class Equipment { public string character="character_nova",hat="none",jacket="none",shoes="none",board="none"; }
         [Serializable] class Trial { public string date,id,slot,previous; }
@@ -133,8 +148,9 @@ namespace NeonSprint
             if(owned.Contains(id)){Equip(item);result=item.title+" zaten açık.";return true;}
             if(RewardedAdsUsedToday>=MaxCosmeticRewardAdsPerDay){result="Günlük reklamla açma sınırı doldu.";return false;}
             string today=DateTime.Now.ToString("yyyy-MM-dd");
+            int usedToday=RewardedAdsUsedToday;
             PlayerPrefs.SetString(RewardAdDateKey,today);
-            PlayerPrefs.SetInt(RewardAdCountKey,RewardedAdsUsedToday+1);
+            PlayerPrefs.SetInt(RewardAdCountKey,usedToday+1);
             owned.Add(id);SetSlot(item.slot,id);trial=null;Save();Notify();
             result=item.title+" ödüllü reklamla açıldı ve giydirildi.";return true;
         }
@@ -174,20 +190,23 @@ namespace NeonSprint
         {
             look.gender=gender=="male"?"male":"female";
             look.face=Array.IndexOf(new[]{"light","medium","warm","deep"},face)>=0?face:"medium";
-            look.hair=Array.IndexOf(new[]{"short","long","long_wavy","ponytail","bun","braids","bob","afro","undercut","curly","crew_cut","fade","quiff","slick_back","pixie","layered","twin_tails"},hair)>=0?hair:"short";
-            look.hairColor=Array.IndexOf(new[]{"black","brown","blonde","auburn","silver","blue","pink"},hairColor)>=0?hairColor:"brown";
+            string safeHair=Array.IndexOf(new[]{"short","long","long_wavy","ponytail","bun","braids","bob","afro","undercut","curly","crew_cut","fade","quiff","slick_back","pixie","layered","twin_tails"},hair)>=0?hair:"short";
+            look.hair=owned.Contains("hair_"+safeHair)?safeHair:"short";
+            string safeColor=Array.IndexOf(new[]{"black","brown","blonde","auburn","silver","blue","pink"},hairColor)>=0?hairColor:"brown";
+            look.hairColor=owned.Contains("hairColor_"+safeColor)?safeColor:"brown";
             Save();Notify();
         }
         void Equip(CosmeticItem item){SetSlot(item.slot,item.id);if(trial!=null&&trial.slot==item.slot)trial=null;Save();Notify();}
         void SetSlot(string slot,string id)
         {
-            switch(slot){case "hat":equipment.hat=id;break;case "jacket":equipment.jacket=id;break;case "shoes":equipment.shoes=id;break;case "board":equipment.board=id;break;default:equipment.character=id;break;}
+            switch(slot){case "hat":equipment.hat=id;break;case "jacket":equipment.jacket=id;break;case "shoes":equipment.shoes=id;break;case "board":equipment.board=id;break;case "hair":look.hair=id.StartsWith("hair_")?id.Substring(5):"short";break;case "hairColor":look.hairColor=id.StartsWith("hairColor_")?id.Substring(10):"brown";break;default:equipment.character=id;break;}
         }
-        string GetSlot(string slot)=>slot=="hat"?equipment.hat:slot=="jacket"?equipment.jacket:slot=="shoes"?equipment.shoes:slot=="board"?equipment.board:equipment.character;
+        string GetSlot(string slot)=>slot=="hat"?equipment.hat:slot=="jacket"?equipment.jacket:slot=="shoes"?equipment.shoes:slot=="board"?equipment.board:slot=="hair"?"hair_"+look.hair:slot=="hairColor"?"hairColor_"+look.hairColor:equipment.character;
         void ValidateEquipment()
         {
-            foreach(string slot in new[]{"hat","jacket","shoes","board","character"})
-            { string id=GetSlot(slot);if(id=="none")continue;if(!owned.Contains(id)&&!(trial!=null&&trial.id==id))SetSlot(slot,slot=="character"?"character_nova":"none"); }
+            foreach(string slot in new[]{"hat","jacket","shoes","board","character","hair","hairColor"})
+            { string id=GetSlot(slot);if(id=="none")continue;if(!owned.Contains(id)&&!(trial!=null&&trial.id==id))
+                SetSlot(slot,slot=="character"?"character_nova":slot=="hair"?"hair_short":slot=="hairColor"?"hairColor_brown":"none"); }
         }
         void ExpireTrial()
         {
