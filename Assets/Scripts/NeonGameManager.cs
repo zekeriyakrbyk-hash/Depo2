@@ -18,8 +18,7 @@ namespace NeonSprint
         NeonDynamicMusicController dynamicMusic;
         NeonDailyChallengeManager dailyChallenges;
         float dailyDistanceRemainder;
-        int submittedRunScore;
-        public event Action<int,string> StageChanged;
+                public event Action<int,string> StageChanged;
         public int CurrentStageNumber => stageIndex + 1;
         public int UnlockedStage => PlayerPrefs.GetInt("neon-unlocked-stage", 1);
         public string CurrentStageName => NeonStageEnvironment.GetStageName(stageIndex);
@@ -92,14 +91,14 @@ namespace NeonSprint
             if (track) track.ResetTrack();
             score = elapsed = stageElapsed = 0f;
             dailyDistanceRemainder = 0f;
-            submittedRunScore = 0;
-            if (dynamicMusic) { dynamicMusic.SetStage(0); dynamicMusic.SetSpeed(startSpeed, maxSpeed); }
+                        if (dynamicMusic) { dynamicMusic.SetStage(0); dynamicMusic.SetSpeed(startSpeed, maxSpeed); }
             gems = 0;
             stageCores = 0;
             bankedRunScore = 0;
             level = 1;
             stageIndex = 0;
             if (stageEnvironment) stageEnvironment.SetStage(stageIndex);
+            if (dynamicMusic) { dynamicMusic.SetStage(stageIndex); dynamicMusic.SetSpeed(startSpeed, maxSpeed); }
             lives = startingLives;
             speed = startSpeed;
             spawn = 0.7f;
@@ -174,11 +173,13 @@ namespace NeonSprint
             level = stageIndex + 1;
             stageElapsed = 0f;
             stageCores = 0;
+            if (dailyChallenges) dailyChallenges.RecordStages(1);
             int unlocked = Mathf.Max(UnlockedStage, level);
             PlayerPrefs.SetInt("neon-unlocked-stage", unlocked);
             PlayerPrefs.Save();
             if (store) store.UpdateHighestLevel(level);
             if (stageEnvironment) stageEnvironment.SetStage(stageIndex);
+            if (dynamicMusic) dynamicMusic.SetStage(stageIndex);
             StageChanged?.Invoke(level, CurrentStageName);
         }
 
@@ -389,6 +390,7 @@ namespace NeonSprint
         {
             if (state == next) return;
             state = next;
+            if (dynamicMusic) dynamicMusic.SetRunState(state == State.Running);
             StateChanged?.Invoke(state);
         }
 
