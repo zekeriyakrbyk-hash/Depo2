@@ -9,9 +9,14 @@ namespace NeonSprint
         public Transform forestRoot;
         public int levelsPerTheme = 5;
         int activeTheme = -1;
+        NeonWorldVisuals worldVisuals;
+
+        void Awake() { worldVisuals = FindObjectOfType<NeonWorldVisuals>(); }
 
         public void SetLevel(int level)
         {
+            if (!worldVisuals) worldVisuals = FindObjectOfType<NeonWorldVisuals>();
+            if (worldVisuals) worldVisuals.SetLevel(level);
             int theme = ((Mathf.Max(1, level) - 1) / Mathf.Max(1, levelsPerTheme)) % 2;
             if (theme == activeTheme) return;
             activeTheme = theme;
