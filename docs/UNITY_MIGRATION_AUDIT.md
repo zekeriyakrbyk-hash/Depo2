@@ -224,3 +224,10 @@ Still pending: actual Unity Editor compilation, scene generation, Android build,
 - Collecting crystals still updates the wallet and HUD immediately, but repeated pickups now debounce disk persistence for 0.75 seconds rather than forcing a PlayerPrefs.Save on every pickup.
 - Pending wallet changes flush on app pause, focus loss, quit, component disable, and before a normal store save, preserving the latest balance across lifecycle and purchase/equip operations.
 - Unity compile, long-session persistence, interruption and Android device tests remain pending.
+
+
+## Tilt control preference persistence optimization (2026-12-25)
+
+- Tilt sensitivity changes continue to affect control immediately, while PlayerPrefs disk persistence is debounced until the slider is idle for 0.6 seconds.
+- Pending sensitivity is flushed on pause, focus loss, quit, and component disable. Tiny repeated slider values are ignored.
+- Input feel, touch gestures, legacy/new Input System configuration, and Android sensor behavior still require Unity and physical-device validation.
