@@ -11,6 +11,7 @@ namespace NeonSprint
         public event Action<State> StateChanged;
         public NeonRunnerController runner;
         public NeonCosmeticStore store;
+        public NeonAudioSettings audioSettings;
         public float startSpeed=16f,maxSpeed=35f;
         public int startingLives=3;
         class Item { public GameObject go;public string kind;public bool used; }
@@ -21,7 +22,7 @@ namespace NeonSprint
         public bool CanStartRun => state == State.Menu || state == State.Over;
         float score,elapsed,speed,spawn,invulnerable;
         int lives,gems,level=1,best;
-        void Awake(){if(!runner)runner=FindAnyObjectByType<NeonRunnerController>();if(!store)store=FindObjectOfType<NeonCosmeticStore>();best=PlayerPrefs.GetInt("neon-sprint-3d-best",0);}
+        void Awake(){if(!runner)runner=FindAnyObjectByType<NeonRunnerController>();if(!store)store=FindObjectOfType<NeonCosmeticStore>();if(!audioSettings)audioSettings=FindObjectOfType<NeonAudioSettings>();best=PlayerPrefs.GetInt("neon-sprint-3d-best",0);}
         void Start(){if(runner&&store)runner.ApplyAppearance(store.Appearance);}
         public void StartRun()
         {
@@ -79,7 +80,7 @@ namespace NeonSprint
                 if(t.position.z>5)Remove(i);
             }
         }
-        void Hit(){lives--;invulnerable=1.25f;score=Mathf.Max(0,score-100);if(lives<=0){best=Mathf.Max(best,Mathf.FloorToInt(score));PlayerPrefs.SetInt("neon-sprint-3d-best",best);PlayerPrefs.Save();SetState(State.Over);}}
+        void Hit(){if(audioSettings)audioSettings.Vibrate();lives--;invulnerable=1.25f;score=Mathf.Max(0,score-100);if(lives<=0){best=Mathf.Max(best,Mathf.FloorToInt(score));PlayerPrefs.SetInt("neon-sprint-3d-best",best);PlayerPrefs.Save();SetState(State.Over);}}
         void Remove(int i){if(items[i].go)Destroy(items[i].go);items.RemoveAt(i);}
         void Clear(){foreach(var i in items)if(i.go)Destroy(i.go);items.Clear();}
         void SetState(State s){state=s;StateChanged?.Invoke(s);}
