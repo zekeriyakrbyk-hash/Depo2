@@ -13,6 +13,8 @@ namespace NeonSprint
         readonly List<GameObject> hair=new List<GameObject>();
         Material outfit,skin,hairMat,shoe,hat;
         float targetX,vy,clock,slideRemaining;
+        Renderer[] modelRenderers;
+        bool damageFlash;
         NeonAudioManager audioManager;
         public bool IsSliding => slideRemaining > 0f;
         static Color C(string h){Color c;ColorUtility.TryParseHtmlString(h,out c);return c;}
@@ -46,6 +48,7 @@ namespace NeonSprint
             cap.gameObject.SetActive(false);beanie.gameObject.SetActive(false);board.gameObject.SetActive(false);
             foreach(string style in new[]{"short","long","curly"})
             {var h=Part("Hair_"+style,PrimitiveType.Sphere,model,new Vector3(0,1.9f,0),new Vector3(.46f,.22f,.46f),hairMat);hair.Add(h);h.SetActive(style=="short");}
+            modelRenderers=model.GetComponentsInChildren<Renderer>(true);
         }
         public void ApplyAppearance(RunnerAppearance a)
         {
@@ -61,8 +64,15 @@ namespace NeonSprint
             board.gameObject.SetActive(a.board=="board_moon");
             string[] styles={"short","long","curly"};for(int i=0;i<hair.Count;i++)hair[i].SetActive(a.hair==styles[i]);
         }
+        public void SetDamageFlash(bool active)
+        {
+            if(damageFlash==active)return;
+            damageFlash=active;
+            if(!active&&modelRenderers!=null)foreach(Renderer r in modelRenderers)if(r)r.enabled=true;
+        }
         public void ResetToCenter()
         {
+            SetDamageFlash(false);
             Lane = 1;
             targetX = 0f;
             var p = transform.position;
@@ -79,7 +89,9 @@ namespace NeonSprint
         public void Slide(){if(Grounded&&slideRemaining<=0f)slideRemaining=.72f;}
         public void Tick(float dt,bool running)
         {
-            clock+=dt;if(running&&slideRemaining>0f)slideRemaining=Mathf.Max(0f,slideRemaining-dt);if(model)model.localScale=Vector3.Lerp(model.localScale,IsSliding?new Vector3(1f,.56f,1f):Vector3.one,1f-Mathf.Exp(-18f*dt));var p=transform.position;p.x=Mathf.Lerp(p.x,targetX,1-Mathf.Exp(-laneChangeSpeed*dt));
+            clock+=dt;
+            if(damageFlash&&modelRenderers!=null){bool visible=(Mathf.FloorToInt(Time.time*12f)%2)==0;foreach(Renderer r in modelRenderers)if(r)r.enabled=visible;}
+            if(running&&slideRemaining>0f)slideRemaining=Mathf.Max(0f,slideRemaining-dt);if(model)model.localScale=Vector3.Lerp(model.localScale,IsSliding?new Vector3(1f,.56f,1f):Vector3.one,1f-Mathf.Exp(-18f*dt));var p=transform.position;p.x=Mathf.Lerp(p.x,targetX,1-Mathf.Exp(-laneChangeSpeed*dt));
             if(running){p.y+=vy*dt;vy-=gravity*dt;if(p.y<0){p.y=0;vy=0;}}
             transform.position=p;
             float swing=running?Mathf.Sin(clock*13f):Mathf.Sin(clock*2f)*.04f;
