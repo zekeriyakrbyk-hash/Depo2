@@ -53,6 +53,8 @@ public static class NeonSceneSetup
         environment.forestRoot = forestRoot;
         var store = root.AddComponent<NeonCosmeticStore>();
         root.AddComponent<NeonAudioSettings>();
+        root.AddComponent<AudioSource>();
+        root.AddComponent<NeonAudioManager>();
         var radioAudio = root.AddComponent<AudioSource>();
         radioAudio.playOnAwake = false;
         radioAudio.loop = true;
