@@ -14,7 +14,7 @@ namespace NeonSprint.Native
         [Min(.1f)] public float slideDuration = .8f;
         public int laneCount = 5;
 
-        public event Action<Collision> ObstacleHit;
+        public event Action<NativeRunnerObstacle> ObstacleHit;
         public event Action<NativeRunnerObstacle> PickupCollected;
         public bool IsGrounded { get; private set; }
         public bool IsSliding { get; private set; }
@@ -124,19 +124,30 @@ namespace NeonSprint.Native
 
         void OnTriggerEnter(Collider other)
         {
-            var pickup = other.GetComponentInParent<NativeRunnerObstacle>();
-            if (pickup && pickup.IsPickup)
+            var item = other.GetComponentInParent<NativeRunnerObstacle>();
+            if (!item) return;
+
+            if (item.IsPickup)
             {
-                PickupCollected?.Invoke(pickup);
-                Destroy(pickup.gameObject);
+                PickupCollected?.Invoke(item);
+                Destroy(item.gameObject);
+                return;
             }
+
+            RegisterObstacleHit(item);
         }
 
         void OnCollisionEnter(Collision collision)
         {
-            if (invulnerability > 0f || !collision.collider.GetComponentInParent<NativeRunnerObstacle>()) return;
+            var item = collision.collider.GetComponentInParent<NativeRunnerObstacle>();
+            if (item && !item.IsPickup) RegisterObstacleHit(item);
+        }
+
+        void RegisterObstacleHit(NativeRunnerObstacle obstacle)
+        {
+            if (invulnerability > 0f || !obstacle) return;
             invulnerability = 1.1f;
-            ObstacleHit?.Invoke(collision);
+            ObstacleHit?.Invoke(obstacle);
         }
     }
 }
