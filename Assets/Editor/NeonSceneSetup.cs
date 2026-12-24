@@ -5,6 +5,7 @@ using UnityEngine;
 
 public static class NeonSceneSetup
 {
+    [MenuItem("Araclar/Neon Sprint/Ana Sahneyi Olustur")]
     public static void Create()
     {
         // Klasörleri oluştur ve Unity'ye tanıt
@@ -35,6 +36,9 @@ public static class NeonSceneSetup
         var manager = root.AddComponent<NeonGameManager>();
         manager.runner = runner;
         manager.store = store;
+        var input = root.AddComponent<NeonInputController>();
+        input.manager = manager;
+        input.runner = runner;
 
         if (!AssetDatabase.LoadAssetAtPath<Material>("Assets/Resources/Keep.mat"))
         {
@@ -48,6 +52,13 @@ public static class NeonSceneSetup
         const string path = "Assets/Scenes/Main.unity";
         if (!EditorSceneManager.SaveScene(scene, path))
             throw new System.Exception("Sahne kaydedilemedi: " + path);
-        EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(path, true) };
+        // Var olan build sahnelerini silme; Main sahnesini listeye ekle veya etkinleştir.
+        var buildScenes = new System.Collections.Generic.List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
+        int existing = buildScenes.FindIndex(s => s.path == path);
+        if (existing >= 0)
+            buildScenes[existing] = new EditorBuildSettingsScene(path, true);
+        else
+            buildScenes.Add(new EditorBuildSettingsScene(path, true));
+        EditorBuildSettings.scenes = buildScenes.ToArray();
     }
 }
