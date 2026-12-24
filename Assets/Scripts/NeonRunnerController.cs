@@ -10,7 +10,7 @@ namespace NeonSprint
         [Header("Hair motion")]
         [Range(0f,2f)] public float hairWindStrength=.35f;
         [Range(1f,18f)] public float hairSpring=8f;
-        static readonly float[] lanes={-1.85f,0f,1.85f};
+        const int LaneCount = 5;
         public int Lane { get; private set; }=1;
         public bool Grounded=>verticalOffset<=0.02f;
         Transform model,leftLeg,rightLeg,leftArm,rightArm,cap,beanie,board,head,hairRoot,clothHemL,clothHemR;
@@ -239,11 +239,17 @@ namespace NeonSprint
         }
         public void ResetToCenter()
         {
-            Lane=1;targetX=0f;verticalOffset=0f;var p=transform.position;
+            Lane=LaneCount/2;targetX=0f;verticalOffset=0f;var p=transform.position;
             p.x=track?track.CenterAt(3f):0f;p.y=track?track.HeightAt(3f):0f;transform.position=p;
             vy=0f;nextJumpBoost=false;flightMode=false;
         }
-        public void MoveLane(int direction){Lane=Mathf.Clamp(Lane+direction,0,2);targetX=lanes[Lane];}
+        public void MoveLane(int direction)
+        {
+            if(direction==0)return;
+            int count=track?track.LaneCount:LaneCount;
+            Lane=Mathf.Clamp(Lane+direction,0,count-1);
+            targetX=track?track.LaneOffset(Lane):(Lane-(count-1)*.5f)*1.65f;
+        }
         public void EnableNextLongJump(){nextJumpBoost=true;}
         public void SetFlightMode(bool active){flightMode=active;if(active)vy=0f;}
         public void Jump(){if(!Grounded)return;vy=jumpVelocity*(nextJumpBoost?1.75f:1f);nextJumpBoost=false;}
@@ -251,7 +257,8 @@ namespace NeonSprint
         {
             isRunning=running;clock+=dt;windPhase+=dt;var p=transform.position;float roadCenter=track?track.CenterAt(3f):0f;
             float laneOffset=Mathf.Lerp(p.x-roadCenter,targetX,1-Mathf.Exp(-laneChangeSpeed*dt));
-            p.x=roadCenter+Mathf.Clamp(laneOffset,-1.95f,1.95f);
+            float roadLimit=track?track.roadWidth*.43f:3.5f;
+            p.x=roadCenter+Mathf.Clamp(laneOffset,-roadLimit,roadLimit);
             if(running){if(flightMode){verticalOffset=Mathf.Lerp(verticalOffset,3.1f,1f-Mathf.Exp(-3.5f*dt));vy=0f;}else{verticalOffset+=vy*dt;vy-=gravity*dt;if(verticalOffset<0){verticalOffset=0;vy=0;}}
                 p.y=(track?track.HeightAt(3f):0f)+verticalOffset;}
             transform.position=p;
