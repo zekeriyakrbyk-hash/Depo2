@@ -75,7 +75,8 @@ namespace NeonSprint
             }
             if (game != null && game.IsRunning)
             {
-                GUI.Label(new Rect(x + 20, 190, 240, 50), "SKOR  " + game.CurrentScore);
+                GUI.Label(new Rect(x + 20, 190, 340, 50), "SKOR  " + game.CurrentScore);
+                GUI.Label(new Rect(x + 20, 245, 520, 48), "BÖLÜM " + game.CurrentStageNumber + "  •  " + game.CurrentStageName);
                 if (Button(x + 540, 190, 220, 65, "DURAKLAT")) game.Pause();
                 return;
             }
