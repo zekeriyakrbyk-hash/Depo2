@@ -17,6 +17,16 @@ namespace NeonSprint.Native
         void Awake()
         {
             if (!game) game = FindObjectOfType<NativeRunnerGame>();
+            musicVolume = PlayerPrefs.GetFloat("NeonSprint.MasterVolume", 0.75f);
+            vibrationEnabled = PlayerPrefs.GetInt("NeonSprint.Vibration", 1) == 1;
+            AudioListener.volume = musicVolume;
+        }
+
+        void OnDestroy()
+        {
+            PlayerPrefs.SetFloat("NeonSprint.MasterVolume", musicVolume);
+            PlayerPrefs.SetInt("NeonSprint.Vibration", vibrationEnabled ? 1 : 0);
+            PlayerPrefs.Save();
         }
 
         void OnGUI()
@@ -108,17 +118,17 @@ namespace NeonSprint.Native
             GUILayout.Space(18);
             GUILayout.Label("AYARLAR", titleStyle);
             GUILayout.Space(22);
-            GUILayout.Label("Müzik seviyesi", smallStyle);
-            musicVolume = GUILayout.HorizontalSlider(musicVolume, 0f, 1f, GUILayout.Height(32));
+            GUILayout.Label("Genel ses seviyesi", smallStyle);
+            musicVolume = GUILayout.HorizontalSlider(musicVolume, 0f, 1f, GUILayout.Height(32));\n            AudioListener.volume = musicVolume;
             GUILayout.Label(Mathf.RoundToInt(musicVolume * 100f) + "%", smallStyle);
             GUILayout.Space(10);
             GUILayout.Label("Efekt seviyesi", smallStyle);
             effectsVolume = GUILayout.HorizontalSlider(effectsVolume, 0f, 1f, GUILayout.Height(32));
             GUILayout.Label(Mathf.RoundToInt(effectsVolume * 100f) + "%", smallStyle);
             GUILayout.Space(14);
-            if (Button("TİTREŞİM: " + (vibrationEnabled ? "AÇIK" : "KAPALI"))) vibrationEnabled = !vibrationEnabled;
+            if (Button("TİTREŞİM: " + (vibrationEnabled ? "AÇIK" : "KAPALI")))\n            {\n                vibrationEnabled = !vibrationEnabled;\n                PlayerPrefs.SetInt("NeonSprint.Vibration", vibrationEnabled ? 1 : 0);\n                PlayerPrefs.Save();\n                if (vibrationEnabled) Handheld.Vibrate();\n            }
             GUILayout.FlexibleSpace();
-            GUILayout.Label("Ses ve titreşim seçenekleri arayüzde hazır; gerçek cihaz geri bildirimi ayrıca bağlanmalı.", smallStyle);
+            GUILayout.Label("Genel ses seviyesi anında uygulanır. Titreşim seçimi cihazda saklanır.", smallStyle);
             if (Button("GERİ")) current = MenuPage.Main;
         }
 
