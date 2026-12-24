@@ -131,8 +131,18 @@ namespace NeonSprint
             tiltArmed = false;
         }
 
+        float GetSwipeThreshold()
+        {
+            // Keep the minimum inspector setting, but scale the gesture distance
+            // with physical screen density so high-DPI phones do not feel too sensitive.
+            float dpi = Screen.dpi;
+            if (dpi <= 0f) return swipeThreshold;
+            return Mathf.Max(swipeThreshold, Mathf.Clamp(dpi * .22f, 55f, 120f));
+        }
+
         void HandleTouch()
         {
+            float gestureThreshold = GetSwipeThreshold();
             for (int i = 0; i < Input.touchCount; i++)
             {
                 Touch touch = Input.GetTouch(i);
@@ -148,11 +158,11 @@ namespace NeonSprint
                 if (touch.phase == TouchPhase.Ended)
                 {
                     Vector2 delta = touch.position - touchStart;
-                    if (Mathf.Abs(delta.x) >= swipeThreshold && Mathf.Abs(delta.x) > Mathf.Abs(delta.y))
+                    if (Mathf.Abs(delta.x) >= gestureThreshold && Mathf.Abs(delta.x) > Mathf.Abs(delta.y))
                         runner.MoveLane(delta.x < 0f ? -1 : 1);
-                    else if (delta.y >= swipeThreshold) runner.Jump();
-                    else if (delta.y <= -swipeThreshold) runner.Slide();
-                    else if (delta.sqrMagnitude < swipeThreshold * swipeThreshold) runner.Jump();
+                    else if (delta.y >= gestureThreshold) runner.Jump();
+                    else if (delta.y <= -gestureThreshold) runner.Slide();
+                    else if (delta.sqrMagnitude < gestureThreshold * gestureThreshold) runner.Jump();
                     activeFingerId = -1;
                     break;
                 }
