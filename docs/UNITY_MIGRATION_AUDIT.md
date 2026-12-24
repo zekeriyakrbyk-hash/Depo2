@@ -82,3 +82,12 @@ These are explicit outstanding tasks, not features claimed as complete.
 - Updated the Unity project validator to include the newly added world, audio, scenery and Android manifest files.
 
 Still pending: actual Unity Editor compilation, scene generation, Android build, physical-device tests, and Unity-compatible ad/purchase SDK integration. No successful Unity APK/AAB is claimed.
+
+
+## HUD and Android lifecycle pass (2026-12-25)
+
+- Runtime HUD now anchors its layout inside Android's reported safe area to reduce overlap with display cutouts and system bars.
+- Menu, paused and game-over states are visually distinguished; game-over offers a restart action and shows the best saved score.
+- Game manager exposes read-only pause/game-over/best-score state for UI rendering.
+- Gameplay pauses when Android sends application pause/focus-loss callbacks and resumes only when that system callback had paused an active run. A run already paused by an in-game panel is not automatically resumed.
+- These are source changes only; Unity compilation, lifecycle behaviour on physical devices and safe-area rendering remain untested.
