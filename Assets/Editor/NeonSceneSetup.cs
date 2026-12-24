@@ -35,6 +35,12 @@ public static class NeonSceneSetup
 
         var root = new GameObject("GameManager");
         var store = root.AddComponent<NeonCosmeticStore>();
+        var radioAudio = root.AddComponent<AudioSource>();
+        radioAudio.playOnAwake = false;
+        radioAudio.loop = true;
+        radioAudio.spatialBlend = 0f;
+        var radio = root.AddComponent<NeonRadioManager>();
+        radio.audioSource = radioAudio;
         var manager = root.AddComponent<NeonGameManager>();
         manager.runner = runner;
         manager.store = store;
