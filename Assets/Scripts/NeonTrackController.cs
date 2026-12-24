@@ -1,0 +1,85 @@
+using UnityEngine;
+namespace NeonSprint
+{
+    public sealed class NeonTrackController : MonoBehaviour
+    {
+        public float roadWidth = 10f;
+        public int segments = 110;
+        public float segmentLength = 2f;
+        public float distance { get; private set; }
+        Mesh mesh;
+        Vector3[] vertices;
+        int[] triangles;
+        Camera mainCamera;
+        void Awake()
+        {
+            mainCamera = Camera.main;
+            var road = new GameObject("Curved_Ramped_Road");
+            road.transform.SetParent(transform, false);
+            mesh = new Mesh { name = "NeonCurvedRoadMesh" };
+            mesh.MarkDynamic();
+            road.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var renderer = road.AddComponent<MeshRenderer>();
+            Shader shader = Shader.Find("Standard");
+            if (!shader) shader = Shader.Find("Universal Render Pipeline/Lit");
+            var mat = new Material(shader);
+            mat.color = new Color(.075f, .09f, .12f);
+            renderer.sharedMaterial = mat;
+            vertices = new Vector3[(segments + 1) * 2];
+            triangles = new int[segments * 6];
+            for (int i = 0; i < segments; i++)
+            {
+                int v = i * 2, t = i * 6;
+                triangles[t] = v; triangles[t + 1] = v + 2; triangles[t + 2] = v + 1;
+                triangles[t + 3] = v + 1; triangles[t + 4] = v + 2; triangles[t + 5] = v + 3;
+            }
+            mesh.vertices = vertices;
+            mesh.triangles = triangles;
+            RefreshRoad();
+        }
+        public void ResetTrack() { distance = 0f; RefreshRoad(); }
+        public void Advance(float metres)
+        {
+            distance += Mathf.Max(0f, metres);
+            RefreshRoad();
+            if (mainCamera)
+            {
+                Vector3 p = mainCamera.transform.position;
+                p.x = Mathf.Lerp(p.x, CenterAt(12f), 1f - Mathf.Exp(-3f * Time.deltaTime));
+                p.y = 6.3f + HeightAt(12f);
+                mainCamera.transform.position = p;
+                mainCamera.transform.LookAt(new Vector3(CenterAt(-18f), 1f + HeightAt(-18f), -18f));
+            }
+        }
+        public float CenterAt(float z)
+        {
+            float d = distance + z;
+            return 2.25f * Mathf.Sin(d * .0135f) + .85f * Mathf.Sin(d * .031f + .8f);
+        }
+        public float HeightAt(float z)
+        {
+            float d = distance + z;
+            return .72f * Mathf.Sin(d * .018f + .4f) + .28f * Mathf.Sin(d * .043f);
+        }
+        void RefreshRoad()
+        {
+            if (mesh == null || vertices == null) return;
+            float startZ = -segments * segmentLength * .72f;
+            for (int i = 0; i <= segments; i++)
+            {
+                float z = startZ + i * segmentLength;
+                float center = CenterAt(z), height = HeightAt(z);
+                float curve = (CenterAt(z + .5f) - center) * 2f;
+                float slope = (HeightAt(z + .5f) - height) * 2f;
+                Vector3 right = new Vector3(1f, -slope, -curve).normalized;
+                Vector3 middle = new Vector3(center, height, z);
+                vertices[i * 2] = middle - right * (roadWidth * .5f);
+                vertices[i * 2 + 1] = middle + right * (roadWidth * .5f);
+            }
+            mesh.vertices = vertices;
+            mesh.triangles = triangles;
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+        }
+    }
+}
