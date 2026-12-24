@@ -165,3 +165,10 @@ Still pending: actual Unity Editor compilation, scene generation, Android build,
 - The runner now blinks during the existing post-collision invulnerability window, making damage feedback visible without adding particles or per-frame objects.
 - Renderer references are cached once after procedural model construction; renderers are restored when the flash ends and when a new run resets the runner.
 - Source changes committed. Unity compilation, visual timing, and Android performance still require Editor/device verification.
+
+
+## Level progression audio cue (2026-12-25)
+
+- Connected the existing procedural level-up sound effect to the level transition event in `NeonGameManager`.
+- The cue plays once when score-based progression advances the level; existing environment/theme updates and progress saving remain unchanged.
+- Source change committed. Unity compilation and audio playback on Android remain unverified.
