@@ -60,6 +60,13 @@ namespace NeonSprint
 
             float w = 780, x = 60;
             GUI.Box(new Rect(x, 35, w, 145), "NEON SPRINT");
+            if (game != null && game.CurrentState == NeonGameManager.State.Paused)
+            {
+                GUI.Box(new Rect(x, 300, w, 700), "DURAKLATILDI");
+                if (Button(x + 90, 500, 600, 100, "DEVAM ET")) game.Resume();
+                if (Button(x + 90, 650, 600, 85, "ANA MENÜ")) page = Page.Home;
+                return;
+            }
             if (game != null && game.IsRunning)
             {
                 GUI.Label(new Rect(x + 20, 190, 240, 50), "SKOR  " + game.BestScore);
@@ -67,7 +74,6 @@ namespace NeonSprint
                 return;
             }
 
-            if (game != null && game.StateChanged != null) { }
             if (page == Page.Home)
             {
                 GUI.Box(new Rect(x, 240, w, 760), "ANA MENÜ");
