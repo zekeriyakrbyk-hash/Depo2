@@ -13,6 +13,7 @@ namespace NeonSprint
         readonly List<GameObject> hair=new List<GameObject>();
         Material outfit,skin,hairMat,shoe,hat;
         float targetX,vy,clock,slideRemaining;
+        NeonAudioManager audioManager;
         public bool IsSliding => slideRemaining > 0f;
         static Color C(string h){Color c;ColorUtility.TryParseHtmlString(h,out c);return c;}
         Material Mat(string h){var m=new Material(Shader.Find("Standard"));m.color=C(h);return m;}
@@ -23,6 +24,7 @@ namespace NeonSprint
         }
         void Awake()
         {
+            audioManager = FindObjectOfType<NeonAudioManager>();
             model=new GameObject("RunnerVisual").transform;model.SetParent(transform,false);
             outfit=Mat("#dce8e3");skin=Mat("#c99570");hairMat=Mat("#342820");shoe=Mat("#85bca9");hat=Mat("#85bca9");
             Part("Body",PrimitiveType.Capsule,model,new Vector3(0,1.02f,0),new Vector3(.58f,.78f,.58f),outfit);
@@ -71,8 +73,8 @@ namespace NeonSprint
             if (model) model.localScale = Vector3.one;
         }
         public void MoveLane(int direction){Lane=Mathf.Clamp(Lane+direction,0,2);targetX=lanes[Lane];}
-        public void Jump(){if(Grounded){slideRemaining=0f;vy=jumpVelocity;}}
-        public void BoostJump(){if(Grounded){slideRemaining=0f;vy=jumpVelocity*1.57f;}}
+        public void Jump(){if(Grounded){slideRemaining=0f;vy=jumpVelocity;if(audioManager)audioManager.Play("jump");}}
+        public void BoostJump(){if(Grounded){slideRemaining=0f;vy=jumpVelocity*1.57f;if(audioManager)audioManager.Play("jump");}}
         public void Slide(){if(Grounded&&slideRemaining<=0f)slideRemaining=.72f;}
         public void Tick(float dt,bool running)
         {
