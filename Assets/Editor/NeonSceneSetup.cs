@@ -47,6 +47,7 @@ public static class NeonSceneSetup
         cameraFollow.target = player.transform;
 
         var root = new GameObject("GameManager");
+        root.AddComponent<NeonWorldVisuals>();
         var environment = root.AddComponent<NeonEnvironmentController>();
         environment.cityRoot = cityRoot;
         environment.forestRoot = forestRoot;
