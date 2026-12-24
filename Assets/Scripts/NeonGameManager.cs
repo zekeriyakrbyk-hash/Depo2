@@ -357,8 +357,15 @@ namespace NeonSprint
             if (lives <= 0)
             {
                 BankRunScore();
-                best = Mathf.Max(best, Mathf.FloorToInt(score));
-                if (dailyChallenges) dailyChallenges.SubmitRun(Mathf.FloorToInt(score));
+                int completedScore = Mathf.FloorToInt(score);
+                int previousBest = best;
+                best = Mathf.Max(best, completedScore);
+                if (best > previousBest)
+                {
+                    var notificationManager = FindObjectOfType<NeonNotificationManager>();
+                    if (notificationManager != null) notificationManager.NotifyNewRecord(best);
+                }
+                if (dailyChallenges) dailyChallenges.SubmitRun(completedScore);
                 PlayerPrefs.SetInt("neon-sprint-3d-best", best);
                 PlayerPrefs.Save();
                 SetState(State.Over);
