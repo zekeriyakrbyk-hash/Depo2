@@ -17,11 +17,28 @@ namespace NeonSprint
         readonly List<GameObject> hairParts=new List<GameObject>();
         readonly List<Transform> hairTips=new List<Transform>();
         readonly List<Vector3> hairRestPositions=new List<Vector3>();
+        readonly List<Vector3> hairVelocities=new List<Vector3>();
         Material outfit,skin,hairMat,shoe,hat;
         float targetX,vy,clock,verticalOffset,windPhase;
         bool nextJumpBoost,flightMode;
         static Color C(string h){Color c;ColorUtility.TryParseHtmlString(h,out c);return c;}
         Material Mat(string h){var shader=Shader.Find("Standard");if(shader==null)shader=Shader.Find("Universal Render Pipeline/Lit");var m=new Material(shader);m.color=C(h);return m;}
+        Texture2D CreateHairStrandTexture()
+        {
+            const int size=128;
+            var tex=new Texture2D(size,size,TextureFormat.RGBA32,false);
+            tex.name="Neon_Procedural_Hair_Strands";
+            tex.wrapMode=TextureWrapMode.Repeat;tex.filterMode=FilterMode.Bilinear;
+            for(int y=0;y<size;y++)for(int x=0;x<size;x++)
+            {
+                float u=x/(float)size,v=y/(float)size;
+                float strand=Mathf.Pow(Mathf.Clamp01(.5f+.5f*Mathf.Sin(u*size*.72f+Mathf.Sin(v*18f+u*7f)*1.8f)),9f);
+                float noise=Mathf.PerlinNoise(u*34f,v*5f)*.22f;
+                float shade=Mathf.Clamp01(.48f+strand*.34f+noise);
+                tex.SetPixel(x,y,new Color(shade,shade,shade,1f));
+            }
+            tex.Apply(false,true);return tex;
+        }
         GameObject Part(string n,PrimitiveType p,Transform parent,Vector3 pos,Vector3 scale,Material mat)
         {
             var g=GameObject.CreatePrimitive(p);g.name=n;g.transform.SetParent(parent,false);g.transform.localPosition=pos;g.transform.localScale=scale;
@@ -30,7 +47,7 @@ namespace NeonSprint
         void Awake()
         {
             model=new GameObject("RunnerVisual").transform;model.SetParent(transform,false);
-            outfit=Mat("#dce8e3");skin=Mat("#c99570");hairMat=Mat("#342820");shoe=Mat("#85bca9");hat=Mat("#85bca9");
+            outfit=Mat("#dce8e3");skin=Mat("#c99570");hairMat=Mat("#342820");hairMat.mainTexture=CreateHairStrandTexture();hairMat.SetFloat("_Glossiness",.38f);shoe=Mat("#85bca9");hat=Mat("#85bca9");
             Part("Body",PrimitiveType.Capsule,model,new Vector3(0,1.02f,0),new Vector3(.58f,.78f,.58f),outfit);
             head=Part("Head",PrimitiveType.Sphere,model,new Vector3(0,1.68f,0),new Vector3(.5f,.58f,.48f),skin).transform;
             Part("EyeL",PrimitiveType.Sphere,model,new Vector3(-.09f,1.7f,.22f),Vector3.one*.045f,hairMat);
@@ -53,14 +70,14 @@ namespace NeonSprint
         void ClearHair()
         {
             foreach(var p in hairParts)if(p)Destroy(p);
-            hairParts.Clear();hairTips.Clear();hairRestPositions.Clear();
+            hairParts.Clear();hairTips.Clear();hairRestPositions.Clear();hairVelocities.Clear();
             if(hairRoot)Destroy(hairRoot.gameObject);
         }
         GameObject HairPart(string name,PrimitiveType type,Transform parent,Vector3 pos,Vector3 scale)
         {
             var g=Part(name,type,parent,pos,scale,hairMat);hairParts.Add(g);return g;
         }
-        void AddHairTip(Transform t){hairTips.Add(t);hairRestPositions.Add(t.localPosition);}
+        void AddHairTip(Transform t){hairTips.Add(t);hairRestPositions.Add(t.localPosition);hairVelocities.Add(Vector3.zero);}
         void BuildHair(string style)
         {
             ClearHair();hairRoot=new GameObject("HairStyle_"+style).transform;hairRoot.SetParent(head,false);hairRoot.localPosition=Vector3.zero;
@@ -121,14 +138,24 @@ namespace NeonSprint
         void LateUpdate()
         {
             if(hairTips.Count==0||hairRoot==null)return;
-            float motion=(Mathf.Sin(Time.time*2.1f+windPhase)*.5f+.5f)*hairWindStrength;
+            float dt=Mathf.Min(Time.deltaTime,.04f);
+            if(dt<=0f)return;
+            Vector3 wind=new Vector3(Mathf.Sin(Time.time*1.7f)*hairWindStrength*.65f,-.18f,Mathf.Cos(Time.time*1.3f)*hairWindStrength);
             for(int i=0;i<hairTips.Count;i++)
             {
                 var t=hairTips[i];if(!t)continue;
                 Vector3 rest=hairRestPositions[i];
-                Vector3 target=rest+new Vector3(Mathf.Sin(clock*8f+i)*.045f*motion,-.035f*motion,-.09f*motion);
-                t.localPosition=Vector3.Lerp(t.localPosition,target,1f-Mathf.Exp(-hairSpring*Time.deltaTime));
-                t.localRotation=Quaternion.Slerp(t.localRotation,Quaternion.Euler(motion*12f,0,Mathf.Sin(clock*6f+i)*motion*10f),1f-Mathf.Exp(-hairSpring*Time.deltaTime));
+                Vector3 displacement=t.localPosition-rest;
+                Vector3 acceleration=(-displacement*hairSpring)+wind;
+                acceleration.y-=1.15f;
+                Vector3 velocity=hairVelocities[i]+acceleration*dt;
+                velocity*=Mathf.Exp(-2.8f*dt);
+                Vector3 next=t.localPosition+velocity*dt;
+                Vector3 offset=next-rest;
+                if(offset.magnitude>.24f)next=rest+offset.normalized*.24f;
+                hairVelocities[i]=velocity;
+                t.localPosition=next;
+                t.localRotation=Quaternion.Slerp(t.localRotation,Quaternion.Euler(velocity.z*18f,0f,-velocity.x*18f),1f-Mathf.Exp(-hairSpring*dt));
             }
         }
         public void ResetToCenter()
