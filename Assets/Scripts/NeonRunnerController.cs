@@ -57,6 +57,16 @@ namespace NeonSprint
             board.gameObject.SetActive(a.board=="board_moon");
             string[] styles={"short","long","curly"};for(int i=0;i<hair.Count;i++)hair[i].SetActive(a.hair==styles[i]);
         }
+        public void ResetToCenter()
+        {
+            Lane = 1;
+            targetX = 0f;
+            var p = transform.position;
+            p.x = 0f;
+            p.y = 0f;
+            transform.position = p;
+            vy = 0f;
+        }
         public void MoveLane(int direction){Lane=Mathf.Clamp(Lane+direction,0,2);targetX=lanes[Lane];}
         public void Jump(){if(Grounded)vy=jumpVelocity;}
         public void Tick(float dt,bool running)
