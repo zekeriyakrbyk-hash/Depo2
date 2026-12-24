@@ -16,6 +16,7 @@ namespace NeonSprint
         public NeonAudioManager audioManager;
         public NeonEnvironmentController environment;
         public int CurrentLevel => level;
+        public float CurrentSpeed => speed;
         public float startSpeed = 16f, maxSpeed = 35f;
         public int startingLives = 3;
 
