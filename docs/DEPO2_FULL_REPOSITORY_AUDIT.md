@@ -1,0 +1,41 @@
+# Depo2 — Tüm Depo Denetimi
+
+Denetim tarihi: 2026-12-25
+Hedef dal: `main`
+
+## Kapsam
+
+Depo kökü, `Assets`, `Packages`, `ProjectSettings`, `src`, Android uygulaması, Gradle yapılandırması, `.github/workflows` ve `docs` alanları incelendi. Bu belge bir dosya ağacı dökümü değildir; GitHub dosya arama ve içerik incelemesiyle doğrulanabilen alanların durumunu kaydeder.
+
+## Doğrulanan yapı
+
+- `Assets/Scripts`: koşucu, oyun yöneticisi, giriş, kamera, radyo, kozmetik mağazası, ses ayarları ve yerel tanılama betikleri mevcut.
+- `Assets/Editor`: ana sahne oluşturucu, görsel kurulum ve doku içe aktarma ayarları mevcut.
+- `Assets/Scenes/Main.unity`: henüz depoda yok. Ana sahne Unity Editor menüsünden oluşturulmalı.
+- `Assets/Art`: görsel kurulum betikleri doku klasörlerini bekliyor; gerçek sanat/doku varlıkları henüz doğrulanmadı.
+- `Packages/manifest.json`: yalnızca temel Unity modülleri listeleniyor. Unity Ads/Google Mobile Ads ve RevenueCat Unity SDK'ları ekli değil.
+- `ProjectSettings`: Unity sürüm dosyası mevcut; Unity Editor tarafından üretilen tam proje ayarları henüz doğrulanmadı.
+- `src`: çalışan web oyununun Three.js, AdMob, RevenueCat, mağaza ve tanılama kodları burada.
+- `android`: mevcut yayın uygulaması Capacitor tabanlı; paket kimliği `com.neonsprint.threed`, min SDK 26, compile SDK 36, target SDK 35.
+- `.github/workflows`: biri AAB, diğeri debug APK üreten iki Capacitor iş akışı mevcut. Hiçbiri Unity Android derlemesi yapmıyor.
+- Kök dizindeki eski/benzer web dosyaları ile `src/` giriş dosyaları birlikte bulunuyor. Paket komutları `src` tabanlı Vite derlemesini kullanıyor; benzer görünen kök dosyalar silinmedi.
+
+## Bu turda yapılan güvenli düzenlemeler
+
+1. Unity ana sahne kurulumuna Android uygulama kimliği `com.neonsprint.threed` ve eski Input Manager girdi modu eklendi. Böylece mevcut klavye/dokunmatik `Input` çağrıları için Unity proje ayarı açıkça yapılandırılır.
+2. Sahne kurulumunda `NeonAudioSettings` bileşeni oluşturuluyor.
+3. `NeonGameManager`, ses ayarları bileşenini buluyor ve çarpışmada kullanıcının titreşim tercihi açıksa titreşim çağırıyor.
+4. Var olan Three.js/Capacitor Android akışı, uygulama kimliği, reklam ve satın alma dosyaları, imzalama yapılandırması ve depodaki dosyalar silinmedi veya değiştirilmedi.
+
+## Hâlâ engel olan işler
+
+- Unity Editor açılışı, C# derlemesi, sahnenin kaydedilmesi ve Android Unity build henüz gerçek Unity Editor ortamında çalıştırılmadı.
+- Unity sahnesi hâlâ temel prosedürel geometri kullanıyor; yüksek kaliteli karakter, şehir ve bambu ormanı varlıkları tamamlanmış değil.
+- Unity tarafında AdMob ve satın alma SDK entegrasyonu yok. Mevcut AdMob/RevenueCat bağlantıları Capacitor uygulamasına ait; Unity'ye otomatik taşınmış sayılmaz.
+- Unity Android AAB üretim hattı yok. Mevcut Actions akışları Capacitor/Vite AAB veya debug APK üretir.
+- Gerçek cihaz testi, performans/çökme testi, radyo akışı testi, satın alma doğrulaması ve reklam gösterimi testi yapılmadı.
+- Denetim notlarında depoda takip edilen bir keystore bulunduğu belirtiliyor. Depo herkese açık olduğundan yükleme anahtarı açığa çıkmış kabul edilmeli. Anahtar dosyasını veya Play App Signing anahtarını gelişigüzel silmeyin; Play Console üzerinden yalnızca upload key yenileme sürecini değerlendirin. Gizli değerler bu rapora yazılmadı.
+
+## Sonuç
+
+Depo içindeki mevcut sistemler korunarak güvenli Unity hazırlıkları yapıldı. Ancak Depo2 henüz doğrulanmış, cihazda çalışan Unity Android oyunu değildir. Unity Editor derlemesi ve Play'e yüklenebilir imzalı AAB doğrulanmadan tamamlandı olarak işaretlenmemelidir.
