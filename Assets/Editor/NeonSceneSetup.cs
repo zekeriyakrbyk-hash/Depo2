@@ -43,9 +43,12 @@ public static class NeonSceneSetup
         var runner = player.AddComponent<NeonRunnerController>();
 
         var root = new GameObject("GameManager");
+        var track = root.AddComponent<NeonTrackController>();
+        runner.track = track;
         var store = root.AddComponent<NeonCosmeticStore>();
         var manager = root.AddComponent<NeonGameManager>();
         manager.runner = runner;
+        manager.track = track;
         manager.store = store;
         var input = root.AddComponent<NeonInputController>();
         input.manager = manager;
