@@ -67,6 +67,8 @@ namespace NeonSprint
             p.y = 0f;
             transform.position = p;
             vy = 0f;
+            slideRemaining = 0f;
+            if (model) model.localScale = Vector3.one;
         }
         public void MoveLane(int direction){Lane=Mathf.Clamp(Lane+direction,0,2);targetX=lanes[Lane];}
         public void Jump(){if(Grounded){slideRemaining=0f;vy=jumpVelocity;}}
