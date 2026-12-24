@@ -77,6 +77,7 @@ namespace NeonSprint
             {
                 GUI.Label(new Rect(x + 20, 190, 340, 50), "SKOR  " + game.CurrentScore);
                 GUI.Label(new Rect(x + 20, 245, 520, 48), "BÖLÜM " + game.CurrentStageNumber + "  •  " + game.CurrentStageName);
+                GUI.Label(new Rect(x + 20, 300, 520, 48), game.StoryObjective + "  •  kuleyi etkinleştir");
                 if (Button(x + 540, 190, 220, 65, "DURAKLAT")) game.Pause();
                 return;
             }
@@ -94,6 +95,8 @@ namespace NeonSprint
                 if (Button(x + 90, 710, 600, 85, "AYARLAR")) page = Page.Settings;
                 GUI.Label(new Rect(x + 40, 850, 700, 55), notice);
                 GUI.Label(new Rect(x + 40, 930, 700, 45), "Kristal: " + (store != null ? store.Wallet : 0));
+                GUI.Label(new Rect(x + 40, 1035, 700, 150), "HİKÂYE: Şehrin sinyal kuleleri sustu. Her bölgedeki 5 enerji çekirdeğini topla, bölümün hız sınırına ulaş ve sıradaki bölgenin sinyal kulesini yeniden çalıştır.");
+                GUI.Label(new Rect(x + 40, 1195, 700, 100), "Her tamamlanan bölge yeni bir çevreyi ve daha zorlu bir koşuyu açar.");
             }
             else if (page == Page.Store) DrawStore(x, w);
             else if (page == Page.Settings) DrawSettings(x, w);
