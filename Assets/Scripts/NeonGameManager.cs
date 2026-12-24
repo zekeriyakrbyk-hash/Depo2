@@ -31,6 +31,7 @@ namespace NeonSprint
         public State CurrentState => state;
         public bool CanStartRun => state == State.Menu || state == State.Over;
         public int BestScore => best;
+        public int CurrentScore => Mathf.FloorToInt(score);
 
         float score, elapsed, speed, spawn, invulnerable;
         int lives, gems, level = 1, best;
