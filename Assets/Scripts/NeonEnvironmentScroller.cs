@@ -13,6 +13,8 @@ namespace NeonSprint
         readonly List<Transform> slowRows = new List<Transform>();
         readonly List<Transform> fastMarks = new List<Transform>();
         NeonGameManager manager;
+        float managerLookupTimer;
+        const float ManagerLookupInterval = 2f;
         static Material buildingA, buildingB, roadMark, lampMetal, lampGlow, bambooMat, leafMat;
 
         static Material Mat(ref Material cached, Color color, float emission = 0f)
@@ -124,8 +126,16 @@ namespace NeonSprint
 
         void Update()
         {
-            if (manager == null) manager = FindObjectOfType<NeonGameManager>();
-            if (manager == null || !manager.IsRunning) return;
+            if (manager == null)
+            {
+                managerLookupTimer -= Time.unscaledDeltaTime;
+                if (managerLookupTimer > 0f) return;
+                managerLookupTimer = ManagerLookupInterval;
+                manager = FindObjectOfType<NeonGameManager>();
+                if (manager == null) return;
+            }
+
+            if (!manager.IsRunning) return;
             float dt = Mathf.Min(Time.deltaTime,.04f);
             float speed = manager.CurrentSpeed;
             for (int i = 0; i < slowRows.Count; i++)
