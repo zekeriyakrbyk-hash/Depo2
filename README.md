@@ -21,7 +21,7 @@ The scene builder creates the camera, directional light, ambient/fog settings, r
 
 ## Native runtime architecture
 
-- `NativeRunnerMotor.cs`: Rigidbody-based player motion, lane changes, jump, slide, grounding and collision callbacks.
+- `NativeRunnerMotor.cs`: Rigidbody-based player motion, lane changes, jump, slide, grounding and trigger/collision callbacks. Overhead hazards are tagged so sliding under them avoids damage.
 - `NativeRunnerWorld.cs`: Unity road, buildings, facade textures, street lights, obstacle and crystal spawning; moving objects advance toward the player in the negative Z direction during FixedUpdate.
 - `NativeRunnerCamera.cs`: third-person follow camera.
 - `NativeRunnerGame.cs`: run state, score, lives and crystal collection.
@@ -32,7 +32,7 @@ The scene builder creates the camera, directional light, ambient/fog settings, r
 
 This branch is a Unity project source migration, not a verified release build. An Android AAB has **not** been built or device-tested from this branch. Configure Android Build Support and the Android SDK/NDK through Unity Hub, then set the application identifier and signing settings in Unity Player Settings.
 
-The former upload keystore is retained at `android/app/NeonRun.jks` as a backup only; the old Capacitor/Gradle application wrapper has been removed. Do not delete or replace that key unless its backup and Play App Signing relationship have been verified. A Unity-generated Android build must be configured to use the same upload key before it can update an existing Play Console listing.
+**Security warning:** this GitHub repository is public, and `android/app/NeonRun.jks` is tracked in the repository. Treat that upload key as exposed. Making the repository private reduces further exposure but does not remove existing clones, forks, caches or Git history. Arrange an upload-key reset in Play Console before relying on a new release. This is separate from the Play App Signing app-signing key. Do not publish keystore passwords or aliases. A Unity-generated Android build must be configured with the replacement upload key before it can update an existing Play Console listing.
 
 ## Preserved project information
 
