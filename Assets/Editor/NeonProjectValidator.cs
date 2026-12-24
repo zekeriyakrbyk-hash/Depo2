@@ -30,6 +30,7 @@ public static class NeonProjectValidator
         CheckFile("Assets/Scripts/NeonRuntimeUI.cs", errors, passed);
         CheckFile("Assets/Scripts/NeonDiagnostics.cs", errors, passed);
         CheckFile("Assets/Editor/NeonSceneSetup.cs", errors, passed);
+        CheckFile("Assets/Editor/NeonAndroidBuild.cs", errors, passed);
 
         if (File.Exists(MainScene))
         {
