@@ -125,7 +125,7 @@ namespace NeonSprint
         {
             look.gender=gender=="male"?"male":"female";
             look.face=Array.IndexOf(new[]{"light","medium","warm","deep"},face)>=0?face:"medium";
-            look.hair=Array.IndexOf(new[]{"short","long","long_wavy","ponytail","bun","braids","bob","afro","undercut","curly"},hair)>=0?hair:"short";
+            look.hair=Array.IndexOf(new[]{"short","long","long_wavy","ponytail","bun","braids","bob","afro","undercut","curly","crew_cut","fade","quiff","slick_back","pixie","layered","twin_tails"},hair)>=0?hair:"short";
             look.hairColor=Array.IndexOf(new[]{"black","brown","blonde","auburn","silver","blue","pink"},hairColor)>=0?hairColor:"brown";
             Save();Notify();
         }
