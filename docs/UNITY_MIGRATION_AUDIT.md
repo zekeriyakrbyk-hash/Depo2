@@ -100,3 +100,10 @@ Still pending: actual Unity Editor compilation, scene generation, Android build,
 - Jump audio manager lookup is retried on demand, covering scene construction order where the runner is created before the audio manager.
 - Removed the old fixed city/forest decoration rows and static lane marks from scene generation; the moving scenery recycler is now the single source for those elements, avoiding duplicate scenery.
 - Static source review only. Unity C# compilation, generated scene appearance, frame rate and touch/device behaviour still require Unity Editor and Android device testing.
+
+
+## Game-over HUD correction (2026-12-25)
+
+- Corrected the runtime UI branch ordering so the game-over summary is rendered even though the game-over state also allows a restart.
+- The restart button remains available in both the initial menu and game-over state.
+- Source change committed; Unity compilation and on-device UI verification remain outstanding.
