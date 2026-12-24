@@ -19,7 +19,9 @@ namespace NeonSprint
         };
         static readonly string[] MusicTags={
             "music","pop","rock","dance","electronic","electronica","jazz",
-            "hits","disco","indie","alternative","house","techno","r&b","hip hop"
+            "hits","hit radio","top 40","top40","disco","indie","alternative",
+            "house","techno","r&b","hip hop","soul","funk","blues","reggae",
+            "metal","classic rock","dance pop","adult contemporary","smooth jazz"
         };
 
         public AudioSource audioSource;
@@ -134,8 +136,13 @@ namespace NeonSprint
                     var music=new List<RadioStation>();
                     foreach(var station in data.items)
                     {
-                        if(station!=null && IsMusicStation(station) &&
-                           (!string.IsNullOrWhiteSpace(station.url_resolved) || !string.IsNullOrWhiteSpace(station.url)))
+                        if (station == null || !IsMusicStation(station)) continue;
+                        string streamUrl = string.IsNullOrWhiteSpace(station.url_resolved)
+                            ? station.url : station.url_resolved;
+                        // The radio search requests HTTPS; validate the returned stream too
+                        // before attempting playback, including alternate/fallback URLs.
+                        if (Uri.TryCreate(streamUrl, UriKind.Absolute, out Uri parsedUrl) &&
+                            parsedUrl.Scheme == Uri.UriSchemeHttps)
                             music.Add(station);
                     }
 
