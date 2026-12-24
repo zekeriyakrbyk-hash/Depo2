@@ -172,3 +172,10 @@ Still pending: actual Unity Editor compilation, scene generation, Android build,
 - Connected the existing procedural level-up sound effect to the level transition event in `NeonGameManager`.
 - The cue plays once when score-based progression advances the level; existing environment/theme updates and progress saving remain unchanged.
 - Source change committed. Unity compilation and audio playback on Android remain unverified.
+
+
+## HUD event efficiency pass (2026-12-25)
+
+- The Unity game manager now publishes HUD values only when the displayed integer score, crystal count, or lives actually change, while forcing an initial update when a run starts.
+- This removes redundant per-frame UI event dispatches without changing score calculation, gameplay timing, or visible HUD values.
+- Source change committed; Unity compilation, profiler measurements, and device performance checks remain outstanding.
