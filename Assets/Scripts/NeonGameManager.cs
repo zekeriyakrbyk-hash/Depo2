@@ -26,6 +26,9 @@ namespace NeonSprint
         static Material gemMaterial, blockMaterial, barrierMaterial, bootMaterial, magnetMaterial, guardMaterial;
         State state = State.Menu;
         public bool IsRunning => state == State.Running;
+        public bool IsPaused => state == State.Paused;
+        public bool IsGameOver => state == State.Over;
+        public int BestScore => best;
         public bool CanStartRun => state == State.Menu || state == State.Over;
         float score, elapsed, speed, spawn, invulnerable, bootTimer, magnetTimer, magnetDuration;
         int lives, gems, level = 1, best, collisionCount;
