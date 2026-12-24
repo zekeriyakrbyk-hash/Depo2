@@ -23,7 +23,7 @@ namespace NeonSprint
 
         GUIStyle panelStyle, titleStyle, valueStyle, smallStyle, buttonStyle;
         bool stylesReady;
-        bool eventsSubscribed;
+        bool managerEventSubscribed, radioEventSubscribed;
         Texture2D panelTexture;
 
         void Awake()
@@ -60,18 +60,23 @@ namespace NeonSprint
 
         void SubscribeEvents()
         {
-            if (eventsSubscribed) return;
-            if (manager != null) manager.HudChanged += OnHudChanged;
-            if (radio != null) radio.StatusChanged += OnRadioStatus;
-            eventsSubscribed = true;
+            if (!managerEventSubscribed && manager != null)
+            {
+                manager.HudChanged += OnHudChanged;
+                managerEventSubscribed = true;
+            }
+            if (!radioEventSubscribed && radio != null)
+            {
+                radio.StatusChanged += OnRadioStatus;
+                radioEventSubscribed = true;
+            }
         }
 
         void UnsubscribeEvents()
         {
-            if (!eventsSubscribed) return;
-            if (manager != null) manager.HudChanged -= OnHudChanged;
-            if (radio != null) radio.StatusChanged -= OnRadioStatus;
-            eventsSubscribed = false;
+            if (managerEventSubscribed && manager != null) manager.HudChanged -= OnHudChanged;
+            if (radioEventSubscribed && radio != null) radio.StatusChanged -= OnRadioStatus;
+            managerEventSubscribed = radioEventSubscribed = false;
         }
 
         void OnDestroy()
