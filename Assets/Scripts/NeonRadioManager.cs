@@ -30,9 +30,12 @@ namespace NeonSprint
         bool foundStation;
         bool streamStarted;
 
-        void Start()
+        void Start() { }
+
+        public void OpenRadio()
         {
-            // Prefer nearby music stations; fall back to global music automatically.
+            if (busy || (audioSource != null && audioSource.isPlaying)) return;
+            autoStarted = false;
             FindNearbyStations();
         }
 
@@ -53,10 +56,20 @@ namespace NeonSprint
         {
             busy=true;
             StatusChanged?.Invoke("Yakındaki müzik istasyonları aranıyor…");
-            if(!Input.location.isEnabledByUser)
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (!UnityEngine.Android.Permission.HasUserAuthorizedPermission(UnityEngine.Android.Permission.FineLocation))
+            {
+                UnityEngine.Android.Permission.RequestUserPermission(UnityEngine.Android.Permission.FineLocation);
+                int permissionWait = 10;
+                while (permissionWait-- > 0 &&
+                    !UnityEngine.Android.Permission.HasUserAuthorizedPermission(UnityEngine.Android.Permission.FineLocation))
+                    yield return new WaitForSeconds(1f);
+            }
+#endif
+            if (!Input.location.isEnabledByUser)
             {
                 busy=false;
-                StatusChanged?.Invoke("Konum kapalı; çevrimiçi müzik istasyonları aranıyor.");
+                StatusChanged?.Invoke("Konum izni yok; genel müzik istasyonları aranıyor.");
                 StartAutomaticMusic();
                 yield break;
             }
@@ -169,9 +182,11 @@ namespace NeonSprint
             StatusChanged?.Invoke("Müzik yayını başlatılıyor…");
             string url=string.IsNullOrEmpty(station.url_resolved)?station.url:station.url_resolved;
 
-            using(var req=UnityWebRequestMultimedia.GetAudioClip(url,AudioType.UNKNOWN))
+            using(var req=UnityWebRequestMultimedia.GetAudioClip(url,AudioType.MPEG))
             {
-                req.timeout=20;
+                var audioHandler = req.downloadHandler as DownloadHandlerAudioClip;
+                if (audioHandler != null) audioHandler.streamAudio = true;
+                req.timeout=25;
                 yield return req.SendWebRequest();
                 if(req.result!=UnityWebRequest.Result.Success)
                 {
