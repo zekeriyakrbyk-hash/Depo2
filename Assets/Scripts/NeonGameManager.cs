@@ -41,6 +41,7 @@ namespace NeonSprint
             if (!runner) runner = FindObjectOfType<NeonRunnerController>();
             if (!store) store = FindObjectOfType<NeonCosmeticStore>();
             if (!audioSettings) audioSettings = FindObjectOfType<NeonAudioSettings>();
+            if (!audioManager) audioManager = FindObjectOfType<NeonAudioManager>();
             if (!environment) environment = FindObjectOfType<NeonEnvironmentController>();
             best = PlayerPrefs.GetInt("neon-sprint-3d-best", 0);
         }
