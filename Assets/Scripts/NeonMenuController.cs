@@ -12,6 +12,7 @@ namespace NeonSprint
         NeonCosmeticStore store;
         NeonAudioSettings audioSettings;
         NeonRadioManager radio;
+        NeonMonetizationBridge monetization;
         string notice = "Hazır";
         Vector2 storeScroll;
         int selectedTab;
@@ -23,6 +24,7 @@ namespace NeonSprint
             store = FindObjectOfType<NeonCosmeticStore>();
             audioSettings = FindObjectOfType<NeonAudioSettings>();
             radio = FindObjectOfType<NeonRadioManager>();
+            monetization = FindObjectOfType<NeonMonetizationBridge>();
             if (audioSettings == null) audioSettings = gameObject.AddComponent<NeonAudioSettings>();
             if (radio == null) radio = gameObject.AddComponent<NeonRadioManager>();
             radio.StatusChanged += OnRadioStatus;
@@ -108,13 +110,19 @@ namespace NeonSprint
                 string action = store.IsOwned(item.id) ? "GİYDİR" : "AL";
                 if (GUI.Button(new Rect(w - 330, y + 42, 190, 65), action + "  " + item.cost))
                 {
-                    string result;
+                    string result = "";
                     bool ok = store.IsOwned(item.id) ? store.EquipOwned(item.id) : store.UnlockAndEquip(item.id, out result);
                     notice = store.IsOwned(item.id) ? (ok ? item.title + " seçildi." : "İşlem yapılamadı.") : result;
                 }
             }
             GUI.EndScrollView();
             if (Button(x + 35, 1330, 710, 65, "GÜNLÜK KIYAFET")) { string result; store.ClaimDailyOutfit(out result); notice = result; }
+            if (monetization != null)
+            {
+                if (Button(x + 35, 1240, 220, 65, "200 KRİSTAL")) monetization.BuyCrystals("neon_crystals_200", store);
+                if (Button(x + 275, 1240, 220, 65, "450 KRİSTAL")) monetization.BuyCrystals("neon_crystals_450", store);
+                if (Button(x + 515, 1240, 220, 65, "1000 KRİSTAL")) monetization.BuyCrystals("neon_crystals_1000", store);
+            }
         }
 
         void DrawSettings(float x, float w)
