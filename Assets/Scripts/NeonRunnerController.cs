@@ -14,6 +14,7 @@ namespace NeonSprint
         readonly List<GameObject> hair=new List<GameObject>();
         Material outfit,skin,hairMat,shoe,hat;
         float targetX,vy,clock,slideRemaining;
+        int jumpBoosts;
         static Color C(string h){Color c;ColorUtility.TryParseHtmlString(h,out c);return c;}
         Material Mat(string h){var m=new Material(Shader.Find("Standard"));m.color=C(h);return m;}
         GameObject Part(string n,PrimitiveType p,Transform parent,Vector3 pos,Vector3 scale,Material mat)
@@ -68,9 +69,13 @@ namespace NeonSprint
             p.y = 0f;
             transform.position = p;
             vy = 0f;
+            jumpBoosts=0;
+            slideRemaining=0f;
         }
         public void MoveLane(int direction){Lane=Mathf.Clamp(Lane+direction,0,2);targetX=lanes[Lane];}
-        public void Jump(){if(Grounded && !IsSliding)vy=jumpVelocity;}
+        public void Jump(){if(Grounded && !IsSliding){vy=jumpBoosts>0?16.5f:jumpVelocity;if(jumpBoosts>0)jumpBoosts--;}}
+        public void AddJumpBoost(){jumpBoosts=Mathf.Min(3,jumpBoosts+1);}
+        public int JumpBoosts=>jumpBoosts;
         public void Slide(){if(Grounded && !IsSliding)slideRemaining=slideDuration;}
         public void Tick(float dt,bool running)
         {
