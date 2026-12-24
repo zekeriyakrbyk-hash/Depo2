@@ -28,6 +28,7 @@ namespace NeonSprint
         bool busy;
         bool autoStarted;
         bool foundStation;
+        bool streamStarted;
 
         void Start()
         {
@@ -128,10 +129,17 @@ namespace NeonSprint
                     StationsLoaded?.Invoke(music.ToArray());
                     if(music.Count>0)
                     {
-                        foundStation=true;
-                        yield return Play(music[0]);
-                        busy=false;
-                        yield break;
+                        for(int i=0;i<music.Count && i<8;i++)
+                        {
+                            yield return Play(music[i]);
+                            if(streamStarted)
+                            {
+                                foundStation=true;
+                                busy=false;
+                                yield break;
+                            }
+                        }
+                        StatusChanged?.Invoke("İlk yayınlar açılamadı; başka sunucu deneniyor.");
                     }
                     StatusChanged?.Invoke("Bu sunucuda uygun müzik yok; başka sunucu deneniyor.");
                 }
@@ -156,6 +164,7 @@ namespace NeonSprint
 
         IEnumerator Play(RadioStation station)
         {
+            streamStarted=false;
             if(audioSource==null) audioSource=gameObject.AddComponent<AudioSource>();
             StatusChanged?.Invoke("Müzik yayını başlatılıyor…");
             string url=string.IsNullOrEmpty(station.url_resolved)?station.url:station.url_resolved;
@@ -174,6 +183,7 @@ namespace NeonSprint
                 audioSource.clip=DownloadHandlerAudioClip.GetContent(req);
                 audioSource.loop=true;
                 audioSource.Play();
+                streamStarted=true;
                 StatusChanged?.Invoke("Canlı müzik: "+station.name);
             }
         }
