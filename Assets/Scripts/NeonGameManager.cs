@@ -87,6 +87,7 @@ namespace NeonSprint
 
         public void StartRun()
         {
+            if (dailyChallenges) dailyChallenges.RecordActiveDay();
             Clear();
             if (track) track.ResetTrack();
             score = elapsed = stageElapsed = 0f;
