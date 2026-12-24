@@ -182,7 +182,7 @@ namespace NeonSprint
             StatusChanged?.Invoke("Müzik yayını başlatılıyor…");
             string url=string.IsNullOrEmpty(station.url_resolved)?station.url:station.url_resolved;
 
-            using(var req=UnityWebRequestMultimedia.GetAudioClip(url,AudioType.MPEG))
+            using(var req=UnityWebRequestMultimedia.GetAudioClip(url,AudioType.UNKNOWN))
             {
                 var audioHandler = req.downloadHandler as DownloadHandlerAudioClip;
                 if (audioHandler != null) audioHandler.streamAudio = true;
