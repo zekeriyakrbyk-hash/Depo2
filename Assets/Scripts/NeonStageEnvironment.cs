@@ -77,17 +77,25 @@ namespace NeonSprint
                 new Color(.16f,.34f,.39f), new Color(.34f,.31f,.27f),
                 new Color(.12f,.14f,.25f)
             };
-            Material ground = MakeMaterial("StageGround", palettes[stage % palettes.Length]);
-            Material accent = MakeMaterial("StageAccent", stage % Names.Length == 1 ? new Color(.24f,.48f,.20f) : new Color(.55f,.62f,.68f));
+            Material ground = MakeMaterial("StageGround", palettes[stage % palettes.Length], .72f, .12f);
+            Material accent = MakeMaterial("StageAccent", stage % Names.Length == 1 ? new Color(.24f,.48f,.20f) : new Color(.55f,.62f,.68f), .35f, .24f);
             materialsGround = ground; materialsAccent = accent;
+            windowMaterial = MakeMaterial("Building_Window_Lit", new Color(.8f,.68f,.38f), .05f, .5f);
+            if (windowMaterial.HasProperty("_EmissionColor"))
+            {
+                windowMaterial.EnableKeyword("_EMISSION");
+                windowMaterial.SetColor("_EmissionColor", new Color(1.1f,.72f,.28f));
+            }
         }
-        Material materialsGround, materialsAccent;
+        Material materialsGround, materialsAccent, windowMaterial;
 
-        Material MakeMaterial(string name, Color color)
+        Material MakeMaterial(string name, Color color, float metallic = 0f, float smoothness = .18f)
         {
             Shader shader = Shader.Find("Standard");
             if (!shader) shader = Shader.Find("Universal Render Pipeline/Lit");
             var material = new Material(shader) { name = name, color = color };
+            if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", metallic);
+            if (material.HasProperty("_Glossiness")) material.SetFloat("_Glossiness", smoothness);
             ownedMaterials.Add(material);
             return material;
         }
@@ -106,15 +114,16 @@ namespace NeonSprint
                     {
                         float wz = z - 2f + window * 2f;
                         AddProp(PrimitiveType.Cube, -5.98f, wz, 1.2f + floor * 2.3f,
-                            new Vector3(.10f,.75f,.82f), materialsAccent, "City_Window");
+                            new Vector3(.10f,.75f,.82f), windowMaterial, "City_Window_Lit");
                         AddProp(PrimitiveType.Cube, 5.98f, wz - 4f, 1.3f + floor * 2.4f,
-                            new Vector3(.10f,.75f,.82f), materialsGround, "City_Window");
+                            new Vector3(.10f,.75f,.82f), windowMaterial, "City_Window_Lit");
                     }
                 }
                 if (i % 2 == 0)
                 {
                     AddProp(PrimitiveType.Cylinder, -5.45f, z, 2.3f, new Vector3(.09f,2.3f,.09f), materialsAccent, "Street_Lamp");
-                    AddProp(PrimitiveType.Sphere, -5.45f, z, 4.7f, new Vector3(.42f,.22f,.42f), materialsAccent, "Street_Lamp_Glow");
+                    AddProp(PrimitiveType.Cube, -5.45f, z, 4.55f, new Vector3(.10f,2.1f,.10f), materialsAccent, "Street_Lamp_Arm");
+                    AddProp(PrimitiveType.Sphere, -5.45f, z - .8f, 4.7f, new Vector3(.42f,.22f,.42f), windowMaterial, "Street_Lamp_Glow");
                 }
             }
         }
