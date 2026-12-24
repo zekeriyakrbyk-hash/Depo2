@@ -115,6 +115,24 @@ namespace NeonSprint
                 case "curly":
                     for(int i=0;i<9;i++){float a=i*Mathf.PI*2/9f;HairPart("Curl"+i,PrimitiveType.Sphere,hairRoot,new Vector3(Mathf.Cos(a)*.22f,.18f,Mathf.Sin(a)*.2f),Vector3.one*.19f);}
                     break;
+                case "crew_cut":
+                case "fade":
+                case "quiff":
+                case "slick_back":
+                    HairPart("MensTop",PrimitiveType.Sphere,hairRoot,new Vector3(0,.25f,-.01f),new Vector3(.47f,.20f,.43f));
+                    if(style=="quiff")HairPart("Quiff",PrimitiveType.Sphere,hairRoot,new Vector3(0,.31f,.16f),new Vector3(.31f,.18f,.22f));
+                    if(style=="slick_back")HairPart("SlickBack",PrimitiveType.Sphere,hairRoot,new Vector3(0,.18f,-.17f),new Vector3(.42f,.17f,.28f));
+                    break;
+                case "pixie":
+                    HairPart("PixieTop",PrimitiveType.Sphere,hairRoot,new Vector3(0,.22f,.01f),new Vector3(.48f,.25f,.43f));
+                    break;
+                case "layered":
+                    HairPart("LayerBack",PrimitiveType.Capsule,hairRoot,new Vector3(0,-.12f,-.18f),new Vector3(.42f,.58f,.25f));
+                    HairPart("LayerFringe",PrimitiveType.Sphere,hairRoot,new Vector3(0,.10f,.19f),new Vector3(.42f,.18f,.14f));
+                    break;
+                case "twin_tails":
+                    for(int side=-1;side<=1;side+=2){var tail=HairPart("TwinTail",PrimitiveType.Capsule,hairRoot,new Vector3(side*.29f,-.30f,-.16f),new Vector3(.14f,.50f,.14f)).transform;AddHairTip(tail);}
+                    break;
                 default: // short textured cut
                     for(int i=0;i<5;i++)HairPart("Texture"+i,PrimitiveType.Sphere,hairRoot,new Vector3((i-2)*.13f,.28f,-.02f),new Vector3(.16f,.15f,.18f));
                     HairPart("Fringe",PrimitiveType.Sphere,hairRoot,new Vector3(0,.10f,.2f),new Vector3(.36f,.13f,.12f));
