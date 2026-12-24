@@ -240,3 +240,10 @@ Still pending: actual Unity Editor compilation, scene generation, Android build,
 - Source-level lifecycle fix committed. Unity compilation and an enable/disable play-mode regression test remain pending.
 
 - Follow-up hardening: manager and radio subscriptions are tracked independently, so a component that appears after the HUD's first enable can still be subscribed during the later reference-resolution pass.
+
+
+## DPI-aware touch gesture threshold (2026-12-25)
+
+- Swipe recognition now uses the configured threshold as a minimum and scales the effective gesture distance using Screen.dpi when the device reports a valid density.
+- The DPI-derived threshold is clamped to a conservative 55–120 pixel range; devices without a usable DPI value retain the configured threshold.
+- This aims to make lane changes, jump, and slide gestures feel more consistent across different phone pixel densities. Touch feel and device-specific DPI reporting still require physical-device testing.
