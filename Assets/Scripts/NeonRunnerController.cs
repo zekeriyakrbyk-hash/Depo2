@@ -73,7 +73,10 @@ namespace NeonSprint
         public void Slide(){if(Grounded && !IsSliding)slideRemaining=slideDuration;}
         public void Tick(float dt,bool running)
         {
-            clock+=dt;if(running)slideRemaining=Mathf.Max(0f,slideRemaining-dt);\n            model.localScale=Vector3.Lerp(model.localScale,IsSliding?new Vector3(1f,.52f,1f):Vector3.one,1f-Mathf.Exp(-18f*dt));\n            model.localPosition=Vector3.Lerp(model.localPosition,IsSliding?new Vector3(0f,-.42f,0f):Vector3.zero,1f-Mathf.Exp(-18f*dt));\n            var p=transform.position;p.x=Mathf.Lerp(p.x,targetX,1-Mathf.Exp(-laneChangeSpeed*dt));
+            clock+=dt;if(running)slideRemaining=Mathf.Max(0f,slideRemaining-dt);
+            model.localScale=Vector3.Lerp(model.localScale,IsSliding?new Vector3(1f,.52f,1f):Vector3.one,1f-Mathf.Exp(-18f*dt));
+            model.localPosition=Vector3.Lerp(model.localPosition,IsSliding?new Vector3(0f,-.42f,0f):Vector3.zero,1f-Mathf.Exp(-18f*dt));
+            var p=transform.position;p.x=Mathf.Lerp(p.x,targetX,1-Mathf.Exp(-laneChangeSpeed*dt));
             if(running){p.y+=vy*dt;vy-=gravity*dt;if(p.y<0){p.y=0;vy=0;}}
             transform.position=p;
             float swing=running?Mathf.Sin(clock*13f):Mathf.Sin(clock*2f)*.04f;
