@@ -25,6 +25,8 @@ namespace NeonSprint.Editor
             CheckFile("Unity main scene", MainScene, errors, passed);
             CheckFile("Scene setup generator", "Assets/Editor/NeonSceneSetup.cs", errors, passed);
             CheckFile("Build guard", "Assets/Editor/NeonUnityBuildGuard.cs", errors, passed);
+            CheckFile("Runtime diagnostics", "Assets/Scripts/NeonRuntimeDiagnostics.cs", errors, passed);
+            CheckFile("Android AAB builder", "Assets/Editor/NeonAndroidAabBuilder.cs", errors, passed);
 
             string[] gameplayFiles =
             {
