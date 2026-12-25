@@ -209,7 +209,12 @@ namespace NeonSprint
                 (track ? track.HeightAt(z) : 0f) + height, z);
             var renderer = go.GetComponent<Renderer>();
             if (renderer) renderer.sharedMaterial = mat;
-            // Keep the primitive collider on scenery; gameplay objects use swept collision checks.
+
+            // Scenery is decorative only. Hundreds of primitive colliders add mobile
+            // physics broad-phase work and can interfere with touch-driven runner gameplay.
+            var collider = go.GetComponent<Collider>();
+            if (collider) Destroy(collider);
+
             props.Add(go.transform);
             sideOffsets.Add(side);
             baseHeights.Add(height);
