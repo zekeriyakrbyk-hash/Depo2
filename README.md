@@ -1,48 +1,47 @@
-# Neon Sprint 3D
+# Neon Sprint — Unity 3D
 
-Mobil ve masaüstü tarayıcılarda çalışan, Three.js ile oluşturulmuş 3D sonsuz koşu oyunu. Şehir, karakter ve engeller kodla üretildiği için harici model dosyalarına gerek yoktur. Ses efektleri Web Audio ile cihaz üzerinde oluşturulur; ses tercihi ve rekor cihazda saklanır.
+Depo2'nin oyun çalışma zamanı Unity 6 ve C# olarak düzenlenmiştir. Three.js/Vite tarayıcı oyunu ve eski JavaScript oyun çalışma zamanı bu dalda bulunmaz.
 
-## Geliştirme
+## Unity projesi
 
-```sh
-npm ci
-npm run dev
+- Unity sürümü: `6000.0.0f1`
+- Oyun kodları: `Assets/Scripts/`
+- Editör araçları ve sahne oluşturucu: `Assets/Editor/`
+- Android manifest eklentisi: `Assets/Plugins/Android/AndroidManifest.xml`
+- Paketler: `Packages/manifest.json`
+- Ana sahne: Unity Editor'de **Tools → Neon Sprint → Prepare and Validate Unity Build** veya **Araclar → Neon Sprint → Ana Sahneyi Olustur** ile oluşturulur.
+
+## Oyun sistemleri
+
+- 5 konumlu, virajlı ve eğimli, bölüm temasına göre genişliği değişen koşu yolu.
+- Şehir, bambu ormanı, kıyı, dağ geçidi ve gece metropolü çevreleri.
+- Dokunmatik sağ/sol, zıplama ve kayma kontrolleri; kamera-yol yönüne göre düzeltilmiş sağ/sol eşlemesi.
+- Engeller, bariyerler, kristaller, mıknatıs, zıplama ayakkabısı ve uçuş güçlendirmeleri.
+- Hızlanma, bölüm hedefi, enerji çekirdekleri, skor, can ve bölüm açma.
+- Karakter animasyonu, kıyafet/saç kozmetikleri ve oyun içi mağaza arayüzü.
+- Dinamik özgün müzik, ses/titreşim ayarları, radyo yöneticisi.
+- Günlük görevler, yerel skor kayıtları ve isteğe bağlı, sınırlı Android bildirimleri.
+- Reklam ve satın alma sağlayıcıları için entegrasyon köprüleri.
+
+Bu sistemlerin bazıları prototip/sağlayıcı arayüzü düzeyindedir. Gerçek AdMob, Google Play Billing/RevenueCat, radyo yayınları ve cihaz bildirimleri gerçek cihazda ayrıca bağlanıp test edilmelidir.
+
+## Android uygulama kimliği ve mevcut imza
+
+Uygulama kimliği `com.neonsprint.threed` olarak korunur. Mevcut yükleme anahtarı dosyası `android/app/NeonRun.jks` konumunda bırakılmıştır. Eski Android imza yapılandırması referans olarak `android/app/build.gradle` içinde korunur.
+
+Unity Editor'de mevcut imzayı içe aktarmak için yerel, Git tarafından izlenmeyen `android/key.properties` dosyası gerekir. Dosya aşağıdaki alanları içermelidir:
+
+```properties
+storeFile=app/NeonRun.jks
+storePassword=YOUR_EXISTING_STORE_PASSWORD
+keyAlias=YOUR_EXISTING_KEY_ALIAS
+keyPassword=YOUR_EXISTING_KEY_PASSWORD
 ```
 
-Üretim web paketi:
+Gerçek değerleri yalnızca kendi cihazında/yerel dosyanda kullan. Bu dosyayı, parolaları veya yeni anahtarları GitHub'a yükleme. Unity Editor menüsünden **Tools → Neon Sprint → Import Existing Android Signing** seçeneğini çalıştır. Unity AAB oluşturma işlemini bu depoda otomatik başlatmaz; yayın paketi geliştirici tarafından hazırlanır.
 
-```sh
-npm run build
-```
+**Güvenlik:** Depo herkese açıkken `NeonRun.jks` dosyası Git geçmişinde erişilebilir durumdadır. Dosyanın korunması isteğin doğrultusunda sürdürüldü; ancak açığa çıkmış yükleme anahtarı olarak değerlendirilmesi ve Play Console üzerinden yükleme anahtarı sıfırlama seçeneğinin incelenmesi gerekir. Play App Signing anahtarı ile yükleme anahtarı aynı şey değildir.
 
-## Kontroller
+## Doğrulama durumu
 
-- Bilgisayar: `←` / `→` veya `A` / `D` ile şerit değiştir; `↑`, `W` veya `Boşluk` ile zıpla.
-- Telefon/tablet: Cihazı dikey veya yatay tut; oyun ekranla birlikte yeniden boyutlanır. Sağa-sola kaydırarak şerit değiştir; yukarı kaydırarak veya oyun alanına dokunarak zıpla.
-- Ayarlardan dokunmatik yön kontrolü, telefonu sağa-sola yatırma veya ikisini birlikte seçilebilir; eğim hassasiyeti de ayarlanabilir.
-- Ayarlardan oyun/radyo ses seviyesi belirlenebilir, oyun sesi tamamen açılıp kapatılabilir ve çarpma oyun sonu gibi olaylar için titreşim ayrı açılıp kapatılabilir.
-- Pembe bloklardan şerit değiştirerek kaç; alçak bariyerlerin üzerinden zıpla. Üç enerjin var.
-- Parkurda kristallerin yakınında çıkan zıplama ayakkabılarını topla; sonraki zıplama yüksek bir gökyüzü sıçrayışına dönüşür. Güç rastgele kullanılmaz ve ekrana dokunup zıplayarak etkinleştirilir.
-
-## Android
-
-Android uygulama kimliği `com.neonsprint.threed`. Android build, GitHub Actions ile AAB artifact'ı üretir. Play Store’a gönderirken geliştirici bilgileri, gizlilik politikası, içerik derecelendirmesi ve mağaza görselleri Play Console’da tamamlanmalıdır.
-
-Play Store'a yeni sürüm yüklendiğinde kullanıcıların cihaz ayarlarına göre güncelleme alması sağlanır. Aylık küçük içerik/iyileştirme sürümleri uygun bir başlangıç temposudur; yeni sürümü hazırlayıp Play Console'da yayınlamak geliştiricinin işlemidir. Mevcut GitHub Actions akışı AAB üretir, Play Store'a otomatik yayın yapmaz.
-
-Ödüllü devam/can reklamı ve radyo dinlemesi durdurulunca (en az 20 saniye dinleme ve üç dakika reklam aralığıyla) geçiş reklamı AdMob eklentisiyle bağlanmıştır. Radyo yayın akışının içine reklam eklenmez. Depodaki kimlikler Google test reklamlarıdır. Gerçek reklam geliri için `android/app/src/main/res/values/strings.xml` içindeki `admob_app_id` ve `index.html` içindeki `rewardedAndroid` / `interstitialAndroid` değerlerini kendi AdMob kimliklerinle değiştir. AdMob kimlikleri şifre değildir; hesap parolası veya ödeme bilgisi paylaşma.
-
-Yakındaki istasyonları bulmak için kullanıcı onayıyla yaklaşık konum Radio Browser dizinine gönderilir; oyun bu konumu saklamaz. Konum izni vermeden şehir adıyla arama da kullanılabilir. Rekor ve ses tercihi cihazda saklanır. Oyun tek oyunculudur; çevrimiçi skor tablosu veya sunucu kontrollü etkinlik sistemi içermez.
-
-## Günlük ödül ve mağaza
-
-Mağazada her yerel takvim gününde bir kez sade bir kıyafet denemesi alınabilir; deneme gece yarısında sona erer. Kalıcı kıyafetlerin bir açılma seviyesi ve kristal fiyatı vardır; seviyeye ulaşmadan daha yüksek kristal bedeliyle erken açılabilir. Oyuncu görünümü, yüz tonu, saç ve kadın/erkek görünümü ücretsiz değiştirilebilir. Kristaller koşu sırasında toplanır ve cihazda saklanır. Günlük hak, seviye ve cüzdan sunucuya bağlı olmadığından cihaz saati/depolamasıyla değiştirilebilir; çevrimiçi rekabet avantajı veya nakit değeri taşımaz.
-
-Gerçek kristal satın alımlarını etkinleştirmek için:
-
-1. Play Console'da `com.neonsprint.threed` uygulaması altında tek seferlik/Managed ürünler olarak `neon_crystals_200`, `neon_crystals_450`, `neon_crystals_1000` ve `neon_crystals_1650` kimliklerini oluşturun.
-2. RevenueCat'te aynı Android uygulamasını ve ürünleri ekleyin; Google Play bağlantısını RevenueCat'in yönergelerine göre yetkili bir hizmet hesabıyla kurun. Bu hizmet hesabı anahtarını depoya veya sohbete koymayın.
-3. RevenueCat Android uygulamasının **public SDK key** değerini yerel derleme için `.env.local` dosyasında `VITE_REVENUECAT_ANDROID_API_KEY=...` olarak tanımlayın. GitHub Actions derlemeleri için bunu Depo2'nin **Settings → Secrets and variables → Actions → Variables** bölümünde `REVENUECAT_ANDROID_API_KEY` adıyla ekleyin. Bu Android public SDK key uygulama paketinde yer alır; RevenueCat secret key'i veya hizmet hesabı özel anahtarı değildir.
-4. AAB'yi Play Console'un dahili test kanalına yükleyin, lisans test kullanıcılarını ekleyin ve satın alımları gerçek ödeme almadan test edin.
-
-Önerilen fiyat kademeleri sırasıyla 25, 50, 100 ve 150 TL'dir; bölgesel vergiler ve Play Console fiyatlandırması nedeniyle uygulamada Google Play'in sunduğu gerçek yerel fiyat gösterilir. Paketler yalnızca RevenueCat'in başarılı satın alma yanıtından sonra cüzdana eklenir. Ürünler ve anahtar eklenene kadar kristal satın alımları uygulamada etkinleşmez.
+Bu değişiklikler Unity kaynak projesini ve geçiş kodlarını düzenler. Bu ortamda Unity Editor/CLI çalıştırılmadığından C# derlemesi, sahne açılışı, Android cihaz testi, performans testi veya imzalı AAB doğrulaması yapılmış değildir. Bu nedenle proje test edilmiş/yayına hazır olarak işaretlenmez.

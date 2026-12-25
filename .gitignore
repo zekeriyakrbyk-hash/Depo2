@@ -1,23 +1,13 @@
-node_modules/
-dist/
-.DS_Store
-android/.gradle/
-android/app/build/
-android/build/
-*.keystore
-*.jks
-android/key.properties
-
-# Unity-generated files
+# Unity generated files
 [Ll]ibrary/
 [Tt]emp/
 [Oo]bj/
-[Ll]ogs/
-[Uu]serSettings/
-[Mm]emoryCaptures/
 [Bb]uild/
 [Bb]uilds/
-[Uu]nityBuild/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Mm]emoryCaptures/
+[Rr]ecordings/
 *.csproj
 *.sln
 *.suo
@@ -30,3 +20,14 @@ android/key.properties
 *.mdb
 *.opendb
 *.VC.db
+.DS_Store
+
+# Local Android signing secrets and generated Gradle output
+android/key.properties
+android/.gradle/
+android/app/build/
+android/build/
+*.keystore
+*.jks
+
+# Keep the already-tracked legacy upload keystore only as a migration backup.
