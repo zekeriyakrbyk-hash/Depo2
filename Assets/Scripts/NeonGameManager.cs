@@ -199,19 +199,43 @@ namespace NeonSprint
             int laneCount = LaneCount;
             int blockedLane = UnityEngine.Random.Range(0, laneCount);
             float z = -62f;
+
+            // Two separated hazards make each wave feel fuller while leaving at least
+            // one clear route for the player and a guaranteed crystal line.
+            int secondBlockedLane = laneCount > 2
+                ? (blockedLane + UnityEngine.Random.Range(1, laneCount)) % laneCount
+                : blockedLane;
             Spawn("block", LaneOffset(blockedLane), z, 0.7f);
-            int gemLane = (blockedLane + 1 + UnityEngine.Random.Range(0, laneCount - 1)) % laneCount;
-            // Every pattern includes a reachable crystal line. Stage completion requires
-            // five collected cores, so making the reward optional could stall progression
-            // for long stretches when several patterns roll without crystals.
+            if (secondBlockedLane != blockedLane)
+                Spawn("block", LaneOffset(secondBlockedLane), z - 8f, 0.7f);
+
+            List<int> safeLanes = new List<int>();
+            for (int lane = 0; lane < laneCount; lane++)
+                if (lane != blockedLane && lane != secondBlockedLane)
+                    safeLanes.Add(lane);
+
+            int gemLane = safeLanes.Count > 0
+                ? safeLanes[UnityEngine.Random.Range(0, safeLanes.Count)]
+                : (blockedLane + 1) % laneCount;
+
+            // Every wave includes a reachable crystal line so stage progression
+            // cannot stall when the player avoids optional hazards.
             for (int i = 0; i < 3; i++)
                 Spawn("gem", LaneOffset(gemLane), z - 1f - i * 3.2f, 1.15f);
-            if (UnityEngine.Random.value > 0.68f)
-                Spawn("barrier", LaneOffset((blockedLane + 2) % laneCount), z - 15f, 0.45f);
+
+            if (UnityEngine.Random.value > 0.58f)
+            {
+                int barrierLane = safeLanes.Count > 1
+                    ? safeLanes[UnityEngine.Random.Range(0, safeLanes.Count)]
+                    : gemLane;
+                Spawn("barrier", LaneOffset(barrierLane), z - 19f, 0.45f);
+            }
+
             float specialRoll = UnityEngine.Random.value;
-            if (specialRoll > 0.975f) Spawn("flight", LaneOffset(UnityEngine.Random.Range(0, laneCount)), z - 38f, 1.15f);
-            else if (specialRoll > 0.94f) Spawn("longjump", LaneOffset(UnityEngine.Random.Range(0, laneCount)), z - 32f, 1.05f);
-            else if (specialRoll > 0.87f) Spawn(UnityEngine.Random.value > 0.5f ? "magnet" : "shoes", LaneOffset(UnityEngine.Random.Range(0, laneCount)), z - 24f, 1.05f);
+            int specialLane = UnityEngine.Random.Range(0, laneCount);
+            if (specialRoll > 0.975f) Spawn("flight", LaneOffset(specialLane), z - 38f, 1.15f);
+            else if (specialRoll > 0.94f) Spawn("longjump", LaneOffset(specialLane), z - 32f, 1.05f);
+            else if (specialRoll > 0.87f) Spawn(UnityEngine.Random.value > 0.5f ? "magnet" : "shoes", LaneOffset(specialLane), z - 24f, 1.05f);
         }
 
         void Spawn(string kind, float x, float z, float y)
