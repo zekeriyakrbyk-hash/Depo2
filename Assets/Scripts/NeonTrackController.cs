@@ -66,6 +66,9 @@ namespace NeonSprint
                     markingTriangles[t + 5] = v + 3;
                 }
             }
+            markingMesh.vertices = markingVertices;
+            markingMesh.triangles = markingTriangles;
+
             vertices = new Vector3[(segments + 1) * 2];
             triangles = new int[segments * 6];
             for (int i = 0; i < segments; i++)
@@ -75,7 +78,6 @@ namespace NeonSprint
                 triangles[t + 3] = v + 1; triangles[t + 4] = v + 2; triangles[t + 5] = v + 3;
             }
             mesh.vertices = vertices;
-            mesh.triangles = triangles;
             RefreshRoad();
         }
         public void ResetTrack() { distance = 0f; RefreshRoad(); }
@@ -167,7 +169,6 @@ namespace NeonSprint
                 vertices[i * 2 + 1] = middle + right * (roadWidth * .5f);
             }
             mesh.vertices = vertices;
-            mesh.triangles = triangles;
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
 
@@ -201,7 +202,6 @@ namespace NeonSprint
                 }
                 // Reuse fixed-size buffers; avoid allocating vertex/index arrays every frame.
                 markingMesh.vertices = markingVertices;
-                markingMesh.triangles = markingTriangles;
                 markingMesh.RecalculateNormals();
                 markingMesh.RecalculateBounds();
             }
