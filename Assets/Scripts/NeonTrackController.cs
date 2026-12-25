@@ -7,8 +7,8 @@ namespace NeonSprint
         public int segments = 110;
         public float segmentLength = 2f;
         public float distance { get; private set; }
-        Mesh mesh;
-        Vector3[] vertices;
+        Mesh mesh, markingMesh;
+        Vector3[] vertices, markingVertices;
         int[] triangles;
         Camera mainCamera;
         Material roadMaterial;
@@ -31,6 +31,22 @@ namespace NeonSprint
             roadMaterial = new Material(shader);
             roadMaterial.color = new Color(.075f, .09f, .12f);
             renderer.sharedMaterial = roadMaterial;
+            var markingObject = new GameObject("Road_Lane_Markings");
+            markingObject.transform.SetParent(transform, false);
+            markingMesh = new Mesh { name = "NeonLaneMarkings" };
+            markingMesh.MarkDynamic();
+            markingObject.AddComponent<MeshFilter>().sharedMesh = markingMesh;
+            var markingRenderer = markingObject.AddComponent<MeshRenderer>();
+            Shader paintShader = Shader.Find("Standard");
+            if (!paintShader) paintShader = Shader.Find("Universal Render Pipeline/Lit");
+            var paint = new Material(paintShader) { name = "Neon_Lane_Paint", color = new Color(.72f,.82f,.88f) };
+            if (paint.HasProperty("_EmissionColor"))
+            {
+                paint.EnableKeyword("_EMISSION");
+                paint.SetColor("_EmissionColor", new Color(.12f,.18f,.22f));
+            }
+            markingRenderer.sharedMaterial = paint;
+            markingVertices = new Vector3[segments * 16];
             vertices = new Vector3[(segments + 1) * 2];
             triangles = new int[segments * 6];
             for (int i = 0; i < segments; i++)
@@ -102,6 +118,46 @@ namespace NeonSprint
             mesh.triangles = triangles;
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
+
+            if (markingMesh != null && markingVertices != null)
+            {
+                int vertex = 0;
+                for (int segment = 0; segment < segments; segment++)
+                {
+                    float z0 = startZ + segment * segmentLength;
+                    if (Mathf.Repeat(distance - z0, 5.2f) > 3.0f) continue;
+                    float z1 = z0 + segmentLength * .62f;
+                    for (int divider = 1; divider < DynamicLaneCount; divider++)
+                    {
+                        float offset = (divider - DynamicLaneCount * .5f) * LaneSpacing;
+                        Vector3 a = new Vector3(CenterAt(z0) + offset, HeightAt(z0) + .025f, z0);
+                        Vector3 b = new Vector3(CenterAt(z1) + offset, HeightAt(z1) + .025f, z1);
+                        markingVertices[vertex] = a + Vector3.left * .035f;
+                        markingVertices[vertex+1] = a + Vector3.right * .035f;
+                        markingVertices[vertex+2] = b + Vector3.left * .035f;
+                        markingVertices[vertex+3] = b + Vector3.right * .035f;
+                        vertex += 4;
+                    }
+                }
+                markingMesh.Clear();
+                if (vertex > 0)
+                {
+                    int quadCount = vertex / 4;
+                    Vector3[] activeVertices = new Vector3[vertex];
+                    int[] activeTriangles = new int[quadCount * 6];
+                    System.Array.Copy(markingVertices, activeVertices, vertex);
+                    for (int i = 0; i < quadCount; i++)
+                    {
+                        int v = i * 4, t = i * 6;
+                        activeTriangles[t]=v; activeTriangles[t+1]=v+2; activeTriangles[t+2]=v+1;
+                        activeTriangles[t+3]=v+1; activeTriangles[t+4]=v+2; activeTriangles[t+5]=v+3;
+                    }
+                    markingMesh.vertices = activeVertices;
+                    markingMesh.triangles = activeTriangles;
+                    markingMesh.RecalculateNormals();
+                    markingMesh.RecalculateBounds();
+                }
+            }
         }
     }
 }
