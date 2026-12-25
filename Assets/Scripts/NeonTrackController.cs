@@ -9,7 +9,7 @@ namespace NeonSprint
         public float distance { get; private set; }
         Mesh mesh, markingMesh;
         Vector3[] vertices, markingVertices;
-        int[] triangles;
+        int[] triangles, markingTriangles;
         Camera mainCamera;
         Material roadMaterial;
         int theme;
@@ -47,6 +47,21 @@ namespace NeonSprint
             }
             markingRenderer.sharedMaterial = paint;
             markingVertices = new Vector3[segments * 16];
+            markingTriangles = new int[segments * 24];
+            for (int segment = 0; segment < segments; segment++)
+            {
+                for (int divider = 0; divider < 4; divider++)
+                {
+                    int v = segment * 16 + divider * 4;
+                    int t = segment * 24 + divider * 6;
+                    markingTriangles[t] = v;
+                    markingTriangles[t + 1] = v + 2;
+                    markingTriangles[t + 2] = v + 1;
+                    markingTriangles[t + 3] = v + 1;
+                    markingTriangles[t + 4] = v + 2;
+                    markingTriangles[t + 5] = v + 3;
+                }
+            }
             vertices = new Vector3[(segments + 1) * 2];
             triangles = new int[segments * 6];
             for (int i = 0; i < segments; i++)
@@ -121,42 +136,37 @@ namespace NeonSprint
 
             if (markingMesh != null && markingVertices != null)
             {
-                int vertex = 0;
                 for (int segment = 0; segment < segments; segment++)
                 {
                     float z0 = startZ + segment * segmentLength;
-                    if (Mathf.Repeat(distance - z0, 5.2f) > 3.0f) continue;
+                    bool showDash = Mathf.Repeat(distance - z0, 5.2f) <= 3.0f;
                     float z1 = z0 + segmentLength * .62f;
                     for (int divider = 1; divider < DynamicLaneCount; divider++)
                     {
+                        int v = segment * 16 + (divider - 1) * 4;
+                        if (!showDash)
+                        {
+                            Vector3 hidden = new Vector3(0f, -1000f, 0f);
+                            markingVertices[v] = hidden;
+                            markingVertices[v + 1] = hidden;
+                            markingVertices[v + 2] = hidden;
+                            markingVertices[v + 3] = hidden;
+                            continue;
+                        }
                         float offset = (divider - DynamicLaneCount * .5f) * LaneSpacing;
                         Vector3 a = new Vector3(CenterAt(z0) + offset, HeightAt(z0) + .025f, z0);
                         Vector3 b = new Vector3(CenterAt(z1) + offset, HeightAt(z1) + .025f, z1);
-                        markingVertices[vertex] = a + Vector3.left * .035f;
-                        markingVertices[vertex+1] = a + Vector3.right * .035f;
-                        markingVertices[vertex+2] = b + Vector3.left * .035f;
-                        markingVertices[vertex+3] = b + Vector3.right * .035f;
-                        vertex += 4;
+                        markingVertices[v] = a + Vector3.left * .035f;
+                        markingVertices[v + 1] = a + Vector3.right * .035f;
+                        markingVertices[v + 2] = b + Vector3.left * .035f;
+                        markingVertices[v + 3] = b + Vector3.right * .035f;
                     }
                 }
-                markingMesh.Clear();
-                if (vertex > 0)
-                {
-                    int quadCount = vertex / 4;
-                    Vector3[] activeVertices = new Vector3[vertex];
-                    int[] activeTriangles = new int[quadCount * 6];
-                    System.Array.Copy(markingVertices, activeVertices, vertex);
-                    for (int i = 0; i < quadCount; i++)
-                    {
-                        int v = i * 4, t = i * 6;
-                        activeTriangles[t]=v; activeTriangles[t+1]=v+2; activeTriangles[t+2]=v+1;
-                        activeTriangles[t+3]=v+1; activeTriangles[t+4]=v+2; activeTriangles[t+5]=v+3;
-                    }
-                    markingMesh.vertices = activeVertices;
-                    markingMesh.triangles = activeTriangles;
-                    markingMesh.RecalculateNormals();
-                    markingMesh.RecalculateBounds();
-                }
+                // Reuse fixed-size buffers; avoid allocating vertex/index arrays every frame.
+                markingMesh.vertices = markingVertices;
+                markingMesh.triangles = markingTriangles;
+                markingMesh.RecalculateNormals();
+                markingMesh.RecalculateBounds();
             }
         }
     }
