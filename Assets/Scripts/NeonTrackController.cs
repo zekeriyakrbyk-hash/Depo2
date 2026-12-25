@@ -94,7 +94,6 @@ namespace NeonSprint
         {
             distance += Mathf.Max(0f, metres);
             RefreshRoad();
-            UpdateCameraFollow(Time.deltaTime);
         }
 
         void LateUpdate()
