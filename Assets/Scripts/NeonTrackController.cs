@@ -11,6 +11,10 @@ namespace NeonSprint
         Vector3[] vertices, markingVertices;
         int[] triangles, markingTriangles;
         Camera mainCamera;
+        [Header("Camera follow")]
+        [Range(2f, 12f)] public float cameraFollowSmoothness = 5.5f;
+        public float cameraHeight = 6.3f;
+        public float cameraLookAhead = 32f;
         Material roadMaterial;
         int theme;
         const int DynamicLaneCount = 5;
@@ -90,14 +94,39 @@ namespace NeonSprint
         {
             distance += Mathf.Max(0f, metres);
             RefreshRoad();
-            if (mainCamera)
-            {
-                Vector3 p = mainCamera.transform.position;
-                p.x = Mathf.Lerp(p.x, CenterAt(12f), 1f - Mathf.Exp(-3f * Time.deltaTime));
-                p.y = 6.3f + HeightAt(12f);
-                mainCamera.transform.position = p;
-                mainCamera.transform.LookAt(new Vector3(CenterAt(-18f), 1f + HeightAt(-18f), -18f));
-            }
+            UpdateCameraFollow(Time.deltaTime);
+        }
+
+        void LateUpdate()
+        {
+            // LateUpdate runs after the runner and scenery have moved, keeping the
+            // camera aligned with the actual road curve instead of a stale frame.
+            if (!mainCamera) mainCamera = Camera.main;
+            UpdateCameraFollow(Time.deltaTime);
+        }
+
+        void UpdateCameraFollow(float dt)
+        {
+            if (!mainCamera || dt <= 0f) return;
+
+            const float cameraZ = 14.5f;
+            Vector3 cameraTarget = new Vector3(
+                CenterAt(cameraZ),
+                cameraHeight + HeightAt(cameraZ),
+                cameraZ);
+
+            float follow = 1f - Mathf.Exp(-cameraFollowSmoothness * dt);
+            mainCamera.transform.position = Vector3.Lerp(
+                mainCamera.transform.position, cameraTarget, follow);
+
+            Vector3 lookTarget = new Vector3(
+                CenterAt(-cameraLookAhead),
+                1.05f + HeightAt(-cameraLookAhead),
+                -cameraLookAhead);
+            Quaternion targetRotation = Quaternion.LookRotation(
+                lookTarget - mainCamera.transform.position, Vector3.up);
+            mainCamera.transform.rotation = Quaternion.Slerp(
+                mainCamera.transform.rotation, targetRotation, 1f - Mathf.Exp(-7f * dt));
         }
         public float CenterAt(float z)
         {
