@@ -65,6 +65,7 @@ public static class NeonSceneSetup
         root.AddComponent<NeonNotificationManager>();
         root.AddComponent<NeonMonetizationBridge>();
         root.AddComponent<NeonMenuController>();
+        root.AddComponent<NeonRuntimeDiagnostics>();
 
         if (!AssetDatabase.LoadAssetAtPath<Material>("Assets/Resources/Keep.mat"))
         {
