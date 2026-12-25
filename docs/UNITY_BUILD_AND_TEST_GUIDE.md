@@ -28,3 +28,11 @@ Paket kimliği `com.neonsprint.threed` olarak sabit tutulur. Bu kimlik eski Thre
 ## Doğrulama sınırı
 
 Unity Editor/CLI ve gerçek Android cihaz testi bu ortamda çalıştırılmadı. C# derlemesi, sahne açılışı, performans, reklam, radyo, mağaza ve imzalı AAB doğrulaması yapılmış sayılmaz.
+
+## Google Play mevcut kullanıcı uyumluluğu
+
+- Android güncelleme paketi için versionCode 38 kullanılır; 37'den büyük olmalıdır.
+- Android minimum API seviyesi 26 olarak ayarlanır.
+- ARMv7 ve ARM64 hedef mimarileri birlikte etkinleştirilir; bu, yalnızca ARM64 üreten bir pakete göre daha geniş cihaz kapsamı sağlar.
+- Google Play Console yeni sürüm oluştururken önceki sürümdeki APK'ların dahil edilmesini önerirse, önceki sürümde kullanılan paketleri yalnızca Play Console'un sunduğu "Önceki sürümünüzden olan uygulama sürümlerini dahil edin" seçeneğiyle koruyun. Eski APK'yı yeni sürüm gibi yeniden numaralandırmayın.
+- Bu ayarlar olası mimari/API kapsamı sorunlarını azaltır; Play Console'un gerçek cihaz kataloğu ve önceki AAB/APK manifestleri karşılaştırılmadan tüm cihazların uyumlu olduğu garanti edilemez.
