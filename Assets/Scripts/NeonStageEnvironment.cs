@@ -168,7 +168,7 @@ namespace NeonSprint
             for (int i = 0; i < 52; i++)
             {
                 float z = -105f + (i % 26) * 5f;
-                float side = (i < 26 ? -1f : 1f) * (6.2f + (i % 4) * .65f);
+                float side = (i < 26 ? -1f : 1f) * (7.4f + (i % 4) * .65f);
                 float height = 8f + (i % 5) * .8f;
                 var trunk = AddProp(PrimitiveType.Cylinder, side, z, height * .5f,
                     new Vector3(.22f, height * .5f, .22f), materialsGround, "Bamboo_Trunk");
