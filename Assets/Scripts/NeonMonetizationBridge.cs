@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace NeonSprint
 {
-    // SDK-neutral contracts. Real AdMob / Unity IAP adapters must implement these.
     public interface INeonAdProvider
     {
         void ShowInterstitial(Action<bool> completed);
@@ -30,17 +29,25 @@ namespace NeonSprint
                 if (component is INeonAdProvider) ads = (INeonAdProvider)component;
                 if (component is INeonPurchaseProvider) purchases = (INeonPurchaseProvider)component;
             }
+
+            // Attach the real Google Mobile Ads adapter automatically to this scene object.
+            if (ads == null)
+            {
+                NeonAdMobProvider provider = GetComponent<NeonAdMobProvider>();
+                if (provider == null) provider = gameObject.AddComponent<NeonAdMobProvider>();
+                ads = provider;
+            }
         }
 
         public void ShowInterstitial()
         {
-            if (ads == null) { StatusChanged?.Invoke("AdMob SDK bağlanmadı; reklam gösterilmedi."); return; }
-            ads.ShowInterstitial(ok => StatusChanged?.Invoke(ok ? "Reklam tamamlandı." : "Reklam gösterilemedi."));
+            if (ads == null) { StatusChanged?.Invoke("AdMob sağlayıcısı bulunamadı."); return; }
+            ads.ShowInterstitial(ok => StatusChanged?.Invoke(ok ? "Test reklamı tamamlandı." : "Reklam hazır değil veya gösterilemedi."));
         }
 
         public void ShowRewarded(Action rewardGranted)
         {
-            if (ads == null) { StatusChanged?.Invoke("AdMob SDK bağlanmadı; ödül verilmedi."); return; }
+            if (ads == null) { StatusChanged?.Invoke("AdMob sağlayıcısı bulunamadı; ödül verilmedi."); return; }
             ads.ShowRewarded(ok =>
             {
                 if (ok) rewardGranted?.Invoke();
@@ -50,17 +57,18 @@ namespace NeonSprint
 
         public void UnlockCosmeticWithRewardedAd(string cosmeticId, NeonCosmeticStore store)
         {
-            if(store==null){StatusChanged?.Invoke("Mağaza bulunamadı.");return;}
-            if(store.IsOwned(cosmeticId)){StatusChanged?.Invoke("Bu görünüm zaten açık.");return;}
-            if(store.RewardedAdsUsedToday>=NeonCosmeticStore.MaxCosmeticRewardAdsPerDay)
-            {StatusChanged?.Invoke("Günlük reklamla açma sınırı doldu.");return;}
-            if(ads==null){StatusChanged?.Invoke("Ödüllü reklam sağlayıcısı bağlı değil; görünüm açılmadı.");return;}
-            ads.ShowRewarded(ok=>
+            if (store == null) { StatusChanged?.Invoke("Mağaza bulunamadı."); return; }
+            if (store.IsOwned(cosmeticId)) { StatusChanged?.Invoke("Bu görünüm zaten açık."); return; }
+            if (store.RewardedAdsUsedToday >= NeonCosmeticStore.MaxCosmeticRewardAdsPerDay)
+            { StatusChanged?.Invoke("Günlük reklamla açma sınırı doldu."); return; }
+            if (ads == null) { StatusChanged?.Invoke("Ödüllü reklam sağlayıcısı bağlı değil; görünüm açılmadı."); return; }
+
+            ads.ShowRewarded(ok =>
             {
-                if(!ok){StatusChanged?.Invoke("Reklam ödülü doğrulanmadı; görünüm açılmadı.");return;}
+                if (!ok) { StatusChanged?.Invoke("Reklam ödülü doğrulanmadı; görünüm açılmadı."); return; }
                 string result;
-                bool granted=store.UnlockWithRewardedAd(cosmeticId,out result);
-                StatusChanged?.Invoke(granted?result:"Reklam tamamlandı ancak ödül açılamadı: "+result);
+                bool granted = store.UnlockWithRewardedAd(cosmeticId, out result);
+                StatusChanged?.Invoke(granted ? result : "Reklam tamamlandı ancak ödül açılamadı: " + result);
             });
         }
 
@@ -71,7 +79,6 @@ namespace NeonSprint
             purchases.Purchase(productId, (ok, receipt) =>
             {
                 if (!ok) { StatusChanged?.Invoke("Satın alma tamamlanmadı."); return; }
-                // The provider must validate the receipt with the store before reporting success.
                 store.AddVerifiedPurchase(productId);
                 StatusChanged?.Invoke("Satın alma doğrulandı.");
             });
