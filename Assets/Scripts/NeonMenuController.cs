@@ -109,6 +109,25 @@ namespace NeonSprint
                 if (Button(x + 90, 650, 600, 85, "ANA MENÜ")) page = Page.Home;
                 return;
             }
+            if (game != null && game.CurrentState == NeonGameManager.State.Over)
+            {
+                GUI.Box(new Rect(x, 300, w, 760), "KOŞU TAMAMLANDI");
+                GUI.Label(new Rect(x + 80, 430, 620, 70), "Skor: " + game.CurrentScore);
+                if (game.CanRewardedContinue && monetization != null)
+                {
+                    if (Button(x + 90, 570, 600, 100, "REKLAM İZLE - 1 KEZ DEVAM ET"))
+                        monetization.ShowRewarded(() =>
+                        {
+                            if (game != null) game.ContinueAfterRewardedAd();
+                        });
+                }
+                else
+                {
+                    GUI.Label(new Rect(x + 90, 570, 600, 70), "Bu koşuda devam hakkı kullanıldı.");
+                }
+                if (Button(x + 90, 720, 600, 85, "ANA MENÜ")) page = Page.Home;
+                return;
+            }
             if (game != null && game.IsRunning)
             {
                 GUI.Label(new Rect(x + 20, 190, 340, 50), "SKOR  " + game.CurrentScore);
