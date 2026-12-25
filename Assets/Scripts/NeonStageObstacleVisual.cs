@@ -22,7 +22,7 @@ namespace NeonSprint
         {
             itemKind = kind;
             stageTheme = Mathf.Abs(stageIndex) % 5;
-            phase = (GetInstanceID() & 1023) * 0.017f;
+            phase = (GetEntityId().GetHashCode() & 1023) * 0.017f;
             spinRate = kind == "gem" ? 115f : kind == "magnet" ? 75f : 42f;
             baseScale = transform.localScale;
 
