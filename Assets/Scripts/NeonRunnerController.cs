@@ -251,7 +251,13 @@ namespace NeonSprint
             targetX=track?track.LaneOffset(Lane):(Lane-(count-1)*.5f)*1.65f;
         }
         public void EnableNextLongJump(){nextJumpBoost=true;}
-        public void SetFlightMode(bool active){flightMode=active;if(active)vy=0f;}
+        public void SetFlightMode(bool active)
+        {
+            if (flightMode == active) return;
+            flightMode = active;
+            if (active) vy = 0f;
+            else if (verticalOffset > 0.02f) vy = -1f;
+        }
         public void Jump(){if(!Grounded)return;vy=jumpVelocity*(nextJumpBoost?1.75f:1f);nextJumpBoost=false;}
         public void Tick(float dt,bool running)
         {
