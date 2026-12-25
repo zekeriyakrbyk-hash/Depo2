@@ -17,6 +17,41 @@ namespace NeonSprint.Editor
 
         public int callbackOrder => 0;
 
+        // Unity projects imported from source control may not contain a generated scene yet.
+        // Bootstrap it once after the editor has finished importing scripts, so the first
+        // Android build is not an empty project and the user does not need to find a menu item.
+        [InitializeOnLoadMethod]
+        static void ScheduleProjectBootstrap()
+        {
+            EditorApplication.delayCall += EnsureMainSceneExists;
+        }
+
+        static void EnsureMainSceneExists()
+        {
+            if (EditorApplication.isCompiling || EditorApplication.isUpdating) return;
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(MainScene) == null)
+            {
+                try
+                {
+                    PrepareAndValidate();
+                }
+                catch (System.Exception exception)
+                {
+                    Debug.LogError("Neon Sprint scene bootstrap failed. Open Tools > Neon Sprint > Prepare and Validate Unity Build after fixing the Console error.\\n" + exception);
+                }
+                return;
+            }
+
+            var scenes = EditorBuildSettings.scenes.ToList();
+            int index = scenes.FindIndex(s => s.path == MainScene);
+            if (index < 0 || !scenes[index].enabled)
+            {
+                if (index >= 0) scenes[index] = new EditorBuildSettingsScene(MainScene, true);
+                else scenes.Insert(0, new EditorBuildSettingsScene(MainScene, true));
+                EditorBuildSettings.scenes = scenes.ToArray();
+            }
+        }
+
         [MenuItem("Tools/Neon Sprint/Prepare and Validate Unity Build")]
         public static void PrepareAndValidate()
         {
