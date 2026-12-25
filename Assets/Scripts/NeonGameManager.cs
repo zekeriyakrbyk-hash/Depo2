@@ -34,6 +34,7 @@ namespace NeonSprint
             public float laneOffset;
             public float heightOffset;
             public float previousZ;
+            public float previousX;
         }
 
         readonly List<Item> items = new List<Item>();
@@ -231,7 +232,8 @@ namespace NeonSprint
             if (collider) Destroy(collider);
             var stageVisual = go.AddComponent<NeonStageObstacleVisual>();
             stageVisual.Configure(kind, stageIndex);
-            items.Add(new Item { go = go, kind = kind, laneOffset = x, heightOffset = y, previousZ = z });
+            items.Add(new Item { go = go, kind = kind, laneOffset = x, heightOffset = y,
+                previousZ = z, previousX = go.transform.position.x });
         }
 
         Material GetSharedMaterial(string kind)
@@ -270,7 +272,8 @@ namespace NeonSprint
                 if (!item.go) { items.RemoveAt(i); continue; }
 
                 Transform itemTransform = item.go.transform;
-                float previousZ = itemTransform.position.z;
+                float previousZ = item.previousZ;
+                float previousX = item.previousX;
                 itemTransform.position += Vector3.forward * speed * dt;
                 if (track)
                 {
@@ -279,14 +282,23 @@ namespace NeonSprint
                     itemPosition.y = track.HeightAt(itemPosition.z) + item.heightOffset;
                     itemTransform.position = itemPosition;
                 }
-                float dz = Mathf.Abs(itemTransform.position.z - 3f);
-                float dx = Mathf.Abs(itemTransform.position.x - playerX);
-                bool crossedPlayer = previousZ <= 4.0f && itemTransform.position.z >= 2.0f;
+                float currentZ = itemTransform.position.z;
+                float currentX = itemTransform.position.x;
+                float dz = Mathf.Abs(currentZ - 3f);
+                float dx = Mathf.Abs(currentX - playerX);
+                bool crossedPlayer = previousZ <= 3f && currentZ >= 3f;
+                float crossingX = currentX;
+                if (crossedPlayer && currentZ > previousZ)
+                {
+                    float crossingT = Mathf.Clamp01((3f - previousZ) / (currentZ - previousZ));
+                    crossingX = Mathf.Lerp(previousX, currentX, crossingT);
+                }
+                float crossingDx = Mathf.Abs(crossingX - playerX);
                 bool magnetPull = item.kind == "gem" && abilities && abilities.MagnetActive
                     && dz < 10f && dx < 6f;
-                // Sweep across the player's depth instead of relying on a tiny end-of-frame window.
-                // At top speed an item can move about 2 metres in one frame and otherwise tunnel through.
-                bool contact = (crossedPlayer && dx < 1.05f) || magnetPull;
+                // Test the interpolated position at the exact player-depth crossing. This avoids
+                // missing pickups or hazards when a fast item travels several metres per frame.
+                bool contact = (crossedPlayer && crossingDx < 1.05f) || magnetPull;
 
                 if (!item.used && contact)
                 {
@@ -339,6 +351,7 @@ namespace NeonSprint
                 }
 
                 item.previousZ = itemTransform.position.z;
+                item.previousX = itemTransform.position.x;
                 if (itemTransform.position.z > 5f) Remove(i);
             }
         }
