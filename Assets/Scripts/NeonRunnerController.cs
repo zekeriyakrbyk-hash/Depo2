@@ -11,7 +11,7 @@ namespace NeonSprint
         [Range(0f,2f)] public float hairWindStrength=.35f;
         [Range(1f,18f)] public float hairSpring=8f;
         const int LaneCount = 5;
-        public int Lane { get; private set; }=1;
+        public int Lane { get; private set; }=2;
         public bool Grounded=>verticalOffset<=0.02f;
         Transform model,leftLeg,rightLeg,leftArm,rightArm,cap,beanie,board,head,hairRoot,clothHemL,clothHemR;
         readonly List<GameObject> hairParts=new List<GameObject>();
