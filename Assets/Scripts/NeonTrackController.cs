@@ -107,6 +107,15 @@ namespace NeonSprint
             float secondary = theme == 2 ? Mathf.Sin(d * .024f + 1.4f) : Mathf.Sin(d * .031f + .8f);
             return strength * primary + .85f * secondary;
         }
+        // Road-local right direction follows the curve and ramp. Input uses this
+        // instead of global world X so screen-left/right remains consistent on bends.
+        public Vector3 RoadRightAt(float z)
+        {
+            float curve = (CenterAt(z + .5f) - CenterAt(z)) * 2f;
+            float slope = (HeightAt(z + .5f) - HeightAt(z)) * 2f;
+            return new Vector3(1f, -slope, -curve).normalized;
+        }
+
         public float HeightAt(float z)
         {
             float d = distance - z;
