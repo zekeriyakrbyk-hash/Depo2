@@ -1,29 +1,30 @@
-# Depo2 Unity hazırlama ve test adımları
+# Depo2 — yalnızca Unity Android geliştirme ve derleme
 
-Bu rehber Depo2 içindeki mevcut Capacitor Android uygulamasını silmeden Unity prototipini açmak ve geliştirme APK'sı almak içindir.
+Depo2'nin oyun çalışma zamanı Unity 6 / C#'tır. Three.js, Vite, JavaScript oyun kodu veya Capacitor köprüsü oyun başlatmak için kullanılmaz. Android uygulaması Unity'nin kendi Android Build Pipeline'ından üretilir.
 
-## Unity Editor'da ilk açılış
+## Unity Editor ile açılış
 
-1. Unity Hub ile Unity 6000.0.0f1 sürümünü ve Android Build Support (SDK/NDK + OpenJDK) modüllerini kur.
-2. Depo2 klasörünü Unity Hub'dan proje olarak aç.
-3. Package Manager'ın ilk içe aktarma/derleme işleminin bitmesini bekle. Console'da C# derleme hatası varsa önce onları düzelt.
-4. Menüden Araclar > Neon Sprint > Ana Sahneyi Olustur seç. Bu işlem Assets/Scenes/Main.unity sahnesini oluşturur ve Build Settings listesine ekler. Var olan sahneler silinmez.
-5. Menüden Araclar > Neon Sprint > Projeyi Denetle çalıştır. Rapor Logs/NeonSprint-Unity-Validation.txt konumuna yazılır.
-6. Unity'de File > Build Settings > Android seçili ve Main sahnesi listede etkin olmalı.
-7. Menüden Araclar > Neon Sprint > Android Test APK Derle seç. Çıktı Build/Android/NeonSprint-development.apk olur.
+1. Unity Hub üzerinden Unity 6000.0.0f1 ve Android Build Support (SDK, NDK, OpenJDK) modüllerini kur.
+2. Depo2 klasörünü Unity projesi olarak aç.
+3. Package Manager ve C# derlemesinin tamamlanmasını bekle; Console hatalarını gider.
+4. **Tools → Neon Sprint → Prepare and Validate Unity Build** aracını çalıştır. Ana sahne yoksa oluşturulur; var olan sahneler silinmez.
+5. **Tools → Neon Sprint → Run Read-Only Project Audit** aracını çalıştır ve raporu kontrol et.
+6. Android platformunu seç ve Build Settings içinde `Assets/Scenes/Main.unity` sahnesinin etkin olduğunu doğrula.
 
-## GitHub Actions ile APK
+## Mevcut yükleme imzasını Unity'ye aktarma
 
-.github/workflows/unity-android-apk.yml elle çalıştırılan bir geliştirme APK iş akışıdır. GitHub depo ayarlarında Actions secrets bölümüne geçerli Unity lisans dosyası içeriği UNITY_LICENSE adıyla eklenmeden çalışması beklenmemelidir. Bu çıktı test APK'sıdır; Play Store'a yüklenebilir imzalı AAB değildir.
+- Mevcut `android/app/NeonRun.jks` dosyası korunur; bu dosya Unity oyun çalışma zamanı değildir.
+- Yerel ve Git tarafından izlenmeyen `android/key.properties` dosyasını kendi mevcut değerlerinle oluştur.
+- Dosyada `storeFile=app/NeonRun.jks`, `storePassword`, `keyAlias` ve `keyPassword` alanları bulunmalıdır.
+- Unity Editor'de **Tools → Neon Sprint → Import Existing Android Signing** aracını çalıştır.
+- Parolaları veya `key.properties` dosyasını GitHub'a yükleme. İmza ayarlarını değiştirme veya yeni anahtar üretme.
 
-## Korunan Android sürümü
+## Unity AAB
 
-android/ altındaki Capacitor uygulaması ayrı tutulur. Unity geliştirme APK'sı mevcut Android uygulamasının imzasını, paket kimliğini veya Play Console yayın anahtarını değiştirmez. Unity AAB'ye geçiş ancak Unity oyununda reklam/satın alma entegrasyonu, yükleme anahtarı ve cihaz testleri doğrulandıktan sonra yapılmalıdır.
+Kullanıcı AAB'yi kendisi oluşturacaksa bu adımı Unity Editor'de **File → Build Profiles → Android** üzerinden yapabilir. Depodaki **Tools → Neon Sprint → Build Android App Bundle (AAB)** aracı da Unity Build Pipeline'ını çağırır; ancak kullanıcı talebi olmadan derleme başlatılmaz.
 
-## Tamamlanmamış entegrasyonlar
+Paket kimliği `com.neonsprint.threed` olarak sabit tutulur. Bu kimlik eski Three.js/ThreeD oyun motoru anlamına gelmez; Android uygulamasının mevcut Play Console kimliğidir.
 
-- Unity tarafında Google Mobile Ads/AdMob SDK kurulumu ve test reklamları.
-- Unity tarafında Google Play Billing / IAP doğrulaması.
-- Üretim kalitesinde karakter/şehir/orman sanat varlıkları ve animasyonlar.
-- Android izinlerinin Unity manifestinde doğrulanması.
-- Fiziksel cihazlarda açılış, performans, radyo, ses, titreşim, mağaza ve satın alma testleri.
+## Doğrulama sınırı
+
+Unity Editor/CLI ve gerçek Android cihaz testi bu ortamda çalıştırılmadı. C# derlemesi, sahne açılışı, performans, reklam, radyo, mağaza ve imzalı AAB doğrulaması yapılmış sayılmaz.
