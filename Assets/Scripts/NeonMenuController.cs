@@ -158,12 +158,12 @@ namespace NeonSprint
         void DrawDaily(float x, float w)
         {
             GUI.Box(new Rect(x, 220, w, 1180), "GÜNLÜK GÖREVLER");
-            dailyChallenges.RefreshToday();
             if (dailyChallenges == null)
             {
                 GUI.Label(new Rect(x + 30, 300, 700, 60), "Günlük görev sistemi bulunamadı.");
                 return;
             }
+            dailyChallenges.RefreshToday();
             GUI.Label(new Rect(x + 25, 285, 720, 50), "Yenilenme: " + dailyChallenges.Today);
             GUI.Label(new Rect(x + 25, 325, 720, 50), "Aktif gün serisi: " + dailyChallenges.CurrentActiveDayStreak + "  •  En iyi: " + dailyChallenges.BestActiveDayStreak);
             float y = 340f;
