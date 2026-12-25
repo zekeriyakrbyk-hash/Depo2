@@ -122,9 +122,9 @@ namespace NeonSprint
                         runner.Jump();
                     else if (delta.y <= -swipeThreshold)
                         Slide();
-                    else if (delta.sqrMagnitude < swipeThreshold * swipeThreshold)
-                        runner.Jump();
-
+                    // A plain tap is intentionally ignored. On-screen GUI buttons
+                    // already handle SOL/SAĞ/ZIPLA/KAY; treating every short tap
+                    // as a jump caused accidental jumps after pressing a lane button.
                     activeFingerId = -1;
                     break;
                 }
