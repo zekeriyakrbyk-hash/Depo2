@@ -11,6 +11,7 @@ using UnityEngine;
 public sealed class NeonProductIdentity : IPreprocessBuildWithReport
 {
     public const string OfficialGameName = "Neon Sprint 3D";
+    public const int OfficialAndroidVersionCode = 32;
 
     static NeonProductIdentity()
     {
@@ -26,6 +27,12 @@ public sealed class NeonProductIdentity : IPreprocessBuildWithReport
         {
             PlayerSettings.productName = OfficialGameName;
             Debug.Log("[Neon Sprint 3D] Unity Product Name set to: " + OfficialGameName);
+        }
+
+        if (PlayerSettings.Android.bundleVersionCode != OfficialAndroidVersionCode)
+        {
+            PlayerSettings.Android.bundleVersionCode = OfficialAndroidVersionCode;
+            Debug.Log("[Neon Sprint 3D] Android versionCode set to: " + OfficialAndroidVersionCode);
         }
     }
 
