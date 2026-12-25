@@ -48,9 +48,9 @@ namespace NeonSprint
 
 #if ENABLE_LEGACY_INPUT_MANAGER
             if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.A))
-                MoveByScreenDirection(-1);
+                MoveOnScreen(-1);
             if (Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.D))
-                MoveByScreenDirection(1);
+                MoveOnScreen(1);
             if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.W) ||
                 Input.GetKeyDown(KeyCode.Space))
                 runner.Jump();
@@ -70,24 +70,26 @@ namespace NeonSprint
             if (!tiltArmed || Time.unscaledTime - lastTiltMove < 0.24f) return;
             if (filteredTilt >= tiltThreshold)
             {
-                runner.MoveLane(1);
+                MoveOnScreen(1);
                 tiltArmed = false;
                 lastTiltMove = Time.unscaledTime;
             }
             else if (filteredTilt <= -tiltThreshold)
             {
-                runner.MoveLane(-1);
+                MoveOnScreen(-1);
                 tiltArmed = false;
                 lastTiltMove = Time.unscaledTime;
             }
         }
 
-        void MoveByScreenDirection(int screenDirection)
+        // Map screen-left/right to world lanes using the active camera orientation.
+        void MoveOnScreen(int screenDirection)
         {
             if (screenDirection == 0) return;
             Camera cam = Camera.main;
-            float screenRightOnWorldX = cam ? Mathf.Sign(cam.transform.right.x) : 1f;
-            runner.MoveLane(screenDirection * (screenRightOnWorldX < 0f ? -1 : 1));
+            float screenRightOnWorldX = cam ? Vector3.Dot(cam.transform.right, Vector3.right) : 1f;
+            int worldDirection = screenDirection * (screenRightOnWorldX < 0f ? -1 : 1);
+            runner.MoveLane(worldDirection);
         }
 
         void Slide()
@@ -114,7 +116,7 @@ namespace NeonSprint
                 {
                     Vector2 delta = touch.position - touchStart;
                     if (Mathf.Abs(delta.x) >= swipeThreshold && Mathf.Abs(delta.x) > Mathf.Abs(delta.y))
-                        runner.MoveLane(delta.x < 0f ? -1 : 1);
+                        MoveOnScreen(delta.x < 0f ? -1 : 1);
                     else if (delta.y >= swipeThreshold)
                         runner.Jump();
                     else if (delta.y <= -swipeThreshold)
@@ -163,9 +165,9 @@ namespace NeonSprint
             GUI.skin.button.fontSize = Mathf.Clamp(Mathf.RoundToInt(buttonHeight * 0.28f), 12, 22);
 
             if (GUI.Button(new Rect(startX, y, buttonWidth, buttonHeight), "SOL"))
-                runner.MoveLane(-1);
+                MoveOnScreen(-1);
             if (GUI.Button(new Rect(startX + buttonWidth + gap, y, buttonWidth, buttonHeight), "SAĞ"))
-                runner.MoveLane(1);
+                MoveOnScreen(1);
             if (GUI.Button(new Rect(startX + (buttonWidth + gap) * 2f, y, buttonWidth, buttonHeight), "ZIPLA"))
                 runner.Jump();
             if (GUI.Button(new Rect(startX + (buttonWidth + gap) * 3f, y, buttonWidth, buttonHeight), "KAY"))
