@@ -55,6 +55,7 @@ namespace NeonSprint
         float score, elapsed, stageElapsed, speed, spawn, invulnerable, slowTimer;
         float previousRunnerX;
         int lives, gems, level = 1, best, stageIndex, stageCores, bankedRunScore;
+        bool rewardedContinueUsed;
         const float StageAcceleration = 0.38f;
 
         void Awake()
@@ -105,6 +106,7 @@ namespace NeonSprint
             if (stageEnvironment) stageEnvironment.SetStage(stageIndex);
             if (dynamicMusic) { dynamicMusic.SetStage(stageIndex); dynamicMusic.SetSpeed(startSpeed, maxSpeed); }
             lives = startingLives;
+            rewardedContinueUsed = false;
             speed = startSpeed;
             spawn = 0.7f;
             invulnerable = 0f;
@@ -120,6 +122,22 @@ namespace NeonSprint
             else previousRunnerX = 0f;
             SetState(State.Running);
             Publish();
+        }
+
+        public bool CanRewardedContinue => state == State.Over && !rewardedContinueUsed;
+
+        public bool ContinueAfterRewardedAd()
+        {
+            if (!CanRewardedContinue) return false;
+            rewardedContinueUsed = true;
+            lives = 1;
+            invulnerable = 3f;
+            slowTimer = 1.5f;
+            spawn = 1.2f;
+            Clear();
+            SetState(State.Running);
+            Publish();
+            return true;
         }
 
         public void Pause() { if (state == State.Running) SetState(State.Paused); }
