@@ -171,6 +171,10 @@ namespace NeonSprint
 
         void CompleteStage()
         {
+            // Remove pickups and hazards from the previous environment before building the next stage.
+            // Otherwise old-stage objects can remain visible and collide after the scenery changes.
+            Clear();
+            spawn = 1.0f;
             BankRunScore();
             stageIndex++;
             level = stageIndex + 1;
