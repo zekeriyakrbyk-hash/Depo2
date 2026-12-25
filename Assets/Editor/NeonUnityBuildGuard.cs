@@ -37,7 +37,7 @@ namespace NeonSprint.Editor
                 }
                 catch (System.Exception exception)
                 {
-                    Debug.LogError("Neon Sprint scene bootstrap failed. Open Tools > Neon Sprint > Prepare and Validate Unity Build after fixing the Console error.\\n" + exception);
+                    Debug.LogError("Neon Sprint scene bootstrap failed. Open Tools > Neon Sprint > Prepare and Validate Unity Build after fixing the Console error.\n" + exception);
                 }
                 return;
             }
