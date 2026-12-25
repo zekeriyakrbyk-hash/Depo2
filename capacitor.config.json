@@ -1,8 +1,0 @@
-{
-  "appId": "com.neonsprint.threed",
-  "appName": "Neon Sprint 3D",
-  "webDir": "dist",
-  "android": {
-    "backgroundColor": "#090817"
-  }
-}
