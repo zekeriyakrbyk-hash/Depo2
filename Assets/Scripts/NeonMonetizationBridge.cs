@@ -39,10 +39,19 @@ namespace NeonSprint
             }
         }
 
-        public void ShowInterstitial()
+        public void ShowInterstitial(Action<bool> completed = null)
         {
-            if (ads == null) { StatusChanged?.Invoke("AdMob sağlayıcısı bulunamadı."); return; }
-            ads.ShowInterstitial(ok => StatusChanged?.Invoke(ok ? "Test reklamı tamamlandı." : "Reklam hazır değil veya gösterilemedi."));
+            if (ads == null)
+            {
+                StatusChanged?.Invoke("AdMob sağlayıcısı bulunamadı.");
+                completed?.Invoke(false);
+                return;
+            }
+            ads.ShowInterstitial(ok =>
+            {
+                StatusChanged?.Invoke(ok ? "Test reklamı kapatıldı." : "Reklam hazır değil veya gösterilemedi.");
+                completed?.Invoke(ok);
+            });
         }
 
         public void ShowRewarded(Action rewardGranted)
