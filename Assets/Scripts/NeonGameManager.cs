@@ -53,6 +53,7 @@ namespace NeonSprint
         public string StoryObjective => "Sinyal çekirdeği: "+stageCores+"/"+StageCoreTarget;
 
         float score, elapsed, stageElapsed, speed, spawn, invulnerable, slowTimer;
+        float previousRunnerX;
         int lives, gems, level = 1, best, stageIndex, stageCores, bankedRunScore;
         const float StageAcceleration = 0.38f;
 
@@ -114,7 +115,9 @@ namespace NeonSprint
                 runner.track = track;
                 runner.transform.position = new Vector3(track ? track.CenterAt(3f) : 0f, track ? track.HeightAt(3f) : 0f, 3f);
                 runner.ResetToCenter();
+                previousRunnerX = runner.transform.position.x;
             }
+            else previousRunnerX = 0f;
             SetState(State.Running);
             Publish();
         }
@@ -293,7 +296,10 @@ namespace NeonSprint
                     float crossingT = Mathf.Clamp01((3f - previousZ) / (currentZ - previousZ));
                     crossingX = Mathf.Lerp(previousX, currentX, crossingT);
                 }
-                float crossingDx = Mathf.Abs(crossingX - playerX);
+                float crossingTForPlayer = crossedPlayer && currentZ > previousZ
+                    ? Mathf.Clamp01((3f - previousZ) / (currentZ - previousZ)) : 1f;
+                float crossingPlayerX = Mathf.Lerp(previousRunnerX, playerX, crossingTForPlayer);
+                float crossingDx = Mathf.Abs(crossingX - crossingPlayerX);
                 bool magnetPull = item.kind == "gem" && abilities && abilities.MagnetActive
                     && dz < 10f && dx < 6f;
                 // Test the interpolated position at the exact player-depth crossing. This avoids
@@ -354,6 +360,9 @@ namespace NeonSprint
                 item.previousX = itemTransform.position.x;
                 if (itemTransform.position.z > 5f) Remove(i);
             }
+
+            // Keep the previous player position for swept collision checks on the next frame.
+            previousRunnerX = playerX;
         }
 
         void CollectGem(int index)
