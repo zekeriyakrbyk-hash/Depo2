@@ -36,6 +36,27 @@ namespace NeonSprint
             Check<NeonNotificationManager>("Notification manager", errors, passed);
             Check<NeonMonetizationBridge>("Monetization bridge", errors, passed);
 
+            var game = FindObjectOfType<NeonGameManager>();
+            if (game != null)
+            {
+                if (game.runner != null) passed.Add("Game manager runner reference is assigned.");
+                else errors.Add("Game manager runner reference is missing.");
+                if (game.track != null) passed.Add("Game manager track reference is assigned.");
+                else errors.Add("Game manager track reference is missing.");
+                if (game.stageEnvironment != null) passed.Add("Game manager stage environment reference is assigned.");
+                else errors.Add("Game manager stage environment reference is missing.");
+                if (game.store != null) passed.Add("Game manager store reference is assigned.");
+                else warnings.Add("Game manager store reference is missing; cosmetics and earned currency may not save.");
+            }
+
+            var input = FindObjectOfType<NeonInputController>();
+            if (input != null)
+            {
+                if (input.manager != null && input.runner != null)
+                    passed.Add("Input controller references are assigned.");
+                else errors.Add("Input controller is missing its manager or runner reference.");
+            }
+
             var runner = FindObjectOfType<NeonRunnerController>();
             if (runner != null && runner.GetComponent<NeonRunnerAbilities>() != null)
                 passed.Add("Runner abilities are attached.");
