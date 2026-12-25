@@ -10,7 +10,7 @@ using UnityEngine;
 [InitializeOnLoad]
 public sealed class NeonProductIdentity : IPreprocessBuildWithReport
 {
-    public const string OfficialGameName = "Neon Sprint";
+    public const string OfficialGameName = "Neon Sprint 3D";
 
     static NeonProductIdentity()
     {
@@ -19,13 +19,13 @@ public sealed class NeonProductIdentity : IPreprocessBuildWithReport
 
     public int callbackOrder => -1000;
 
-    [MenuItem("Tools/Neon Sprint/Apply Official Game Name")]
+    [MenuItem("Tools/Neon Sprint 3D/Apply Official Game Name")]
     public static void ApplyOfficialName()
     {
         if (PlayerSettings.productName != OfficialGameName)
         {
             PlayerSettings.productName = OfficialGameName;
-            Debug.Log("[Neon Sprint] Unity Product Name set to: " + OfficialGameName);
+            Debug.Log("[Neon Sprint 3D] Unity Product Name set to: " + OfficialGameName);
         }
     }
 
