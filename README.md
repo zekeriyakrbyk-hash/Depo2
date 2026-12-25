@@ -1,6 +1,6 @@
 # Neon Sprint — Unity 3D
 
-Depo2'nin oyun çalışma zamanı Unity 6 ve C# olarak düzenlenmiştir. Three.js/Vite tarayıcı oyunu ve eski JavaScript oyun çalışma zamanı bu dalda bulunmaz.
+Depo2'nin tek oyun çalışma zamanı Unity 6 ve C#'tır. Three.js, Vite, JavaScript oyun döngüsü ve Capacitor oyun başlatıcısı Unity oyununu çalıştırmak için kullanılmaz.
 
 ## Unity projesi
 
@@ -27,7 +27,7 @@ Bu sistemlerin bazıları prototip/sağlayıcı arayüzü düzeyindedir. Gerçek
 
 ## Android uygulama kimliği ve mevcut imza
 
-Uygulama kimliği `com.neonsprint.threed` olarak korunur. Mevcut yükleme anahtarı dosyası `android/app/NeonRun.jks` konumunda bırakılmıştır. Eski Android imza yapılandırması referans olarak `android/app/build.gradle` içinde korunur.
+Uygulama kimliği `com.neonsprint.threed` olarak korunur. Mevcut yükleme anahtarı dosyası `android/app/NeonRun.jks` konumunda bırakılmıştır. `android/app/NeonRun.jks` yalnızca mevcut yükleme anahtarını Unity Player Settings'e aktarmak için korunur. Eski Android/Capacitor Gradle projesi Unity oyununu derlemek veya başlatmak için kullanılmaz.
 
 Unity Editor'de mevcut imzayı içe aktarmak için yerel, Git tarafından izlenmeyen `android/key.properties` dosyası gerekir. Dosya aşağıdaki alanları içermelidir:
 
@@ -38,7 +38,7 @@ keyAlias=YOUR_EXISTING_KEY_ALIAS
 keyPassword=YOUR_EXISTING_KEY_PASSWORD
 ```
 
-Gerçek değerleri yalnızca kendi cihazında/yerel dosyanda kullan. Bu dosyayı, parolaları veya yeni anahtarları GitHub'a yükleme. Unity Editor menüsünden **Tools → Neon Sprint → Import Existing Android Signing** seçeneğini çalıştır. Unity AAB oluşturma işlemini bu depoda otomatik başlatmaz; yayın paketi geliştirici tarafından hazırlanır.
+Gerçek değerleri yalnızca kendi cihazında/yerel dosyanda kullan. Bu dosyayı, parolaları veya yeni anahtarları GitHub'a yükleme. Unity Editor menüsünden **Tools → Neon Sprint → Import Existing Android Signing** seçeneğini çalıştır. Unity AAB çıktısı Unity Editor menüsündeki **Tools → Neon Sprint → Build Android App Bundle (AAB)** aracıyla üretilebilir. Bu araç Unity'nin Android Build Pipeline'ını kullanır; mevcut imza değerleri yerel `android/key.properties` dosyasından içe aktarılır.
 
 **Güvenlik:** Depo herkese açıkken `NeonRun.jks` dosyası Git geçmişinde erişilebilir durumdadır. Dosyanın korunması isteğin doğrultusunda sürdürüldü; ancak açığa çıkmış yükleme anahtarı olarak değerlendirilmesi ve Play Console üzerinden yükleme anahtarı sıfırlama seçeneğinin incelenmesi gerekir. Play App Signing anahtarı ile yükleme anahtarı aynı şey değildir.
 
