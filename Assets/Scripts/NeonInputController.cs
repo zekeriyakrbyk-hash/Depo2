@@ -87,9 +87,10 @@ namespace NeonSprint
         {
             if (screenDirection == 0) return;
             Camera cam = Camera.main;
-            float screenRightOnWorldX = cam ? Vector3.Dot(cam.transform.right, Vector3.right) : 1f;
-            int worldDirection = screenDirection * (screenRightOnWorldX < 0f ? -1 : 1);
-            runner.MoveLane(worldDirection);
+            Vector3 roadRight = runner.track ? runner.track.RoadRightAt(3f) : Vector3.right;
+            float screenRightOnRoad = cam ? Vector3.Dot(cam.transform.right, roadRight) : 1f;
+            int laneDirection = screenDirection * (screenRightOnRoad < 0f ? -1 : 1);
+            runner.MoveLane(laneDirection);
         }
 
         void Slide()
