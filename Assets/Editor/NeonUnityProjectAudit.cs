@@ -62,6 +62,21 @@ namespace NeonSprint.Editor
             else
                 errors.Add("Android application ID is '" + applicationId + "'; expected '" + ExpectedApplicationId + "'. No value was changed.");
 
+            if (PlayerSettings.Android.bundleVersionCode == NeonProductIdentity.OfficialAndroidVersionCode)
+                passed.Add("Android versionCode is 38.");
+            else
+                errors.Add("Android versionCode is " + PlayerSettings.Android.bundleVersionCode + "; expected 38.");
+
+            if (PlayerSettings.Android.minSdkVersion == NeonProductIdentity.MinimumAndroidVersion)
+                passed.Add("Android minimum API level is 26.");
+            else
+                warnings.Add("Android minimum API level differs from the configured API 26 compatibility baseline.");
+
+            if (PlayerSettings.Android.targetArchitectures == NeonProductIdentity.SupportedAndroidArchitectures)
+                passed.Add("Both ARMv7 and ARM64 architectures are enabled.");
+            else
+                warnings.Add("Android architectures are not set to both ARMv7 and ARM64; some existing devices may be excluded.");
+
             if (PlayerSettings.Android.useCustomKeystore)
             {
                 if (!string.IsNullOrEmpty(PlayerSettings.Android.keystoreName))
