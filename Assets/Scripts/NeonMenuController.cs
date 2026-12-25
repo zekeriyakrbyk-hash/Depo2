@@ -28,6 +28,8 @@ namespace NeonSprint
             audioSettings = FindObjectOfType<NeonAudioSettings>();
             radio = FindObjectOfType<NeonRadioManager>();
             monetization = FindObjectOfType<NeonMonetizationBridge>();
+            if (monetization == null) monetization = gameObject.AddComponent<NeonMonetizationBridge>();
+            monetization.StatusChanged += OnMonetizationStatus;
             dailyChallenges = FindObjectOfType<NeonDailyChallengeManager>();
             notifications = FindObjectOfType<NeonNotificationManager>();
             if (notifications == null) notifications = gameObject.AddComponent<NeonNotificationManager>();
@@ -42,6 +44,7 @@ namespace NeonSprint
         {
             if (radio != null) { radio.StatusChanged -= OnRadioStatus; radio.StationsLoaded -= OnStations; }
             if (game != null) game.StateChanged -= OnGameStateChanged;
+            if (monetization != null) monetization.StatusChanged -= OnMonetizationStatus;
         }
 
         void OnGameStateChanged(NeonGameManager.State state)
@@ -65,14 +68,25 @@ namespace NeonSprint
             int shownToday = PlayerPrefs.GetInt(countKey, 0);
             if (completedRuns % 3 == 0 && shownToday < 3 && monetization != null)
             {
-                PlayerPrefs.SetInt(countKey, shownToday + 1);
+                monetization.ShowInterstitial(shown =>
+                {
+                    if (!shown) return;
+                    string callbackToday = DateTime.Now.ToString("yyyy-MM-dd");
+                    if (PlayerPrefs.GetString(dateKey, "") != callbackToday)
+                    {
+                        PlayerPrefs.SetString(dateKey, callbackToday);
+                        PlayerPrefs.SetInt(countKey, 0);
+                    }
+                    PlayerPrefs.SetInt(countKey, Mathf.Min(3, PlayerPrefs.GetInt(countKey, 0) + 1));
+                    PlayerPrefs.Save();
+                });
                 PlayerPrefs.Save();
-                monetization.ShowInterstitial();
             }
             else PlayerPrefs.Save();
         }
 
         void OnRadioStatus(string value) { notice = value; }
+        void OnMonetizationStatus(string value) { notice = value; }
         void OnStations(RadioStation[] stations)
         {
             if (stations == null || stations.Length == 0) notice = "Yakında uygun müzik istasyonu bulunamadı.";
