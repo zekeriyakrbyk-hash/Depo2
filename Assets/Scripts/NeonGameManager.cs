@@ -197,8 +197,11 @@ namespace NeonSprint
             float z = -62f;
             Spawn("block", LaneOffset(blockedLane), z, 0.7f);
             int gemLane = (blockedLane + 1 + UnityEngine.Random.Range(0, laneCount - 1)) % laneCount;
-            if (UnityEngine.Random.value > 0.2f)
-                for (int i = 0; i < 3; i++) Spawn("gem", LaneOffset(gemLane), z - 1f - i * 3.2f, 1.15f);
+            // Every pattern includes a reachable crystal line. Stage completion requires
+            // five collected cores, so making the reward optional could stall progression
+            // for long stretches when several patterns roll without crystals.
+            for (int i = 0; i < 3; i++)
+                Spawn("gem", LaneOffset(gemLane), z - 1f - i * 3.2f, 1.15f);
             if (UnityEngine.Random.value > 0.68f)
                 Spawn("barrier", LaneOffset((blockedLane + 2) % laneCount), z - 15f, 0.45f);
             float specialRoll = UnityEngine.Random.value;
