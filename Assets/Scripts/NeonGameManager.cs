@@ -4,407 +4,424 @@ using UnityEngine;
 
 namespace NeonSprint
 {
-    /// <summary>Unity-native endless-runner loop ported from the Three.js gameplay.</summary>
     public sealed class NeonGameManager : MonoBehaviour
     {
         public enum State { Menu, Running, Paused, Over }
         public event Action<int,int,int> HudChanged;
         public event Action<State> StateChanged;
-        public NeonRunnerController runner;
-        public NeonCosmeticStore store;
-        public NeonAudioSettings audioSettings;
-        public NeonAudioManager audioManager;
-        public NeonEnvironmentController environment;
-        public int CurrentLevel => level;
-        public float CurrentSpeed => speed;
-        public float startSpeed = 16f, maxSpeed = 35f;
-        public int startingLives = 3;
 
-        sealed class Item { public GameObject go; public string kind; public bool used; }
+        public NeonRunnerController runner;
+        public NeonRunnerAbilities abilities;
+        public NeonCosmeticStore store;
+        public NeonTrackController track;
+        public NeonStageEnvironment stageEnvironment;
+        NeonDynamicMusicController dynamicMusic;
+        NeonDailyChallengeManager dailyChallenges;
+        float dailyDistanceRemainder;
+                public event Action<int,string> StageChanged;
+        public int CurrentStageNumber => stageIndex + 1;
+        public int UnlockedStage => PlayerPrefs.GetInt("neon-unlocked-stage", 1);
+        public string CurrentStageName => NeonStageEnvironment.GetStageName(stageIndex);
+        [Min(1f)] public float startSpeed = 16f;
+        [Min(1f)] public float maxSpeed = 35f;
+        [Min(1)] public int startingLives = 2;
+
+        sealed class Item
+        {
+            public GameObject go;
+            public string kind;
+            public bool used;
+            public float laneOffset;
+            public float heightOffset;
+            public float previousZ;
+            public float previousX;
+        }
+
         readonly List<Item> items = new List<Item>();
-        readonly Dictionary<string, Stack<GameObject>> itemPools = new Dictionary<string, Stack<GameObject>>();
-        readonly float[] lanes = { -2.9f, 0f, 2.9f };
-        static Material gemMaterial, blockMaterial, barrierMaterial, bootMaterial, magnetMaterial, guardMaterial, hazardAccentMaterial;
+        float LaneOffset(int index) { return track ? track.LaneOffset(index) : (index - 2) * 1.65f; }
+        int LaneCount => track ? track.LaneCount : 5;
+        // Reuse pickup/obstacle materials instead of allocating a new GPU material on every spawn.
+        static readonly Dictionary<string, Material> SharedMaterials = new Dictionary<string, Material>();
         State state = State.Menu;
         public bool IsRunning => state == State.Running;
-        public bool IsPaused => state == State.Paused;
-        public bool IsGameOver => state == State.Over;
-        public int BestScore => best;
+        public State CurrentState => state;
         public bool CanStartRun => state == State.Menu || state == State.Over;
-        float score, elapsed, speed, spawn, invulnerable, bootTimer, magnetTimer, magnetDuration;
-        int lives, gems, level = 1, best, collisionCount;
-        int publishedScore = int.MinValue, publishedGems = int.MinValue, publishedLives = int.MinValue;
-        GameObject pursuer;
-        Transform pursuerVisual, pursuerGuard, pursuerDog;
-        float pursuerDistance = 19f;
-        bool magnetActive;
-        bool pausedBySystem;
+        public int BestScore => best;
+        public int CurrentScore => Mathf.FloorToInt(score);
+        public const int StageCoreTarget = 5;
+        public int StageCoresCollected => stageCores;
+        public string StoryObjective => "Sinyal çekirdeği: "+stageCores+"/"+StageCoreTarget;
+
+        float score, elapsed, stageElapsed, speed, spawn, invulnerable, slowTimer;
+        int lives, gems, level = 1, best, stageIndex, stageCores, bankedRunScore;
+        const float StageAcceleration = 0.38f;
 
         void Awake()
         {
-            Application.targetFrameRate = 60;
-            QualitySettings.vSyncCount = 0;
-            Screen.sleepTimeout = SleepTimeout.NeverSleep;
             if (!runner) runner = FindObjectOfType<NeonRunnerController>();
             if (!store) store = FindObjectOfType<NeonCosmeticStore>();
-            if (!audioSettings) audioSettings = FindObjectOfType<NeonAudioSettings>();
-            if (!audioManager) audioManager = FindObjectOfType<NeonAudioManager>();
-            if (!environment) environment = FindObjectOfType<NeonEnvironmentController>();
+            if (store) store.AppearanceChanged += OnAppearanceChanged;
+            if (!track) track = FindObjectOfType<NeonTrackController>();
+            if (!stageEnvironment) stageEnvironment = FindObjectOfType<NeonStageEnvironment>();
+            dynamicMusic = GetComponent<NeonDynamicMusicController>();
+            if (!dynamicMusic) dynamicMusic = gameObject.AddComponent<NeonDynamicMusicController>();
+            dailyChallenges = FindObjectOfType<NeonDailyChallengeManager>();
+            if (!dailyChallenges) dailyChallenges = gameObject.AddComponent<NeonDailyChallengeManager>();
+            if (stageEnvironment) stageEnvironment.Initialize(track);
+            if (runner && !abilities) abilities = runner.GetComponent<NeonRunnerAbilities>();
+            if (runner && !abilities) abilities = runner.gameObject.AddComponent<NeonRunnerAbilities>();
             best = PlayerPrefs.GetInt("neon-sprint-3d-best", 0);
         }
-        void OnApplicationPause(bool paused)
-        {
-            if (paused)
-            {
-                if (IsRunning)
-                {
-                    Pause();
-                    pausedBySystem = true;
-                }
-                return;
-            }
 
-            if (pausedBySystem && IsPaused)
-            {
-                pausedBySystem = false;
-                Resume();
-            }
+        void Start()
+        {
+            if (runner && store) runner.ApplyAppearance(store.Appearance);
         }
 
-        void OnApplicationFocus(bool focused)
+        void OnDestroy()
         {
-            if (!focused && IsRunning)
-            {
-                Pause();
-                pausedBySystem = true;
-            }
-            else if (focused && pausedBySystem && IsPaused)
-            {
-                pausedBySystem = false;
-                Resume();
-            }
+            if (store) store.AppearanceChanged -= OnAppearanceChanged;
         }
 
-        void OnEnable() { if (store) store.AppearanceChanged += ApplyAppearance; }
-        void OnDisable() { if (store) store.AppearanceChanged -= ApplyAppearance; }
-        void ApplyAppearance(RunnerAppearance appearance) { if (runner) runner.ApplyAppearance(appearance); }
-        void Start() { if (runner && store) runner.ApplyAppearance(store.Appearance); if (environment) environment.SetLevel(level); }
+        void OnAppearanceChanged(RunnerAppearance appearance)
+        {
+            if (runner && appearance != null) runner.ApplyAppearance(appearance);
+        }
 
         public void StartRun()
         {
+            if (dailyChallenges) dailyChallenges.RecordActiveDay();
             Clear();
-            if (pursuer) Destroy(pursuer);
-            pursuer = null; pursuerVisual = null; pursuerGuard = null; pursuerDog = null; pursuerDistance = 19f;
-            score = elapsed = 0f; gems = collisionCount = 0; level = 1;
-            lives = startingLives; speed = startSpeed; spawn = .7f;
-            invulnerable = 0f; bootTimer = UnityEngine.Random.Range(180f, 300f);
-            magnetTimer = UnityEngine.Random.Range(95f, 150f); magnetDuration = 0f; magnetActive = false;
-            if (runner) { runner.transform.position = new Vector3(0,0,3); runner.ResetToCenter(); }
-            SetState(State.Running); Publish(true);
+            if (track) track.ResetTrack();
+            score = elapsed = stageElapsed = 0f;
+            dailyDistanceRemainder = 0f;
+                        if (dynamicMusic) { dynamicMusic.SetStage(0); dynamicMusic.SetSpeed(startSpeed, maxSpeed); }
+            gems = 0;
+            stageCores = 0;
+            bankedRunScore = 0;
+            level = 1;
+            stageIndex = 0;
+            if (stageEnvironment) stageEnvironment.SetStage(stageIndex);
+            if (dynamicMusic) { dynamicMusic.SetStage(stageIndex); dynamicMusic.SetSpeed(startSpeed, maxSpeed); }
+            lives = startingLives;
+            speed = startSpeed;
+            spawn = 0.7f;
+            invulnerable = 0f;
+            slowTimer = 0f;
+            if (abilities) abilities.ResetAbilities();
+            if (runner)
+            {
+                runner.track = track;
+                runner.transform.position = new Vector3(track ? track.CenterAt(3f) : 0f, track ? track.HeightAt(3f) : 0f, 3f);
+                runner.ResetToCenter();
+            }
+            SetState(State.Running);
+            Publish();
         }
+
         public void Pause() { if (state == State.Running) SetState(State.Paused); }
         public void Resume() { if (state == State.Paused) SetState(State.Running); }
 
         void Update()
         {
-            float dt = Mathf.Min(Time.deltaTime, .04f);
-            if (state != State.Running) { if (runner) runner.Tick(dt, false); return; }
-            elapsed += dt;
-            invulnerable = Mathf.Max(0f, invulnerable - dt);
-            if (runner) runner.SetDamageFlash(invulnerable > 0f);
-            speed = Mathf.Min(maxSpeed, startSpeed + elapsed * .22f + (level - 1) * .05f);
-            score += dt * speed * 1.35f;
-            int nextLevel = Mathf.FloorToInt(score / 1200f) + 1;
-            if (nextLevel > level)
+            float dt = Mathf.Min(Time.deltaTime, 0.04f);
+            if (state != State.Running)
             {
-                level = nextLevel;
-                if (store) store.UpdateHighestLevel(level);
-                if (environment) environment.SetLevel(level);
-                if (audioManager) audioManager.Play("level");
+                if (runner) runner.Tick(dt, false);
+                return;
             }
+
+            elapsed += dt;
+            stageElapsed += dt;
+            invulnerable = Mathf.Max(0f, invulnerable - dt);
+            if (abilities) abilities.Tick(dt);
+            slowTimer = Mathf.Max(0f, slowTimer - dt);
+            float stageStartSpeed = Mathf.Min(startSpeed + stageIndex * 0.7f, 23f);
+            float stageTargetSpeed = Mathf.Min(maxSpeed + stageIndex * 1.5f, 50f);
+            float normalSpeed = Mathf.Min(stageTargetSpeed, stageStartSpeed + stageElapsed * StageAcceleration);
+            speed = normalSpeed * (slowTimer > 0f ? 0.68f : 1f);
+            score += dt * speed * 1.35f;
+            dailyDistanceRemainder += speed * dt;
+            int wholeMetres = Mathf.FloorToInt(dailyDistanceRemainder);
+            if (wholeMetres > 0 && dailyChallenges) { dailyChallenges.RecordDistance(wholeMetres); dailyDistanceRemainder -= wholeMetres; }
+            if (dynamicMusic) dynamicMusic.SetSpeed(speed, stageTargetSpeed);
+            if (track) track.Advance(speed * dt);
+            if (normalSpeed >= stageTargetSpeed && slowTimer <= 0f && stageCores >= StageCoreTarget)
+            {
+                CompleteStage();
+                stageStartSpeed = Mathf.Min(startSpeed + stageIndex * 0.7f, 23f);
+                stageTargetSpeed = Mathf.Min(maxSpeed + stageIndex * 1.5f, 50f);
+                normalSpeed = stageStartSpeed;
+                speed = normalSpeed;
+            }
+            if (stageEnvironment) stageEnvironment.Tick(speed, dt);
+
+            level = stageIndex + 1;
+
             if (runner) runner.Tick(dt, true);
             spawn -= dt;
             if (spawn <= 0f)
             {
                 SpawnPattern();
-                spawn = Mathf.Max(.95f, 1.55f - elapsed * .007f) + UnityEngine.Random.Range(0f,.48f);
+                spawn = Mathf.Max(0.95f, 1.55f - elapsed * 0.007f) + UnityEngine.Random.Range(0f, 0.48f);
             }
-            bootTimer -= dt;
-            if (bootTimer <= 0f) { Spawn("boot", lanes[UnityEngine.Random.Range(0,3)], -58f, 1.08f); bootTimer = UnityEngine.Random.Range(180f,300f); }
-            magnetTimer -= dt;
-            if (magnetTimer <= 0f) { Spawn("magnet", lanes[UnityEngine.Random.Range(0,3)], -54f, 1.12f); magnetTimer = UnityEngine.Random.Range(95f,150f); }
-            if (magnetActive) { magnetDuration -= dt; if (magnetDuration <= 0f) magnetActive = false; }
+
             TickItems(dt);
-            TickPursuer(dt);
             Publish();
+        }
+
+        void CompleteStage()
+        {
+            // Remove pickups and hazards from the previous environment before building the next stage.
+            // Otherwise old-stage objects can remain visible and collide after the scenery changes.
+            Clear();
+            spawn = 1.0f;
+            BankRunScore();
+            stageIndex++;
+            level = stageIndex + 1;
+            stageElapsed = 0f;
+            stageCores = 0;
+            if (dailyChallenges) dailyChallenges.RecordStages(1);
+            int unlocked = Mathf.Max(UnlockedStage, level);
+            PlayerPrefs.SetInt("neon-unlocked-stage", unlocked);
+            PlayerPrefs.Save();
+            if (store) store.UpdateHighestLevel(level);
+            if (stageEnvironment) stageEnvironment.SetStage(stageIndex);
+            if (dynamicMusic) dynamicMusic.SetStage(stageIndex);
+            StageChanged?.Invoke(level, CurrentStageName);
         }
 
         void SpawnPattern()
         {
-            int pattern = Mathf.FloorToInt(elapsed / 1.75f);
-            int blocked = pattern == 0 ? 0 : pattern == 1 ? 2 : UnityEngine.Random.Range(0,3);
-            string kind = pattern == 0 ? "block" : pattern == 1 ? "barrier" : (UnityEngine.Random.value > .5f ? "block" : "barrier");
+            int laneCount = LaneCount;
+            int blockedLane = UnityEngine.Random.Range(0, laneCount);
             float z = -62f;
-            Spawn(kind, lanes[blocked], z, 0f);
-            // Occasionally add a second, staggered hazard after the opening section.
-            // It occupies a different lane and leaves the third lane available.
-            bool staggeredPair = elapsed > 12f && UnityEngine.Random.value > .78f;
-            int secondBlocked = (blocked + 1) % 3;
-            int gemLane = staggeredPair ? (blocked + 2) % 3 : (blocked + 1 + UnityEngine.Random.Range(0,2)) % 3;
-            if (staggeredPair)
-            {
-                string secondKind = kind == "block" ? "barrier" : "block";
-                Spawn(secondKind, lanes[secondBlocked], z - 10.5f, 0f);
-            }
-            if (UnityEngine.Random.value > .22f)
-            {
-                Spawn("gem", lanes[gemLane], z - 1f, 1.15f);
-                if (UnityEngine.Random.value > .48f) Spawn("gem", lanes[gemLane], z - 4.2f, 1.15f);
-                if (UnityEngine.Random.value > .65f) Spawn("gem", lanes[gemLane], z - 7.4f, 1.15f);
-                if (staggeredPair && UnityEngine.Random.value > .45f)
-                    Spawn("gem", lanes[gemLane], z - 11.8f, 1.15f);
-            }
-            if (!staggeredPair && UnityEngine.Random.value > .82f)
-            {
-                int sideLane = (blocked + 2) % 3;
-                Spawn("gem", lanes[sideLane], z - 2.5f, 1.15f);
-                Spawn("gem", lanes[sideLane], z - 5.5f, 1.15f);
-            }
+            Spawn("block", LaneOffset(blockedLane), z, 0.7f);
+            int gemLane = (blockedLane + 1 + UnityEngine.Random.Range(0, laneCount - 1)) % laneCount;
+            // Every pattern includes a reachable crystal line. Stage completion requires
+            // five collected cores, so making the reward optional could stall progression
+            // for long stretches when several patterns roll without crystals.
+            for (int i = 0; i < 3; i++)
+                Spawn("gem", LaneOffset(gemLane), z - 1f - i * 3.2f, 1.15f);
+            if (UnityEngine.Random.value > 0.68f)
+                Spawn("barrier", LaneOffset((blockedLane + 2) % laneCount), z - 15f, 0.45f);
+            float specialRoll = UnityEngine.Random.value;
+            if (specialRoll > 0.975f) Spawn("flight", LaneOffset(UnityEngine.Random.Range(0, laneCount)), z - 38f, 1.15f);
+            else if (specialRoll > 0.94f) Spawn("longjump", LaneOffset(UnityEngine.Random.Range(0, laneCount)), z - 32f, 1.05f);
+            else if (specialRoll > 0.87f) Spawn(UnityEngine.Random.value > 0.5f ? "magnet" : "shoes", LaneOffset(UnityEngine.Random.Range(0, laneCount)), z - 24f, 1.05f);
         }
 
         void Spawn(string kind, float x, float z, float y)
         {
-            GameObject item = GetPooledItem(kind);
-            item.name = kind;
-            item.transform.SetPositionAndRotation(new Vector3(x, y, z), Quaternion.identity);
-            item.SetActive(true);
-            items.Add(new Item { go = item, kind = kind });
-        }
+            bool orb = kind == "gem" || kind == "magnet" || kind == "flight" || kind == "longjump";
+            GameObject go = GameObject.CreatePrimitive(orb ? PrimitiveType.Sphere : PrimitiveType.Cube);
+            go.name = kind;
+            go.transform.position = new Vector3((track ? track.CenterAt(z) : 0f) + x, (track ? track.HeightAt(z) : 0f) + y, z);
 
-        GameObject GetPooledItem(string kind)
-        {
-            if (itemPools.TryGetValue(kind, out Stack<GameObject> pool))
-            {
-                while (pool.Count > 0)
-                {
-                    GameObject pooled = pool.Pop();
-                    if (pooled) return pooled;
-                }
-            }
+            if (kind == "gem") go.transform.localScale = Vector3.one * 0.38f;
+            else if (kind == "magnet" || kind == "flight" || kind == "longjump") go.transform.localScale = Vector3.one * 0.62f;
+            else if (kind == "shoes") go.transform.localScale = new Vector3(0.72f, 0.42f, 0.85f);
+            else if (kind == "block") go.transform.localScale = new Vector3(1.1f, 1.36f, 0.93f);
+            else go.transform.localScale = new Vector3(1.37f, 0.65f, 0.73f);
 
-            return CreateItemVisual(kind);
-        }
+            var renderer = go.GetComponent<Renderer>();
+            if (renderer)
+                renderer.sharedMaterial = GetSharedMaterial(kind);
 
-        GameObject CreateItemVisual(string kind)
-        {
-            PrimitiveType type = kind == "gem" || kind == "magnet" ? PrimitiveType.Sphere : PrimitiveType.Cube;
-            GameObject item = GameObject.CreatePrimitive(type);
-            item.name = kind;
-            item.transform.localScale =
-                kind == "gem" ? Vector3.one * .38f :
-                kind == "block" ? new Vector3(1.1f,1.36f,.93f) :
-                kind == "barrier" ? new Vector3(1.37f,.65f,.73f) :
-                kind == "boot" ? new Vector3(.55f,.32f,.72f) : Vector3.one * .58f;
-
-            Material material =
-                kind == "gem" ? SharedMaterial(ref gemMaterial,new Color(1f,.75f,.2f),.35f) :
-                kind == "block" ? SharedMaterial(ref blockMaterial,new Color(.9f,.15f,.5f),.25f) :
-                kind == "barrier" ? SharedMaterial(ref barrierMaterial,new Color(.2f,.8f,1f),.35f) :
-                kind == "boot" ? SharedMaterial(ref bootMaterial,new Color(.25f,.75f,.55f),.4f) :
-                SharedMaterial(ref magnetMaterial,new Color(.7f,.3f,1f),.55f);
-            Renderer renderer = item.GetComponent<Renderer>();
-            if (renderer && material) renderer.sharedMaterial = material;
-            Collider collider = item.GetComponent<Collider>();
+            var collider = go.GetComponent<Collider>();
             if (collider) Destroy(collider);
-
-            if (kind == "block")
-            {
-                Material accent = SharedMaterial(ref hazardAccentMaterial, new Color(1f,.78f,.24f), .45f);
-                AddObstacleDetail(item.transform, "HazardWarningBand", new Vector3(0f,.12f,.49f), new Vector3(.82f,.16f,.035f), accent);
-                AddObstacleDetail(item.transform, "HazardSideLightL", new Vector3(-.43f,0f,.49f), new Vector3(.07f,.92f,.035f), accent);
-                AddObstacleDetail(item.transform, "HazardSideLightR", new Vector3(.43f,0f,.49f), new Vector3(.07f,.92f,.035f), accent);
-            }
-            else if (kind == "barrier")
-            {
-                Material accent = SharedMaterial(ref hazardAccentMaterial, new Color(1f,.78f,.24f), .45f);
-                AddObstacleDetail(item.transform, "BarrierSupportL", new Vector3(-.53f,-.57f,0f), new Vector3(.13f,.62f,.16f), barrierMaterial);
-                AddObstacleDetail(item.transform, "BarrierSupportR", new Vector3(.53f,-.57f,0f), new Vector3(.13f,.62f,.16f), barrierMaterial);
-                AddObstacleDetail(item.transform, "BarrierReflector", new Vector3(0f,.02f,.38f), new Vector3(.92f,.13f,.035f), accent);
-            }
-            return item;
+            var stageVisual = go.AddComponent<NeonStageObstacleVisual>();
+            stageVisual.Configure(kind, stageIndex);
+            items.Add(new Item { go = go, kind = kind, laneOffset = x, heightOffset = y,
+                previousZ = z, previousX = go.transform.position.x });
         }
 
-        void AddObstacleDetail(Transform parent, string name, Vector3 position, Vector3 scale, Material material)
+        Material GetSharedMaterial(string kind)
         {
-            GameObject detail = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            detail.name = name;
-            detail.transform.SetParent(parent, false);
-            detail.transform.localPosition = position;
-            detail.transform.localScale = scale;
-            Renderer renderer = detail.GetComponent<Renderer>();
-            if (renderer && material) renderer.sharedMaterial = material;
-            Collider collider = detail.GetComponent<Collider>();
-            if (collider) Destroy(collider);
-        }
+            if (SharedMaterials.TryGetValue(kind, out Material cached) && cached)
+                return cached;
 
-        static Material SharedMaterial(ref Material cached, Color color, float glow)
-        {
-            if (cached) return cached;
             Shader shader = Shader.Find("Standard");
-            if (shader == null) shader = Shader.Find("Universal Render Pipeline/Lit");
-            if (shader == null) return null;
-            cached = new Material(shader); cached.color = color;
-            if (cached.HasProperty("_EmissionColor"))
-            {
-                cached.EnableKeyword("_EMISSION");
-                cached.SetColor("_EmissionColor", color * glow);
-            }
-            return cached;
+            if (!shader)
+                shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (!shader)
+                return null;
+
+            var material = new Material(shader);
+            material.name = "Neon_" + kind;
+            material.color = kind == "gem" ? new Color(1f, 0.75f, 0.2f)
+                : kind == "magnet" ? new Color(0.2f, 0.85f, 1f)
+                : kind == "flight" ? new Color(0.65f, 0.45f, 1f)
+                : kind == "longjump" ? new Color(1f, 0.45f, 0.15f)
+                : kind == "shoes" ? new Color(0.3f, 1f, 0.55f)
+                : new Color(0.9f, 0.15f, 0.5f);
+            SharedMaterials[kind] = material;
+            return material;
         }
 
         void TickItems(float dt)
         {
+            float playerX = runner ? runner.transform.position.x : 0f;
+            float playerY = runner ? runner.transform.position.y : 0f;
+            float playerGround = track ? track.HeightAt(3f) : 0f;
+            float playerJumpHeight = playerY - playerGround;
+
             for (int i = items.Count - 1; i >= 0; i--)
             {
                 Item item = items[i];
                 if (!item.go) { items.RemoveAt(i); continue; }
-                Transform t = item.go.transform;
-                t.position += Vector3.forward * speed * dt;
-                if (item.kind == "gem" || item.kind == "boot" || item.kind == "magnet")
-                    t.Rotate(Vector3.up, 150f * dt, Space.World);
-                float px = runner ? runner.transform.position.x : 0f;
-                float py = runner ? runner.transform.position.y : 0f;
-                float zDistance = Mathf.Abs(t.position.z - 3f);
-                bool laneMatch = Mathf.Abs(t.position.x - px) < .9f;
-                if (!item.used && item.kind == "gem" && magnetActive && t.position.z < 3.7f && t.position.z > -22f)
-                    laneMatch = true;
-                if (!item.used && zDistance < (magnetActive && item.kind == "gem" ? 22f : .75f) && laneMatch)
+
+                Transform itemTransform = item.go.transform;
+                float previousZ = item.previousZ;
+                float previousX = item.previousX;
+                itemTransform.position += Vector3.forward * speed * dt;
+                if (track)
                 {
-                    if (item.kind == "gem" && (magnetActive || Mathf.Abs(t.position.y - (py + 1.05f)) < 1f))
+                    Vector3 itemPosition = itemTransform.position;
+                    itemPosition.x = track.CenterAt(itemPosition.z) + item.laneOffset;
+                    itemPosition.y = track.HeightAt(itemPosition.z) + item.heightOffset;
+                    itemTransform.position = itemPosition;
+                }
+                float currentZ = itemTransform.position.z;
+                float currentX = itemTransform.position.x;
+                float dz = Mathf.Abs(currentZ - 3f);
+                float dx = Mathf.Abs(currentX - playerX);
+                bool crossedPlayer = previousZ <= 3f && currentZ >= 3f;
+                float crossingX = currentX;
+                if (crossedPlayer && currentZ > previousZ)
+                {
+                    float crossingT = Mathf.Clamp01((3f - previousZ) / (currentZ - previousZ));
+                    crossingX = Mathf.Lerp(previousX, currentX, crossingT);
+                }
+                float crossingDx = Mathf.Abs(crossingX - playerX);
+                bool magnetPull = item.kind == "gem" && abilities && abilities.MagnetActive
+                    && dz < 10f && dx < 6f;
+                // Test the interpolated position at the exact player-depth crossing. This avoids
+                // missing pickups or hazards when a fast item travels several metres per frame.
+                bool contact = (crossedPlayer && crossingDx < 1.05f) || magnetPull;
+
+                if (!item.used && contact)
+                {
+                    if (item.kind == "gem" && (magnetPull || Mathf.Abs(item.heightOffset - (playerJumpHeight + 1.05f)) < 1f))
                     {
-                        item.used = true; gems++; score += 50f;
-                        if (store) store.AddEarnedCrystals(1);
-                        if (audioManager) audioManager.Play("gem");
-                        Remove(i); continue;
+                        CollectGem(i);
+                        continue;
                     }
-                    if (item.kind == "boot" && Mathf.Abs(t.position.y - (py + 1.05f)) < 1.2f)
+
+                    if (item.kind == "magnet")
+                    {
+                        if (abilities) abilities.ActivateMagnet();
+                        Remove(i);
+                        continue;
+                    }
+
+                    if (item.kind == "shoes")
+                    {
+                        if (abilities) abilities.ActivateShoeShield();
+                        invulnerable = Mathf.Max(invulnerable, 5f);
+                        Remove(i);
+                        continue;
+                    }
+
+                    if (item.kind == "longjump")
+                    {
+                        if (abilities) abilities.ActivateLongJump();
+                        Remove(i);
+                        continue;
+                    }
+
+                    if (item.kind == "flight")
+                    {
+                        if (abilities) abilities.ActivateFlight();
+                        Remove(i);
+                        continue;
+                    }
+
+                    if (item.kind == "block" && playerJumpHeight < 1.45f && invulnerable <= 0f)
                     {
                         item.used = true;
-                        if (runner) runner.BoostJump();
-                        if (audioManager) audioManager.Play("pickup");
-                        score += 100f; Remove(i); continue;
+                        Hit();
                     }
-                    if (item.kind == "magnet" && Mathf.Abs(t.position.y - (py + 1.05f)) < 1.2f)
-                    {
-                        item.used = true; magnetActive = true; magnetDuration = 12f;
-                        if (audioManager) audioManager.Play("pickup");
-                        Remove(i); continue;
-                    }
-                    if (item.kind == "block" || item.kind == "barrier")
+                    else if (item.kind == "barrier" && playerJumpHeight < 0.82f
+                        && !(abilities && abilities.IsSliding) && invulnerable <= 0f)
                     {
                         item.used = true;
-                        bool obstacleHit = item.kind == "block" ? py < .88f : !runner || !runner.IsSliding;
-                        if (obstacleHit && invulnerable <= 0f) Hit();
+                        Hit();
                     }
                 }
-                if (t.position.z > 5f) Remove(i);
+
+                item.previousZ = itemTransform.position.z;
+                item.previousX = itemTransform.position.x;
+                if (itemTransform.position.z > 5f) Remove(i);
             }
         }
 
-        void CreatePursuer()
+        void CollectGem(int index)
         {
-            if (pursuer) return;
-            pursuer = new GameObject("GuardAndDogChase");
-            pursuerVisual = pursuer.transform;
-            var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            body.name = "Guard"; body.transform.SetParent(pursuerVisual,false);
-            pursuerGuard = body.transform;
-            body.transform.localPosition = new Vector3(0,.85f,-.4f);
-            body.transform.localScale = new Vector3(.65f,.9f,.55f);
-            var renderer = body.GetComponent<Renderer>();
-            if (renderer) renderer.sharedMaterial = SharedMaterial(ref guardMaterial,new Color(.16f,.2f,.27f),.12f);
-            var dog = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            dog.name = "Dog"; dog.transform.SetParent(pursuerVisual,false);
-            pursuerDog = dog.transform;
-            dog.transform.localPosition = new Vector3(.72f,.32f,.2f);
-            dog.transform.localScale = new Vector3(.42f,.38f,.62f);
-            if (renderer && dog.GetComponent<Renderer>()) dog.GetComponent<Renderer>().sharedMaterial = renderer.sharedMaterial;
-            foreach (Collider c in pursuer.GetComponentsInChildren<Collider>()) Destroy(c);
-        }
-
-        void TickPursuer(float dt)
-        {
-            if (!pursuer) return;
-            pursuerDistance = Mathf.MoveTowards(pursuerDistance, 5.5f, dt * (.16f + collisionCount * .16f));
-            Vector3 target = runner ? runner.transform.position + new Vector3(0,0,-pursuerDistance) : new Vector3(0,0,-pursuerDistance);
-            pursuer.transform.position = Vector3.Lerp(pursuer.transform.position,target,1f-Mathf.Exp(-3f*dt));
-            if (pursuerVisual) pursuerVisual.localRotation = Quaternion.Euler(0,Mathf.Sin(elapsed*7f)*2f,0);
-            // Lightweight chase animation: keep the pursuers visibly running without
-            // creating per-frame objects or requiring a heavyweight animation rig.
-            if (pursuerGuard)
-            {
-                Vector3 guardPose = pursuerGuard.localPosition;
-                guardPose.y = .85f + Mathf.Abs(Mathf.Sin(elapsed * 11f)) * .09f;
-                pursuerGuard.localPosition = guardPose;
-                pursuerGuard.localRotation = Quaternion.Euler(Mathf.Sin(elapsed * 11f) * 5f, 0f, 0f);
-            }
-            if (pursuerDog)
-            {
-                Vector3 dogPose = pursuerDog.localPosition;
-                dogPose.y = .32f + Mathf.Abs(Mathf.Sin(elapsed * 15f + .7f)) * .13f;
-                pursuerDog.localPosition = dogPose;
-                pursuerDog.localRotation = Quaternion.Euler(Mathf.Sin(elapsed * 15f) * 8f, Mathf.Sin(elapsed * 5f) * 9f, 0f);
-            }
+            gems++;
+            stageCores++;
+            score += 50f;
+            if (store) store.AddEarnedCrystals(1);
+            if (dailyChallenges) dailyChallenges.RecordGems(1);
+            Remove(index);
         }
 
         void Hit()
         {
-            if (audioSettings) audioSettings.Vibrate();
-            lives--; collisionCount++; invulnerable = 1.25f;
-            if (audioManager) audioManager.Play(lives <= 0 ? "over" : "hit");
-            score = Mathf.Max(0f,score-100f);
-            CreatePursuer();
+            lives = Mathf.Max(0, lives - 1);
+            invulnerable = 1.35f;
+            score = Mathf.Max(0f, score - 100f);
+            // First collision slows the runner briefly; the second ends the run.
+            slowTimer = lives > 0 ? 2.8f : 0f;
             if (lives <= 0)
             {
-                best = Mathf.Max(best,Mathf.FloorToInt(score));
-                PlayerPrefs.SetInt("neon-sprint-3d-best",best); PlayerPrefs.Save();
+                BankRunScore();
+                int completedScore = Mathf.FloorToInt(score);
+                int previousBest = best;
+                best = Mathf.Max(best, completedScore);
+                if (best > previousBest)
+                {
+#if UNITY_ANDROID && !UNITY_EDITOR
+                    var notificationManager = FindObjectOfType<NeonNotificationManager>();
+                    if (notificationManager != null) notificationManager.NotifyNewRecord(best);
+#endif
+                }
+                if (dailyChallenges) dailyChallenges.SubmitRun(completedScore);
+                PlayerPrefs.SetInt("neon-sprint-3d-best", best);
+                PlayerPrefs.Save();
                 SetState(State.Over);
             }
         }
-        void ReleaseItem(GameObject item, string kind)
+
+        void BankRunScore()
         {
-            if (!item) return;
-            item.SetActive(false);
-            item.transform.rotation = Quaternion.identity;
-            if (!itemPools.TryGetValue(kind, out Stack<GameObject> pool))
-            {
-                pool = new Stack<GameObject>();
-                itemPools.Add(kind, pool);
-            }
-            pool.Push(item);
+            int current=Mathf.Max(0,Mathf.FloorToInt(score));
+            int earned=Mathf.Max(0,current-bankedRunScore);
+            if(earned>0&&store)store.RecordRunScore(earned);
+            bankedRunScore=current;
         }
 
         void Remove(int index)
         {
-            Item item = items[index];
-            ReleaseItem(item.go, item.kind);
+            if (items[index].go) Destroy(items[index].go);
             items.RemoveAt(index);
         }
 
         void Clear()
         {
-            foreach (Item item in items) ReleaseItem(item.go, item.kind);
+            foreach (Item item in items)
+                if (item.go) Destroy(item.go);
             items.Clear();
         }
-        void SetState(State value) { state = value; StateChanged?.Invoke(value); }
-        void Publish(bool force = false)
+
+        void SetState(State next)
         {
-            int currentScore = Mathf.FloorToInt(score);
-            if (!force && currentScore == publishedScore && gems == publishedGems && lives == publishedLives) return;
-            publishedScore = currentScore;
-            publishedGems = gems;
-            publishedLives = lives;
-            HudChanged?.Invoke(currentScore, gems, lives);
+            if (state == next) return;
+            state = next;
+            if (dynamicMusic) dynamicMusic.SetRunState(state == State.Running);
+            StateChanged?.Invoke(state);
         }
+
+        void Publish() { HudChanged?.Invoke(Mathf.FloorToInt(score), gems, lives); }
     }
 }
