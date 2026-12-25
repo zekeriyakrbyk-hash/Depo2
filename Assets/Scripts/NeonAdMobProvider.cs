@@ -36,8 +36,7 @@ namespace NeonSprint
 #if UNITY_ANDROID && !UNITY_EDITOR
             var requestConfiguration = new RequestConfiguration
             {
-                TagForChildDirectedTreatment = TagForChildDirectedTreatment.True,
-                TagForUnderAgeOfConsent = TagForUnderAgeOfConsent.True,
+                AgeRestrictedTreatment = AgeRestrictedTreatment.Child,
                 MaxAdContentRating = MaxAdContentRating.G
             };
             MobileAds.SetRequestConfiguration(requestConfiguration);
