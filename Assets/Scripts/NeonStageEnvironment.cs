@@ -133,24 +133,24 @@ namespace NeonSprint
             {
                 float z = -100f + i * 8f;
                 float h = 7f + (i % 4) * 2.6f;
-                AddProp(PrimitiveType.Cube, -8.2f, z, h * .5f, new Vector3(4f,h,7f), facadeMaterial, "City_Block");
-                AddProp(PrimitiveType.Cube, 8.2f, z - 4f, h * .55f, new Vector3(4f,h + 2f,7f), accentFacadeMaterial, "City_Block");
+                AddProp(PrimitiveType.Cube, -12.2f, z, h * .5f, new Vector3(7f,h,7.6f), facadeMaterial, "City_Block");
+                AddProp(PrimitiveType.Cube, 12.2f, z - 4f, h * .55f, new Vector3(7f,h + 2f,7.6f), accentFacadeMaterial, "City_Block");
                 for (int floor = 0; floor < 3; floor++)
                 {
                     for (int window = 0; window < 3; window++)
                     {
                         float wz = z - 2f + window * 2f;
-                        AddProp(PrimitiveType.Cube, -5.98f, wz, 1.2f + floor * 2.3f,
+                        AddProp(PrimitiveType.Cube, -8.62f, wz, 1.2f + floor * 2.3f,
                             new Vector3(.10f,.75f,.82f), windowMaterial, "City_Window_Lit");
-                        AddProp(PrimitiveType.Cube, 5.98f, wz - 4f, 1.3f + floor * 2.4f,
+                        AddProp(PrimitiveType.Cube, 8.62f, wz - 4f, 1.3f + floor * 2.4f,
                             new Vector3(.10f,.75f,.82f), windowMaterial, "City_Window_Lit");
                     }
                 }
                 if (i % 2 == 0)
                 {
-                    AddProp(PrimitiveType.Cylinder, -5.45f, z, 2.3f, new Vector3(.09f,2.3f,.09f), materialsAccent, "Street_Lamp");
-                    AddProp(PrimitiveType.Cube, -5.45f, z, 4.55f, new Vector3(.10f,2.1f,.10f), materialsAccent, "Street_Lamp_Arm");
-                    Transform lampGlow = AddProp(PrimitiveType.Sphere, -5.45f, z - .8f, 4.7f, new Vector3(.42f,.22f,.42f), windowMaterial, "Street_Lamp_Glow");
+                    AddProp(PrimitiveType.Cylinder, -6.15f, z, 2.3f, new Vector3(.09f,2.3f,.09f), materialsAccent, "Street_Lamp");
+                    AddProp(PrimitiveType.Cube, -6.15f, z, 4.55f, new Vector3(.10f,2.1f,.10f), materialsAccent, "Street_Lamp_Arm");
+                    Transform lampGlow = AddProp(PrimitiveType.Sphere, -6.15f, z - .8f, 4.7f, new Vector3(.42f,.22f,.42f), windowMaterial, "Street_Lamp_Glow");
                     var lamp = new GameObject("Street_Lamp_PointLight").AddComponent<Light>();
                     lamp.transform.SetParent(lampGlow, false);
                     lamp.type = LightType.Point;
