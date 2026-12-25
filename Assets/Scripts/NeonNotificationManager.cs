@@ -107,13 +107,6 @@ namespace NeonSprint
             }
         }
 
-        void RefreshSchedule()
-        {
-            CancelReminders();
-            if (!IsEnabled || !HasPermission || DoNotDisturbAllDay) return;
-            ScheduleDailyReminders();
-        }
-
         bool IsQuietTime(DateTime time)
         {
             if (!QuietHoursEnabled) return false;
@@ -240,6 +233,15 @@ namespace NeonSprint
             RefreshSchedule();
         }
 #endif
+
+        void RefreshSchedule()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            CancelReminders();
+            if (!IsEnabled || !HasPermission || DoNotDisturbAllDay) return;
+            ScheduleDailyReminders();
+#endif
+        }
 
         void CancelReminders()
         {
