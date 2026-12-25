@@ -7,7 +7,7 @@ namespace NeonSprint
 {
     /// <summary>
     /// Google Mobile Ads adapter. Uses Google's test units only; no production ad IDs are embedded.
-    /// The game's broad/family audience is treated as child-directed and under-age-of-consent.
+    /// The game's broad/family audience receives child-directed ad treatment and a G content rating.
     /// </summary>
     public sealed class NeonAdMobProvider : MonoBehaviour, INeonAdProvider
     {
