@@ -35,11 +35,41 @@ namespace NeonSprint
             if (radio == null) radio = gameObject.AddComponent<NeonRadioManager>();
             radio.StatusChanged += OnRadioStatus;
             radio.StationsLoaded += OnStations;
+            if (game != null) game.StateChanged += OnGameStateChanged;
         }
 
         void OnDestroy()
         {
             if (radio != null) { radio.StatusChanged -= OnRadioStatus; radio.StationsLoaded -= OnStations; }
+            if (game != null) game.StateChanged -= OnGameStateChanged;
+        }
+
+        void OnGameStateChanged(NeonGameManager.State state)
+        {
+            if (state != NeonGameManager.State.Over) return;
+
+            // Keep full-screen ads at a natural break, no more than once every three runs
+            // and at most three times per local day.
+            string today = DateTime.Now.ToString("yyyy-MM-dd");
+            const string dateKey = "neon-interstitial-date";
+            const string countKey = "neon-interstitial-daily-count";
+            const string runKey = "neon-interstitial-run-count";
+            if (PlayerPrefs.GetString(dateKey, "") != today)
+            {
+                PlayerPrefs.SetString(dateKey, today);
+                PlayerPrefs.SetInt(countKey, 0);
+            }
+
+            int completedRuns = PlayerPrefs.GetInt(runKey, 0) + 1;
+            PlayerPrefs.SetInt(runKey, completedRuns);
+            int shownToday = PlayerPrefs.GetInt(countKey, 0);
+            if (completedRuns % 3 == 0 && shownToday < 3 && monetization != null)
+            {
+                PlayerPrefs.SetInt(countKey, shownToday + 1);
+                PlayerPrefs.Save();
+                monetization.ShowInterstitial();
+            }
+            else PlayerPrefs.Save();
         }
 
         void OnRadioStatus(string value) { notice = value; }
