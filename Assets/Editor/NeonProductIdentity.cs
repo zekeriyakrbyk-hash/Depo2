@@ -4,7 +4,7 @@ using UnityEditor.Build.Reporting;
 using UnityEngine;
 
 /// <summary>
-/// Enforces the public Android identity before every Unity build.
+/// Enforces the Android identity and broad device compatibility before every Unity build.
 /// Keep the package ID and signing configuration stable for Play Store updates.
 /// </summary>
 [InitializeOnLoad]
@@ -13,6 +13,9 @@ public sealed class NeonProductIdentity : IPreprocessBuildWithReport
     public const string OfficialGameName = "Neon Sprint 3D";
     public const string OfficialAndroidPackageId = "com.neonsprint.threed";
     public const int OfficialAndroidVersionCode = 38;
+    public const AndroidSdkVersions MinimumAndroidVersion = AndroidSdkVersions.AndroidApiLevel26;
+    public const AndroidArchitecture SupportedAndroidArchitectures =
+        AndroidArchitecture.ARMv7 | AndroidArchitecture.ARM64;
 
     static NeonProductIdentity()
     {
@@ -21,7 +24,7 @@ public sealed class NeonProductIdentity : IPreprocessBuildWithReport
 
     public int callbackOrder => -1000;
 
-    [MenuItem("Tools/Neon Sprint 3D/Apply Official Game Identity")]
+    [MenuItem("Tools/Neon Sprint 3D/Apply Official Android Settings")]
     public static void ApplyOfficialIdentity()
     {
         if (PlayerSettings.productName != OfficialGameName)
@@ -41,23 +44,43 @@ public sealed class NeonProductIdentity : IPreprocessBuildWithReport
             PlayerSettings.Android.bundleVersionCode = OfficialAndroidVersionCode;
             Debug.Log("[Neon Sprint 3D] Android versionCode set to: " + OfficialAndroidVersionCode);
         }
+
+        if (PlayerSettings.Android.minSdkVersion != MinimumAndroidVersion)
+        {
+            PlayerSettings.Android.minSdkVersion = MinimumAndroidVersion;
+            Debug.Log("[Neon Sprint 3D] Android minimum SDK set to API 26 to preserve the project's stated baseline.");
+        }
+
+        if (PlayerSettings.Android.targetArchitectures != SupportedAndroidArchitectures)
+        {
+            PlayerSettings.Android.targetArchitectures = SupportedAndroidArchitectures;
+            Debug.Log("[Neon Sprint 3D] Android architectures enabled: ARMv7 + ARM64.");
+        }
     }
 
     public void OnPreprocessBuild(BuildReport report)
     {
-        if (report.summary.platform == BuildTarget.Android)
-        {
-            ApplyOfficialIdentity();
+        if (report.summary.platform != BuildTarget.Android)
+            return;
 
-            if (PlayerSettings.productName != OfficialGameName ||
-                PlayerSettings.GetApplicationIdentifier(BuildTargetGroup.Android) != OfficialAndroidPackageId ||
-                PlayerSettings.Android.bundleVersionCode != OfficialAndroidVersionCode)
-            {
-                throw new BuildFailedException(
-                    "Android identity mismatch. Expected name '" + OfficialGameName +
-                    "', package '" + OfficialAndroidPackageId +
-                    "', and versionCode " + OfficialAndroidVersionCode + ".");
-            }
+        ApplyOfficialIdentity();
+
+        bool identityValid =
+            PlayerSettings.productName == OfficialGameName &&
+            PlayerSettings.GetApplicationIdentifier(BuildTargetGroup.Android) == OfficialAndroidPackageId &&
+            PlayerSettings.Android.bundleVersionCode == OfficialAndroidVersionCode;
+
+        bool compatibilityValid =
+            PlayerSettings.Android.minSdkVersion == MinimumAndroidVersion &&
+            PlayerSettings.Android.targetArchitectures == SupportedAndroidArchitectures;
+
+        if (!identityValid || !compatibilityValid)
+        {
+            throw new BuildFailedException(
+                "Android build settings did not match Neon Sprint 3D requirements. " +
+                "Expected package " + OfficialAndroidPackageId +
+                ", versionCode " + OfficialAndroidVersionCode +
+                ", minimum API 26, and ARMv7 + ARM64 architectures.");
         }
     }
 }
