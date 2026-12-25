@@ -166,7 +166,7 @@ namespace NeonSprint
             if (spawn <= 0f)
             {
                 SpawnPattern();
-                spawn = Mathf.Max(0.95f, 1.55f - elapsed * 0.007f) + UnityEngine.Random.Range(0f, 0.48f);
+                spawn = Mathf.Clamp(26f / Mathf.Max(12f, speed), 0.62f, 1.55f) + UnityEngine.Random.Range(0f, 0.18f);
             }
 
             TickItems(dt);
@@ -198,7 +198,7 @@ namespace NeonSprint
         {
             int laneCount = LaneCount;
             int blockedLane = UnityEngine.Random.Range(0, laneCount);
-            float z = -62f;
+            float z = -48f;
 
             // Two separated hazards make each wave feel fuller while leaving at least
             // one clear route for the player and a guaranteed crystal line.
