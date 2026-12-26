@@ -3,38 +3,46 @@ using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// Requests Unity Editor to persist the project's official Android PlayerSettings,
-/// then verifies whether Unity has generated ProjectSettings/ProjectSettings.asset.
-/// This script deliberately does not read, write, reset, or replace keystore credentials.
+/// Applies the project's official Android identity through Unity PlayerSettings,
+/// then checks for Unity's own serialized ProjectSettings.asset file.
+/// Does not create guessed YAML and never changes keystore credentials.
 /// </summary>
 public static class NeonProjectSettingsAssetBootstrap
 {
-    const string ProjectSettingsAssetPath = "ProjectSettings/ProjectSettings.asset";
+    private const string ProjectSettingsAssetPath = "ProjectSettings/ProjectSettings.asset";
 
     [MenuItem("Tools/Neon Sprint 3D/Create or Verify Project Settings Asset")]
     public static void CreateOrVerify()
     {
-        // Reuse the project's single source of truth for product/package/version/API settings.
-        NeonProductIdentity.ApplyOfficialIdentity();
+        // Assign the complete, known identity through Unity's API. Unity Editor,
+        // not this script, owns serialization of ProjectSettings.asset.
+        PlayerSettings.productName = NeonProductIdentity.OfficialGameName;
+        PlayerSettings.SetApplicationIdentifier(
+            BuildTargetGroup.Android,
+            NeonProductIdentity.OfficialAndroidPackageId);
+        PlayerSettings.bundleVersion = NeonProductIdentity.OfficialVersionName;
+        PlayerSettings.Android.bundleVersionCode = NeonProductIdentity.OfficialAndroidVersionCode;
+        PlayerSettings.Android.minSdkVersion = NeonProductIdentity.MinimumAndroidVersion;
+        PlayerSettings.Android.targetArchitectures = NeonProductIdentity.SupportedAndroidArchitectures;
 
-        // Save imported/modified Unity assets. PlayerSettings themselves are serialized by
-        // Unity Editor into ProjectSettings; no hand-written YAML is generated here.
+        // Save normal assets and allow the Editor to process the PlayerSettings changes.
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
 
         EditorApplication.delayCall += VerifyAfterEditorSave;
-        Debug.Log("[Neon Sprint 3D] Official PlayerSettings were applied. Unity Editor will now be checked for its native ProjectSettings asset.");
+        Debug.Log("[Neon Sprint 3D] Official PlayerSettings were assigned. Unity Editor must serialize its native project settings; keystore settings were not read or changed.");
     }
 
-    static void VerifyAfterEditorSave()
+    private static void VerifyAfterEditorSave()
     {
         string fullPath = Path.GetFullPath(ProjectSettingsAssetPath);
+
         if (File.Exists(fullPath))
         {
-            Debug.Log("[Neon Sprint 3D] VERIFIED: Unity's native ProjectSettings/ProjectSettings.asset exists. Package identity and version values were applied by NeonProductIdentity. Android signing credentials were not changed.");
+            Debug.Log("[Neon Sprint 3D] VERIFIED: ProjectSettings/ProjectSettings.asset exists. Package ID, version and Android compatibility settings were applied. Signing credentials were not changed.");
             return;
         }
 
-        Debug.LogError("[Neon Sprint 3D] ProjectSettings/ProjectSettings.asset is still missing. This script will not fabricate Unity's serialized settings file. Open the project in the matching Unity Editor, open Edit > Project Settings > Player, confirm the Neon Sprint 3D Android identity, then close Unity normally so the Editor can serialize its native project settings. Do not change Publishing Settings or keystore fields.");
+        Debug.LogError("[Neon Sprint 3D] ProjectSettings.asset is still absent. This script will not fabricate Unity YAML. Open Edit > Project Settings > Player, confirm the settings, then close Unity normally to let the Editor write its native settings file. Do not change Publishing Settings or keystore fields.");
     }
 }
