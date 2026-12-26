@@ -6,7 +6,7 @@ using UnityEditor.Build.Reporting;
 using UnityEngine;
 
 [InitializeOnLoad]
-public static class NeonAndroidLauncherIconSetup : IPreprocessBuildWithReport
+public class NeonAndroidLauncherIconSetup : IPreprocessBuildWithReport
 {
     const string Folder = "Assets/Art/AppIcon";
     const string BackgroundPath = Folder + "/NeonIconBackground.png";
