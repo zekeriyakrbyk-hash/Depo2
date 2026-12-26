@@ -1,0 +1,2 @@
+# Custom Proguard rule for legacy Google Mobile Ads bridge classes when Next-Gen SDK is enabled.
+-dontwarn com.google.android.gms.ads.**
