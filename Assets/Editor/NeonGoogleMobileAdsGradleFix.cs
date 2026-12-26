@@ -108,8 +108,7 @@ public sealed class NeonGoogleMobileAdsGradleFix : IPostGenerateGradleAndroidPro
     static void EnsureGoogleMavenRepository(string unityLibraryPath)
     {
         // The GMA Next-Gen SDK is hosted in Google's Maven repository.
-        // Unity's generated settings.gradle may use centralized repositories,
-        // so adding the dependency to unityLibrary alone is not sufficient.
+        // Add it to centralized repositories so the generated dependency resolves.
         string gradleRoot = Directory.GetParent(
             Path.GetFullPath(unityLibraryPath)).FullName;
         string settingsPath = Path.Combine(gradleRoot, "settings.gradle");
@@ -122,35 +121,46 @@ public sealed class NeonGoogleMobileAdsGradleFix : IPostGenerateGradleAndroidPro
         }
 
         string settings = File.ReadAllText(settingsPath);
-        Match repositories = Regex.Match(
-            settings,
-            @"(?s)dependencyResolutionManagement\\s*\\{.*?repositories\\s*\\{");
-
-        if (repositories.Success)
+        int managementStart = settings.IndexOf(
+            "dependencyResolutionManagement", StringComparison.Ordinal);
+        if (managementStart < 0)
         {
-            string section = settings.Substring(repositories.Index, repositories.Length);
-            if (!Regex.IsMatch(section, @"\\bgoogle\\s*\\("))
-            {
-                int insertAt = repositories.Index + repositories.Length;
-                settings = settings.Insert(
-                    insertAt,
-                    Environment.NewLine + "        google()" + Environment.NewLine);
-            }
+            throw new BuildFailedException(
+                "[Neon Ads] dependencyResolutionManagement is missing from settings.gradle.");
+        }
+
+        int repositoriesStart = settings.IndexOf(
+            "repositories", managementStart, StringComparison.Ordinal);
+        int repositoriesBrace = repositoriesStart < 0
+            ? -1
+            : settings.IndexOf('{', repositoriesStart);
+        if (repositoriesBrace < 0)
+        {
+            throw new BuildFailedException(
+                "[Neon Ads] Could not locate dependencyResolutionManagement.repositories.");
+        }
+
+        int blockEnd = settings.IndexOf('}', repositoriesBrace + 1);
+        if (blockEnd < 0)
+        {
+            throw new BuildFailedException(
+                "[Neon Ads] Repositories block in settings.gradle is incomplete.");
+        }
+
+        string repositoriesBlock = settings.Substring(
+            repositoriesBrace, blockEnd - repositoriesBrace);
+        if (!repositoriesBlock.Contains("google()"))
+        {
+            settings = settings.Insert(
+                repositoriesBrace + 1,
+                Environment.NewLine + "        google()" + Environment.NewLine);
+            File.WriteAllText(settingsPath, settings);
+            Debug.Log("[Neon Ads] Added Google's Maven repository to settings.gradle.");
         }
         else
         {
-            // Older Unity templates can omit centralized repository management.
-            Match allProjects = Regex.Match(settings, @"(?m)^\\s*allprojects\\s*\\{");
-            if (!allProjects.Success)
-            {
-                throw new BuildFailedException(
-                    "[Neon Ads] Could not locate dependencyResolutionManagement.repositories " +
-                    "or allprojects in generated settings.gradle.");
-            }
+            Debug.Log("[Neon Ads] Google's Maven repository is already configured.");
         }
-
-        File.WriteAllText(settingsPath, settings);
-        Debug.Log("[Neon Ads] Verified Google's Maven repository in settings.gradle.");
     }
 
 }
