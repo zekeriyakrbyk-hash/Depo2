@@ -40,6 +40,20 @@ keyPassword=YOUR_EXISTING_KEY_PASSWORD
 
 Gerçek değerleri yalnızca kendi cihazında/yerel dosyanda kullan. Bu dosyayı, parolaları veya yeni anahtarları GitHub'a yükleme. Unity Editor menüsünden **Tools → Neon Sprint → Import Existing Android Signing** seçeneğini çalıştır. Unity AAB çıktısı Unity Editor menüsündeki **Tools → Neon Sprint → Build Android App Bundle (AAB)** aracıyla üretilebilir. Bu araç Unity'nin Android Build Pipeline'ını kullanır; mevcut imza değerleri yerel `android/key.properties` dosyasından içe aktarılır.
 
+### Android Player Settings
+
+Unity Editor açıldığında **Tools → Neon Sprint 3D → Apply Official Android Settings** komutu şu ortak ayarları uygular:
+
+- Minimum API: 26 (Android 8.0); Target SDK: 36 (Android 16).
+- Default Interface Orientation: Portrait.
+- Accelerometer sampling: 60 Hz.
+- ARMv7 ve ARM64 mimarileri.
+- Paket kimliği ve mevcut sürüm kimliği korunur.
+
+İmza alanları için **Tools → Neon Sprint → Import Existing Android Signing** komutu, yalnızca yerel `android/key.properties` dosyasındaki mevcut değerleri Unity'nin **Player → Android → Publishing Settings** alanlarına aktarır. `Use Custom Keystore`, keystore dosya yolu ve alias Unity ayarlarına yazılır; parola değerleri log'a veya kaynak koda eklenmez. Bu işlem mevcut anahtarı yeniden üretmez.
+
+**Unity doğrulaması:** Ayarları uyguladıktan sonra **Tools → Neon Sprint → Run Read-Only Project Audit** komutunu çalıştır. AAB oluşturmadan önce audit çıktısındaki hata ve uyarıları kontrol et. Unity Editor/CLI bu depoda çalıştırılmadığı için GitHub'a commit atılması tek başına derleme veya imza doğrulaması sayılmaz.
+
 **Güvenlik:** Depo herkese açıkken `NeonRun.jks` dosyası Git geçmişinde erişilebilir durumdadır. Dosyanın korunması isteğin doğrultusunda sürdürüldü; ancak açığa çıkmış yükleme anahtarı olarak değerlendirilmesi ve Play Console üzerinden yükleme anahtarı sıfırlama seçeneğinin incelenmesi gerekir. Play App Signing anahtarı ile yükleme anahtarı aynı şey değildir.
 
 ## Doğrulama durumu
