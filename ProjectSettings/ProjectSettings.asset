@@ -6,9 +6,9 @@ PlayerSettings:
   serializedVersion: 27
   productName: Neon Sprint 3D
   companyName: Neon Sprint
-  bundleVersion: 1.1.81
+  bundleVersion: 1.1.82
   applicationIdentifier:
     Android: com.neonsprint.threed
-  AndroidBundleVersionCode: 81
+  AndroidBundleVersionCode: 82
   AndroidMinSdkVersion: 26
   AndroidTargetArchitectures: 2
