@@ -59,3 +59,10 @@ Unity Editor açıldığında **Tools → Neon Sprint 3D → Apply Official Andr
 ## Doğrulama durumu
 
 Bu değişiklikler Unity kaynak projesini ve geçiş kodlarını düzenler. Bu ortamda Unity Editor/CLI çalıştırılmadığından C# derlemesi, sahne açılışı, Android cihaz testi, performans testi veya imzalı AAB doğrulaması yapılmış değildir. Bu nedenle proje test edilmiş/yayına hazır olarak işaretlenmez.
+
+
+## Android R8 release optimization
+
+The Unity Editor automation enables **Publishing Settings → Minify → Release** and keeps Debug minification off. Unity 6000.7 runs R8 automatically for the Android Java/Kotlin bytecode when Release minification is enabled. R8 can shrink, rename (obfuscate), and optimize Java/Kotlin classes; it does **not** obfuscate the Unity C# gameplay code compiled by IL2CPP. Google Play's reported optimization/obfuscation percentages are calculated from the final uploaded bundle and cannot be set to a guaranteed target percentage in source settings.
+
+No custom ProGuard/R8 keep rules are added blindly: Android libraries should contribute their own consumer rules, and extra broad keep rules would reduce shrinking. If the first R8 build reports missing classes or runtime reflection/JNI failures, add only the specific required keep rules based on that build's diagnostics. Unity Editor compilation, AAB generation, and real-device regression tests are still required before release.
