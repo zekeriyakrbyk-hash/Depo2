@@ -146,8 +146,11 @@ namespace NeonSprint
             {
                 float width = Mathf.Min(Screen.width * 0.72f, 360f);
                 float height = Mathf.Clamp(Screen.height * 0.075f, 48f, 68f);
+                float safeBottom = Screen.safeArea.yMin;
+                float startY = Mathf.Min(Screen.height * 0.70f,
+                    Screen.height - safeBottom - height - 12f);
                 var startRect = new Rect((Screen.width - width) * 0.5f,
-                    Screen.height * 0.70f, width, height);
+                    startY, width, height);
                 if (GUI.Button(startRect, "OYUNA BASLA / YENIDEN BASLA"))
                     manager.StartRun();
                 return;
