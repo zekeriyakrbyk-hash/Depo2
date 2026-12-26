@@ -72,6 +72,21 @@ namespace NeonSprint.Editor
             else
                 warnings.Add("Android minimum API level differs from the configured API 26 compatibility baseline.");
 
+            if (PlayerSettings.Android.targetSdkVersion == NeonProductIdentity.TargetAndroidVersion)
+                passed.Add("Android target API level is 36.");
+            else
+                warnings.Add("Android target API is not 36. Run Tools > Neon Sprint 3D > Apply Official Android Settings.");
+
+            if (PlayerSettings.defaultInterfaceOrientation == UIOrientation.Portrait)
+                passed.Add("Default interface orientation is Portrait.");
+            else
+                warnings.Add("Default interface orientation is not Portrait.");
+
+            if (PlayerSettings.accelerometerFrequency == NeonProductIdentity.AccelerometerUpdateFrequency)
+                passed.Add("Accelerometer sampling is enabled at 60 Hz.");
+            else
+                warnings.Add("Accelerometer sampling is not set to 60 Hz.");
+
             if (PlayerSettings.Android.targetArchitectures == NeonProductIdentity.SupportedAndroidArchitectures)
                 passed.Add("Both ARMv7 and ARM64 architectures are enabled.");
             else
