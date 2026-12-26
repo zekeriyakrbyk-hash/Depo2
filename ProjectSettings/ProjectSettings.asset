@@ -1,0 +1,14 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!129 &1
+PlayerSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 27
+  productName: Neon Sprint 3D
+  companyName: Neon Sprint
+  bundleVersion: 1.1.3
+  applicationIdentifier:
+    Android: com.neonsprint.threed
+  AndroidBundleVersionCode: 43
+  AndroidMinSdkVersion: 26
+  AndroidTargetArchitectures: 2
