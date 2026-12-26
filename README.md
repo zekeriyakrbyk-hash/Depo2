@@ -4,7 +4,7 @@ Depo2'nin tek oyun çalışma zamanı Unity 6 ve C#'tır. Three.js, Vite, JavaSc
 
 ## Unity projesi
 
-- Unity sürümü: `6000.0.0f1`
+- Unity sürümü: `6000.7.1f1` (ProjectSettings/ProjectVersion.txt içindeki kayıt)
 - Oyun kodları: `Assets/Scripts/`
 - Editör araçları ve sahne oluşturucu: `Assets/Editor/`
 - Android manifest eklentisi: `Assets/Plugins/Android/AndroidManifest.xml`
