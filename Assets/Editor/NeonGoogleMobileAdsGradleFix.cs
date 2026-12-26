@@ -100,8 +100,57 @@ public sealed class NeonGoogleMobileAdsGradleFix : IPostGenerateGradleAndroidPro
         }
 
         File.WriteAllText(modulePath, moduleGradle);
+        EnsureGoogleMavenRepository(path);
         Debug.Log(
             "[Neon Ads] Added GMA Next-Gen SDK dependency " +
             RequiredDependency + " to " + modulePath);
     }
+    static void EnsureGoogleMavenRepository(string unityLibraryPath)
+    {
+        // The GMA Next-Gen SDK is hosted in Google's Maven repository.
+        // Unity's generated settings.gradle may use centralized repositories,
+        // so adding the dependency to unityLibrary alone is not sufficient.
+        string gradleRoot = Directory.GetParent(
+            Path.GetFullPath(unityLibraryPath)).FullName;
+        string settingsPath = Path.Combine(gradleRoot, "settings.gradle");
+
+        if (!File.Exists(settingsPath))
+        {
+            throw new BuildFailedException(
+                "[Neon Ads] Generated settings.gradle was not found; " +
+                "cannot guarantee Google's Maven repository is configured.");
+        }
+
+        string settings = File.ReadAllText(settingsPath);
+        Match repositories = Regex.Match(
+            settings,
+            @"(?s)dependencyResolutionManagement\\s*\\{.*?repositories\\s*\\{");
+
+        if (repositories.Success)
+        {
+            string section = settings.Substring(repositories.Index, repositories.Length);
+            if (!Regex.IsMatch(section, @"\\bgoogle\\s*\\("))
+            {
+                int insertAt = repositories.Index + repositories.Length;
+                settings = settings.Insert(
+                    insertAt,
+                    Environment.NewLine + "        google()" + Environment.NewLine);
+            }
+        }
+        else
+        {
+            // Older Unity templates can omit centralized repository management.
+            Match allProjects = Regex.Match(settings, @"(?m)^\\s*allprojects\\s*\\{");
+            if (!allProjects.Success)
+            {
+                throw new BuildFailedException(
+                    "[Neon Ads] Could not locate dependencyResolutionManagement.repositories " +
+                    "or allprojects in generated settings.gradle.");
+            }
+        }
+
+        File.WriteAllText(settingsPath, settings);
+        Debug.Log("[Neon Ads] Verified Google's Maven repository in settings.gradle.");
+    }
+
 }
