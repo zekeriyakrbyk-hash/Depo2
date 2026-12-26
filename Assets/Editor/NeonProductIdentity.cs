@@ -12,8 +12,8 @@ public sealed class NeonProductIdentity : IPreprocessBuildWithReport
 {
     public const string OfficialGameName = "Neon Sprint 3D";
     public const string OfficialAndroidPackageId = "com.neonsprint.threed";
-    public const int OfficialAndroidVersionCode = 95;
-    public const string OfficialVersionName = "1.1.95";
+    public const int OfficialAndroidVersionCode = 96;
+    public const string OfficialVersionName = "1.1.96";
     public const AndroidSdkVersions MinimumAndroidVersion = AndroidSdkVersions.AndroidApiLevel26;
     public const AndroidSdkVersions TargetAndroidVersion = AndroidSdkVersions.AndroidApiLevel36;
     public const int AccelerometerUpdateFrequency = 60;
@@ -86,8 +86,6 @@ public sealed class NeonProductIdentity : IPreprocessBuildWithReport
         }
 
         // Keep the existing custom keystore path, alias, and signing credentials untouched.
-        // Unity exposes Use Custom Keystore, Keystore Name/Pass, and Key Alias Name/Pass
-        // in Project Settings > Player > Android > Publishing Settings.
         if (PlayerSettings.Android.targetArchitectures != SupportedAndroidArchitectures)
         {
             PlayerSettings.Android.targetArchitectures = SupportedAndroidArchitectures;
