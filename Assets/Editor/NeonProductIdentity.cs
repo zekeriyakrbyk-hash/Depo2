@@ -12,7 +12,8 @@ public sealed class NeonProductIdentity : IPreprocessBuildWithReport
 {
     public const string OfficialGameName = "Neon Sprint 3D";
     public const string OfficialAndroidPackageId = "com.neonsprint.threed";
-    public const int OfficialAndroidVersionCode = 38;
+    public const int OfficialAndroidVersionCode = 43;
+    public const string OfficialVersionName = "1.1.3";
     public const AndroidSdkVersions MinimumAndroidVersion = AndroidSdkVersions.AndroidApiLevel26;
     public const AndroidArchitecture SupportedAndroidArchitectures =
         AndroidArchitecture.ARMv7 | AndroidArchitecture.ARM64;
@@ -37,6 +38,12 @@ public sealed class NeonProductIdentity : IPreprocessBuildWithReport
         {
             PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, OfficialAndroidPackageId);
             Debug.Log("[Neon Sprint 3D] Android package ID set to: " + OfficialAndroidPackageId);
+        }
+
+        if (PlayerSettings.bundleVersion != OfficialVersionName)
+        {
+            PlayerSettings.bundleVersion = OfficialVersionName;
+            Debug.Log("[Neon Sprint 3D] Version name set to: " + OfficialVersionName);
         }
 
         if (PlayerSettings.Android.bundleVersionCode != OfficialAndroidVersionCode)
@@ -68,7 +75,8 @@ public sealed class NeonProductIdentity : IPreprocessBuildWithReport
         bool identityValid =
             PlayerSettings.productName == OfficialGameName &&
             PlayerSettings.GetApplicationIdentifier(BuildTargetGroup.Android) == OfficialAndroidPackageId &&
-            PlayerSettings.Android.bundleVersionCode == OfficialAndroidVersionCode;
+            PlayerSettings.Android.bundleVersionCode == OfficialAndroidVersionCode &&
+            PlayerSettings.bundleVersion == OfficialVersionName;
 
         bool compatibilityValid =
             PlayerSettings.Android.minSdkVersion == MinimumAndroidVersion &&
@@ -80,6 +88,7 @@ public sealed class NeonProductIdentity : IPreprocessBuildWithReport
                 "Android build settings did not match Neon Sprint 3D requirements. " +
                 "Expected package " + OfficialAndroidPackageId +
                 ", versionCode " + OfficialAndroidVersionCode +
+                ", versionName " + OfficialVersionName +
                 ", minimum API 26, and ARMv7 + ARM64 architectures.");
         }
     }
