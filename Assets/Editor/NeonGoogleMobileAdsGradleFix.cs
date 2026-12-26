@@ -71,6 +71,10 @@ public sealed class NeonGoogleMobileAdsGradleFix : IPostGenerateGradleAndroidPro
                 "to add the GMA Next-Gen SDK dependency.");
         }
 
+        // Always configure Google's Maven repository, even when another
+        // post-process callback has already inserted the SDK dependency.
+        EnsureGoogleMavenRepository(path);
+
         if (moduleGradle.Contains(RequiredDependency))
         {
             Debug.Log("[Neon Ads] GMA Next-Gen SDK dependency already exists in " + modulePath);
@@ -100,7 +104,6 @@ public sealed class NeonGoogleMobileAdsGradleFix : IPostGenerateGradleAndroidPro
         }
 
         File.WriteAllText(modulePath, moduleGradle);
-        EnsureGoogleMavenRepository(path);
         Debug.Log(
             "[Neon Ads] Added GMA Next-Gen SDK dependency " +
             RequiredDependency + " to " + modulePath);
