@@ -1,4 +1,3 @@
-
 apply plugin: 'com.android.application'
 
 def keystorePropertiesFile = rootProject.file('key.properties')
@@ -22,8 +21,8 @@ android {
     defaultConfig {
         applicationId "com.neonsprint.threed"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 83
-        versionName "1.1.83"
+        versionCode 84
+        versionName "1.1.84"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 
         aaptOptions {
