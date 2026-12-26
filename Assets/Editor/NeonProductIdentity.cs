@@ -15,6 +15,8 @@ public sealed class NeonProductIdentity : IPreprocessBuildWithReport
     public const int OfficialAndroidVersionCode = 43;
     public const string OfficialVersionName = "1.1.3";
     public const AndroidSdkVersions MinimumAndroidVersion = AndroidSdkVersions.AndroidApiLevel26;
+    public const AndroidSdkVersions TargetAndroidVersion = AndroidSdkVersions.AndroidApiLevel36;
+    public const int AccelerometerUpdateFrequency = 60;
     public const AndroidArchitecture SupportedAndroidArchitectures =
         AndroidArchitecture.ARMv7 | AndroidArchitecture.ARM64;
 
@@ -58,6 +60,27 @@ public sealed class NeonProductIdentity : IPreprocessBuildWithReport
             Debug.Log("[Neon Sprint 3D] Android minimum SDK set to API 26 to preserve the project's stated baseline.");
         }
 
+        if (PlayerSettings.Android.targetSdkVersion != TargetAndroidVersion)
+        {
+            PlayerSettings.Android.targetSdkVersion = TargetAndroidVersion;
+            Debug.Log("[Neon Sprint 3D] Android target SDK set to API 36.");
+        }
+
+        if (PlayerSettings.defaultInterfaceOrientation != UIOrientation.Portrait)
+        {
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
+            Debug.Log("[Neon Sprint 3D] Default interface orientation set to Portrait.");
+        }
+
+        if (PlayerSettings.accelerometerFrequency != AccelerometerUpdateFrequency)
+        {
+            PlayerSettings.accelerometerFrequency = AccelerometerUpdateFrequency;
+            Debug.Log("[Neon Sprint 3D] Accelerometer sampling enabled at 60 Hz.");
+        }
+
+        // Keep the existing custom keystore path, alias, and signing credentials untouched.
+        // Unity exposes Use Custom Keystore, Keystore Name/Pass, and Key Alias Name/Pass
+        // in Project Settings > Player > Android > Publishing Settings.
         if (PlayerSettings.Android.targetArchitectures != SupportedAndroidArchitectures)
         {
             PlayerSettings.Android.targetArchitectures = SupportedAndroidArchitectures;
@@ -80,6 +103,9 @@ public sealed class NeonProductIdentity : IPreprocessBuildWithReport
 
         bool compatibilityValid =
             PlayerSettings.Android.minSdkVersion == MinimumAndroidVersion &&
+            PlayerSettings.Android.targetSdkVersion == TargetAndroidVersion &&
+            PlayerSettings.defaultInterfaceOrientation == UIOrientation.Portrait &&
+            PlayerSettings.accelerometerFrequency == AccelerometerUpdateFrequency &&
             PlayerSettings.Android.targetArchitectures == SupportedAndroidArchitectures;
 
         if (!identityValid || !compatibilityValid)
@@ -89,7 +115,8 @@ public sealed class NeonProductIdentity : IPreprocessBuildWithReport
                 "Expected package " + OfficialAndroidPackageId +
                 ", versionCode " + OfficialAndroidVersionCode +
                 ", versionName " + OfficialVersionName +
-                ", minimum API 26, and ARMv7 + ARM64 architectures.");
+                ", minimum API 26, target API 36, Portrait orientation, 60 Hz accelerometer, " +
+                "and ARMv7 + ARM64 architectures.");
         }
     }
 }
