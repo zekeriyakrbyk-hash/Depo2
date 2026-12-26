@@ -46,6 +46,7 @@ public static class NeonSceneSetup
             playerCollider.radius = .38f;
         }
         var runner = player.AddComponent<NeonRunnerController>();
+        var abilities = player.AddComponent<NeonRunnerAbilities>();
 
         var root = new GameObject("GameManager");
         var track = root.AddComponent<NeonTrackController>();
@@ -54,6 +55,7 @@ public static class NeonSceneSetup
         var store = root.AddComponent<NeonCosmeticStore>();
         var manager = root.AddComponent<NeonGameManager>();
         manager.runner = runner;
+        manager.abilities = abilities;
         manager.track = track;
         manager.stageEnvironment = stageEnvironment;
         manager.store = store;
