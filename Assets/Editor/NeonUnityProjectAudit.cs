@@ -63,9 +63,9 @@ namespace NeonSprint.Editor
                 errors.Add("Android application ID is '" + applicationId + "'; expected '" + ExpectedApplicationId + "'. No value was changed.");
 
             if (PlayerSettings.Android.bundleVersionCode == NeonProductIdentity.OfficialAndroidVersionCode)
-                passed.Add("Android versionCode is 43.");
+                passed.Add("Android versionCode is " + NeonProductIdentity.OfficialAndroidVersionCode + ".");
             else
-                errors.Add("Android versionCode is " + PlayerSettings.Android.bundleVersionCode + "; expected 43.");
+                errors.Add("Android versionCode is " + PlayerSettings.Android.bundleVersionCode + "; expected " + NeonProductIdentity.OfficialAndroidVersionCode + ".");
 
             if (PlayerSettings.Android.minSdkVersion == NeonProductIdentity.MinimumAndroidVersion)
                 passed.Add("Android minimum API level is 26.");
