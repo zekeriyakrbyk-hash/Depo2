@@ -1,6 +1,8 @@
 using System;
 using System.Reflection;
 using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.Build.Reporting;
 using UnityEngine;
 
 /// <summary>
@@ -9,7 +11,7 @@ using UnityEngine;
 /// so Unity writes valid serialized data and its own asset metadata.
 /// </summary>
 [InitializeOnLoad]
-public static class NeonGoogleMobileAdsSettingsBootstrap
+public sealed class NeonGoogleMobileAdsSettingsBootstrap : IPreprocessBuildWithReport
 {
     private const string TestAndroidAppId =
         "ca-app-pub-3940256099942544~3347511713";
@@ -21,16 +23,37 @@ public static class NeonGoogleMobileAdsSettingsBootstrap
         EditorApplication.delayCall += ApplySettings;
     }
 
+    public int callbackOrder => -900;
+
     [MenuItem("Tools/Neon Sprint 3D/Apply Google Mobile Ads Next-Gen Settings")]
     public static void ApplySettings()
+    {
+        if (!ApplySettingsCore())
+        {
+            Debug.LogError(
+                "[Neon Ads] Settings were not applied. Check that Google Mobile Ads Unity Plugin 11.8.0 is installed.");
+        }
+    }
+
+    public void OnPreprocessBuild(BuildReport report)
+    {
+        if (report.summary.platform != BuildTarget.Android)
+            return;
+
+        if (!ApplySettingsCore())
+        {
+            throw new BuildFailedException(
+                "[Neon Ads] Android build stopped: GMA Next-Gen SDK settings or Android App ID could not be configured.");
+        }
+    }
+
+    private static bool ApplySettingsCore()
     {
         Type settingsType = FindSettingsType();
         if (settingsType == null)
         {
-            Debug.LogError(
-                "[Neon Ads] GoogleMobileAdsSettings type was not found. " +
-                "Confirm Google Mobile Ads Unity Plugin 11.8.0 is installed.");
-            return;
+            Debug.LogError("[Neon Ads] GoogleMobileAdsSettings type was not found.");
+            return false;
         }
 
         MethodInfo loadInstance = settingsType.GetMethod(
@@ -39,15 +62,15 @@ public static class NeonGoogleMobileAdsSettingsBootstrap
 
         if (loadInstance == null)
         {
-            Debug.LogError("[Neon Ads] Plugin LoadInstance API was not found; settings were not changed.");
-            return;
+            Debug.LogError("[Neon Ads] Plugin LoadInstance API was not found.");
+            return false;
         }
 
         object settings = loadInstance.Invoke(null, null);
         if (settings == null)
         {
             Debug.LogError("[Neon Ads] Plugin did not create its settings asset.");
-            return;
+            return false;
         }
 
         // Preserve a real App ID if one has already been entered. Only supply
@@ -56,16 +79,14 @@ public static class NeonGoogleMobileAdsSettingsBootstrap
         if (appId == null || !appId.CanRead || !appId.CanWrite)
         {
             Debug.LogError("[Neon Ads] Android App ID setting was not available.");
-            return;
+            return false;
         }
 
         string currentAppId = appId.GetValue(settings, null) as string;
         if (string.IsNullOrWhiteSpace(currentAppId))
-        {
             appId.SetValue(settings, TestAndroidAppId, null);
-        }
 
-        // Plugin 11.8.0 stores the two UI choices as an architecture override
+        // Plugin 11.8.0 stores the UI choices as an architecture override
         // plus the selected SDK enum: Standard=0, NextGen=1.
         PropertyInfo overrideSdk = settingsType.GetProperty("OverrideDefaultGmaAndroidSdk");
         PropertyInfo selectedSdk = settingsType.GetProperty("SelectedGmaAndroidSdk");
@@ -73,7 +94,7 @@ public static class NeonGoogleMobileAdsSettingsBootstrap
             !overrideSdk.CanWrite || !selectedSdk.CanWrite)
         {
             Debug.LogError("[Neon Ads] Next-Gen architecture settings were not available.");
-            return;
+            return false;
         }
 
         overrideSdk.SetValue(settings, true, null);
@@ -81,23 +102,21 @@ public static class NeonGoogleMobileAdsSettingsBootstrap
 
         EditorUtility.SetDirty(settings as UnityEngine.Object);
         AssetDatabase.SaveAssets();
-        AssetDatabase.Refresh();
 
         string finalAppId = appId.GetValue(settings, null) as string;
         bool nextGenEnabled =
             (bool)overrideSdk.GetValue(settings, null) &&
             Convert.ToInt32(selectedSdk.GetValue(settings, null)) == 1;
 
-        if (nextGenEnabled && !string.IsNullOrWhiteSpace(finalAppId))
+        bool valid = nextGenEnabled && !string.IsNullOrWhiteSpace(finalAppId);
+        if (valid)
         {
             Debug.Log(
                 "[Neon Ads] VERIFIED: GMA Next-Gen SDK enabled and Android App ID configured. " +
-                "The existing App ID was preserved if it was already populated.");
+                "An existing non-empty App ID is preserved.");
         }
-        else
-        {
-            Debug.LogError("[Neon Ads] GMA Next-Gen settings could not be verified.");
-        }
+
+        return valid;
     }
 
     private static Type FindSettingsType()
