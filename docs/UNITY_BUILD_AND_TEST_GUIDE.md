@@ -4,7 +4,7 @@ Depo2'nin oyun çalışma zamanı Unity 6 / C#'tır. Three.js, Vite, JavaScript 
 
 ## Unity Editor ile açılış
 
-1. Unity Hub üzerinden Unity 6000.0.0f1 ve Android Build Support (SDK, NDK, OpenJDK) modüllerini kur.
+1. Unity Hub üzerinden Unity 6000.7.1f1 ve Android Build Support (SDK, NDK, OpenJDK) modüllerini kur.
 2. Depo2 klasörünü Unity projesi olarak aç.
 3. Package Manager ve C# derlemesinin tamamlanmasını bekle; Console hatalarını gider.
 4. **Tools → Neon Sprint → Prepare and Validate Unity Build** aracını çalıştır. Ana sahne yoksa oluşturulur; var olan sahneler silinmez.
@@ -31,7 +31,7 @@ Unity Editor/CLI ve gerçek Android cihaz testi bu ortamda çalıştırılmadı.
 
 ## Google Play mevcut kullanıcı uyumluluğu
 
-- Android güncelleme paketi için versionCode 38 kullanılır; 37'den büyük olmalıdır.
+- Depodaki NeonProductIdentity betiği `versionCode 43` ve `versionName 1.1.3` uygular. Play Console'daki en son yayımlanmış versionCode kontrol edilmeden bu değeri artırma veya düşürme.
 - Android minimum API seviyesi 26 olarak ayarlanır.
 - ARMv7 ve ARM64 hedef mimarileri birlikte etkinleştirilir; bu, yalnızca ARM64 üreten bir pakete göre daha geniş cihaz kapsamı sağlar.
 - Google Play Console yeni sürüm oluştururken önceki sürümdeki APK'ların dahil edilmesini önerirse, önceki sürümde kullanılan paketleri yalnızca Play Console'un sunduğu "Önceki sürümünüzden olan uygulama sürümlerini dahil edin" seçeneğiyle koruyun. Eski APK'yı yeni sürüm gibi yeniden numaralandırmayın.
