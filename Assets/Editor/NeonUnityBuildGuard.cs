@@ -29,26 +29,14 @@ namespace NeonSprint.Editor
         static void EnsureMainSceneExists()
         {
             if (EditorApplication.isCompiling || EditorApplication.isUpdating) return;
-            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(MainScene) == null)
+            try
             {
-                try
-                {
-                    PrepareAndValidate();
-                }
-                catch (System.Exception exception)
-                {
-                    Debug.LogError("Neon Sprint scene bootstrap failed. Open Tools > Neon Sprint > Prepare and Validate Unity Build after fixing the Console error.\n" + exception);
-                }
-                return;
+                // One shared path creates the scene when needed and enables it for builds.
+                PrepareAndValidate();
             }
-
-            var scenes = EditorBuildSettings.scenes.ToList();
-            int index = scenes.FindIndex(s => s.path == MainScene);
-            if (index < 0 || !scenes[index].enabled)
+            catch (System.Exception exception)
             {
-                if (index >= 0) scenes[index] = new EditorBuildSettingsScene(MainScene, true);
-                else scenes.Insert(0, new EditorBuildSettingsScene(MainScene, true));
-                EditorBuildSettings.scenes = scenes.ToArray();
+                Debug.LogError("Neon Sprint scene bootstrap failed. Open Tools > Neon Sprint > Prepare and Validate Unity Build after fixing the Console error.\n" + exception);
             }
         }
 

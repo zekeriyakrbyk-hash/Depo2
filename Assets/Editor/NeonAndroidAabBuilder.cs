@@ -49,23 +49,11 @@ namespace NeonSprint.Editor
                 throw new BuildFailedException("Android upload signing is not fully configured in Unity Player Settings. " +
                     "Configure the existing authorized upload keystore before building. No signing values were changed.");
 
-            if (!File.Exists(MainScene))
-            {
-                Debug.Log("Main.unity is missing; generating it from the checked-in Neon scene setup.");
-                NeonSceneSetup.Create();
-                AssetDatabase.Refresh();
-            }
+            // Scene creation and Build Settings registration are centralized in the build guard.
+            NeonUnityBuildGuard.PrepareAndValidate();
 
             if (!File.Exists(MainScene))
-                throw new BuildFailedException("Main.unity could not be generated.");
-
-            var scenes = new System.Collections.Generic.List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
-            int sceneIndex = scenes.FindIndex(scene => scene.path == MainScene);
-            if (sceneIndex >= 0)
-                scenes[sceneIndex] = new EditorBuildSettingsScene(MainScene, true);
-            else
-                scenes.Insert(0, new EditorBuildSettingsScene(MainScene, true));
-            EditorBuildSettings.scenes = scenes.ToArray();
+                throw new BuildFailedException("Main.unity could not be generated or registered by the shared scene preparation step.");
 
             if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android)
             {
