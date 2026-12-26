@@ -12,11 +12,12 @@ public sealed class NeonProductIdentity : IPreprocessBuildWithReport
 {
     public const string OfficialGameName = "Neon Sprint 3D";
     public const string OfficialAndroidPackageId = "com.neonsprint.threed";
-    public const int OfficialAndroidVersionCode = 87;
-    public const string OfficialVersionName = "1.1.87";
+    public const int OfficialAndroidVersionCode = 88;
+    public const string OfficialVersionName = "1.1.88";
     public const AndroidSdkVersions MinimumAndroidVersion = AndroidSdkVersions.AndroidApiLevel26;
     public const AndroidSdkVersions TargetAndroidVersion = AndroidSdkVersions.AndroidApiLevel36;
     public const int AccelerometerUpdateFrequency = 60;
+    public const AndroidApplicationEntry OfficialAndroidApplicationEntry = AndroidApplicationEntry.GameActivity;
     public const AndroidArchitecture SupportedAndroidArchitectures =
         AndroidArchitecture.ARMv7 | AndroidArchitecture.ARM64;
 
@@ -30,6 +31,12 @@ public sealed class NeonProductIdentity : IPreprocessBuildWithReport
     [MenuItem("Tools/Neon Sprint 3D/Apply Official Android Settings")]
     public static void ApplyOfficialIdentity()
     {
+        if (PlayerSettings.Android.applicationEntry != OfficialAndroidApplicationEntry)
+        {
+            PlayerSettings.Android.applicationEntry = OfficialAndroidApplicationEntry;
+            Debug.Log("[Neon Sprint 3D] Android application entry point set to GameActivity.");
+        }
+
         if (PlayerSettings.productName != OfficialGameName)
         {
             PlayerSettings.productName = OfficialGameName;
@@ -99,6 +106,7 @@ public sealed class NeonProductIdentity : IPreprocessBuildWithReport
             PlayerSettings.productName == OfficialGameName &&
             PlayerSettings.GetApplicationIdentifier(BuildTargetGroup.Android) == OfficialAndroidPackageId &&
             PlayerSettings.Android.bundleVersionCode == OfficialAndroidVersionCode &&
+            PlayerSettings.Android.applicationEntry == OfficialAndroidApplicationEntry &&
             PlayerSettings.bundleVersion == OfficialVersionName;
 
         bool compatibilityValid =
@@ -115,7 +123,7 @@ public sealed class NeonProductIdentity : IPreprocessBuildWithReport
                 "Expected package " + OfficialAndroidPackageId +
                 ", versionCode " + OfficialAndroidVersionCode +
                 ", versionName " + OfficialVersionName +
-                ", minimum API 26, target API 36, Portrait orientation, 60 Hz accelerometer, " +
+                ", GameActivity entry point, minimum API 26, target API 36, Portrait orientation, 60 Hz accelerometer, " +
                 "and ARMv7 + ARM64 architectures.");
         }
     }
