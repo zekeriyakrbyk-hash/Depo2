@@ -12,8 +12,8 @@ public sealed class NeonProductIdentity : IPreprocessBuildWithReport
 {
     public const string OfficialGameName = "Neon Sprint 3D";
     public const string OfficialAndroidPackageId = "com.neonsprint.threed";
-    public const int OfficialAndroidVersionCode = 78;
-    public const string OfficialVersionName = "1.1.78";
+    public const int OfficialAndroidVersionCode = 79;
+    public const string OfficialVersionName = "1.1.79";
     public const AndroidSdkVersions MinimumAndroidVersion = AndroidSdkVersions.AndroidApiLevel26;
     public const AndroidSdkVersions TargetAndroidVersion = AndroidSdkVersions.AndroidApiLevel36;
     public const int AccelerometerUpdateFrequency = 60;

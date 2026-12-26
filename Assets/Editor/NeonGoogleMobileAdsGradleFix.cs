@@ -1,0 +1,107 @@
+using System;
+using System.IO;
+using System.Text.RegularExpressions;
+using UnityEditor;
+using UnityEditor.Android;
+using UnityEditor.Build;
+using UnityEngine;
+
+/// <summary>
+/// Ensures the Google Mobile Ads GMA Next-Gen Android SDK is present in the
+/// generated Gradle module. The Cloud Build log showed next-gen adapter classes
+/// but the ads-mobile-sdk artifact was absent when R8 ran.
+/// </summary>
+public sealed class NeonGoogleMobileAdsGradleFix : IPostGenerateGradleAndroidProject
+{
+    const string RequiredDependency =
+        "com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk:1.7.0";
+
+    public int callbackOrder => 900;
+
+    public void OnPostGenerateGradleAndroidProject(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+            throw new BuildFailedException("[Neon Ads] Gradle project path was empty.");
+
+        string[] candidates =
+        {
+            Path.Combine(path, "build.gradle"),
+            Path.Combine(path, "unityLibrary", "build.gradle"),
+            Path.Combine(path, "launcher", "build.gradle"),
+            Path.Combine(path, "..", "unityLibrary", "build.gradle"),
+            Path.Combine(path, "..", "launcher", "build.gradle")
+        };
+
+        string moduleGradle = null;
+        string modulePath = null;
+
+        foreach (string candidate in candidates)
+        {
+            string fullPath = Path.GetFullPath(candidate);
+            if (!File.Exists(fullPath))
+                continue;
+
+            string candidateText = File.ReadAllText(fullPath);
+            bool isAndroidModule =
+                candidateText.Contains("com.android.library") ||
+                candidateText.Contains("com.android.application");
+
+            if (!isAndroidModule)
+                continue;
+
+            // Prefer unityLibrary when the callback receives the project root.
+            if (candidateText.Contains("com.android.library"))
+            {
+                moduleGradle = candidateText;
+                modulePath = fullPath;
+                break;
+            }
+
+            if (moduleGradle == null)
+            {
+                moduleGradle = candidateText;
+                modulePath = fullPath;
+            }
+        }
+
+        if (moduleGradle == null || modulePath == null)
+        {
+            throw new BuildFailedException(
+                "[Neon Ads] Could not locate a generated Android module build.gradle " +
+                "to add the GMA Next-Gen SDK dependency.");
+        }
+
+        if (moduleGradle.Contains(RequiredDependency))
+        {
+            Debug.Log("[Neon Ads] GMA Next-Gen SDK dependency already exists in " + modulePath);
+            return;
+        }
+
+        Match dependenciesBlock = Regex.Match(
+            moduleGradle,
+            @"(?m)^\s*dependencies\s*\{");
+
+        if (dependenciesBlock.Success)
+        {
+            int insertAt = dependenciesBlock.Index + dependenciesBlock.Length;
+            moduleGradle = moduleGradle.Insert(
+                insertAt,
+                Environment.NewLine +
+                "    implementation '" + RequiredDependency + "'" +
+                Environment.NewLine);
+        }
+        else
+        {
+            moduleGradle +=
+                Environment.NewLine +
+                "dependencies {" + Environment.NewLine +
+                "    implementation '" + RequiredDependency + "'" + Environment.NewLine +
+                "}" + Environment.NewLine;
+        }
+
+        File.WriteAllText(modulePath, moduleGradle);
+        Debug.Log(
+            "[Neon Ads] Added GMA Next-Gen SDK dependency " +
+            RequiredDependency + " to " + modulePath);
+    }
+}
