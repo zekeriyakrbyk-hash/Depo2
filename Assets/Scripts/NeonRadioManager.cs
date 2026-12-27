@@ -20,8 +20,10 @@ namespace NeonSprint
         IEnumerator Nearby()
         {
             busy=true;StatusChanged?.Invoke("Konum izni bekleniyor…");
-            if(!Input.location.isEnabledByUser){busy=false;StatusChanged?.Invoke("Konum servisi kapalı.");yield break;}
-            Input.location.Start();int wait=15;
+            // Start even when isEnabledByUser is false: on Android this call can
+            // trigger the first-time runtime permission prompt. If location services
+            // are disabled or permission is denied, the status check below handles it.
+            Input.location.Start();int wait=20;
             while(Input.location.status==LocationServiceStatus.Initializing&&wait-->0)yield return new WaitForSeconds(1);
             if(Input.location.status!=LocationServiceStatus.Running){Input.location.Stop();busy=false;StatusChanged?.Invoke("Konum alınamadı.");yield break;}
             var p=Input.location.lastData;Input.location.Stop();
