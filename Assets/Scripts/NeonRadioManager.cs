@@ -79,6 +79,7 @@ namespace NeonSprint
 
             foreach(var host in hosts)
             {
+                RadioStation[] foundStations=null;
                 using(var req=UnityWebRequest.Get(host+path))
                 {
                     // Unity supplies its platform User-Agent automatically. Radio Browser
@@ -91,32 +92,29 @@ namespace NeonSprint
                         try
                         {
                             var data=JsonUtility.FromJson<RadioList>("{\"items\":"+req.downloadHandler.text+"}");
-                            if(data==null||data.items==null)continue;
-
-                            var ranked=new List<RadioStation>();
-                            foreach(var station in data.items)
-                                if(MusicPriority(station)>=0)ranked.Add(station);
-                            ranked.Sort((a,b)=>MusicPriority(b).CompareTo(MusicPriority(a)));
-
-                            var music=new List<RadioStation>();
-                            int arabesqueCount=0;
-                            foreach(var station in ranked)
+                            if(data!=null&&data.items!=null)
                             {
-                                string tags=(station.tags??"").ToLowerInvariant();
-                                bool arabesque=tags.Contains("arabesk")||tags.Contains("arabesque");
-                                if(arabesque&&arabesqueCount>=1)continue;
-                                if(arabesque)arabesqueCount++;
-                                music.Add(station);
-                            }
+                                var ranked=new List<RadioStation>();
+                                foreach(var station in data.items)
+                                    if(MusicPriority(station)>=0)ranked.Add(station);
+                                ranked.Sort((a,b)=>MusicPriority(b).CompareTo(MusicPriority(a)));
 
-                            if(music.Count>0)
-                            {
-                                StationsLoaded?.Invoke(music.ToArray());
-                                yield return Play(music[0]);
-                                busy=false;
-                                yield break;
+                                var music=new List<RadioStation>();
+                                int arabesqueCount=0;
+                                foreach(var station in ranked)
+                                {
+                                    string tags=(station.tags??"").ToLowerInvariant();
+                                    bool arabesque=tags.Contains("arabesk")||tags.Contains("arabesque");
+                                    if(arabesque&&arabesqueCount>=1)continue;
+                                    if(arabesque)arabesqueCount++;
+                                    music.Add(station);
+                                }
+
+                                if(music.Count>0)
+                                    foundStations=music.ToArray();
+                                else
+                                    Debug.LogWarning("[NeonRadio] Mirror returned no matching music stations: "+host);
                             }
-                            Debug.LogWarning("[NeonRadio] Mirror returned no matching music stations: "+host);
                         }
                         catch(Exception ex)
                         {
@@ -124,6 +122,15 @@ namespace NeonSprint
                         }
                     }
                     else Debug.LogWarning("[NeonRadio] Station request failed ("+req.responseCode+"): "+req.error+" | "+host);
+                }
+
+                // Yield only after the request and its try/catch have both finished.
+                if(foundStations!=null)
+                {
+                    StationsLoaded?.Invoke(foundStations);
+                    yield return Play(foundStations[0]);
+                    busy=false;
+                    yield break;
                 }
             }
 
