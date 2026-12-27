@@ -30,8 +30,16 @@ namespace NeonSprint
             mesh.MarkDynamic();
             road.AddComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = road.AddComponent<MeshRenderer>();
-            Shader shader = Shader.Find("Standard");
+            Material keepMaterial = Resources.Load<Material>("Keep");
+            Shader shader = keepMaterial != null ? keepMaterial.shader : null;
+            if (!shader) shader = Shader.Find("Standard");
             if (!shader) shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (!shader)
+            {
+                Debug.LogError("[NeonTrack] No included shader found. Track rendering is disabled safely.");
+                enabled = false;
+                return;
+            }
             roadMaterial = new Material(shader);
             roadMaterial.color = new Color(.075f, .09f, .12f);
             renderer.sharedMaterial = roadMaterial;
@@ -41,9 +49,7 @@ namespace NeonSprint
             markingMesh.MarkDynamic();
             markingObject.AddComponent<MeshFilter>().sharedMesh = markingMesh;
             var markingRenderer = markingObject.AddComponent<MeshRenderer>();
-            Shader paintShader = Shader.Find("Standard");
-            if (!paintShader) paintShader = Shader.Find("Universal Render Pipeline/Lit");
-            var paint = new Material(paintShader) { name = "Neon_Lane_Paint", color = new Color(.72f,.82f,.88f) };
+            var paint = new Material(shader) { name = "Neon_Lane_Paint", color = new Color(.72f,.82f,.88f) };
             if (paint.HasProperty("_EmissionColor"))
             {
                 paint.EnableKeyword("_EMISSION");

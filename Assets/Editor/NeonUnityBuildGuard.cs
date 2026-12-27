@@ -41,6 +41,31 @@ namespace NeonSprint.Editor
             if (!AssetDatabase.IsValidFolder("Assets/Scenes"))
                 AssetDatabase.CreateFolder("Assets", "Scenes");
 
+            // Runtime-created materials rely on shaders that Shader.Find alone does not
+            // guarantee will survive Unity's player-build shader stripping. Keep a real
+            // material reference in Resources so its shader is included in Android builds.
+            const string keepMaterialPath = "Assets/Resources/Keep.mat";
+            if (!AssetDatabase.IsValidFolder("Assets/Resources"))
+                AssetDatabase.CreateFolder("Assets", "Resources");
+
+            Material keepMaterial = AssetDatabase.LoadAssetAtPath<Material>(keepMaterialPath);
+            if (keepMaterial == null || keepMaterial.shader == null)
+            {
+                Shader keepShader = Shader.Find("Standard");
+                if (keepShader == null)
+                    keepShader = Shader.Find("Universal Render Pipeline/Lit");
+                if (keepShader == null)
+                    throw new BuildFailedException(
+                        "No supported runtime shader was found. Install/configure the project's render pipeline before building.");
+
+                if (keepMaterial != null)
+                    AssetDatabase.DeleteAsset(keepMaterialPath);
+                keepMaterial = new Material(keepShader) { name = "NeonRuntimeShaderKeep" };
+                AssetDatabase.CreateAsset(keepMaterial, keepMaterialPath);
+                AssetDatabase.SaveAssets();
+                AssetDatabase.Refresh();
+            }
+
             var sceneAsset = AssetDatabase.LoadAssetAtPath<SceneAsset>(MainScene);
             if (sceneAsset == null)
             {

@@ -80,6 +80,11 @@ namespace NeonSprint
             };
             Material ground = MakeMaterial("StageGround", palettes[stage % palettes.Length], .72f, .12f);
             Material accent = MakeMaterial("StageAccent", stage % Names.Length == 1 ? new Color(.24f,.48f,.20f) : new Color(.55f,.62f,.68f), .35f, .24f);
+            if (!ground || !accent)
+            {
+                Debug.LogError("[NeonStage] Stage setup skipped because required materials are unavailable.");
+                return;
+            }
             materialsGround = ground; materialsAccent = accent;
             facadeMaterial = MakeMaterial("Building_Facade_Detailed", new Color(.78f,.82f,.86f), .08f, .24f);
             accentFacadeMaterial = MakeMaterial("Building_Facade_Accent", new Color(.68f,.75f,.82f), .12f, .28f);
@@ -118,8 +123,15 @@ namespace NeonSprint
 
         Material MakeMaterial(string name, Color color, float metallic = 0f, float smoothness = .18f)
         {
-            Shader shader = Shader.Find("Standard");
+            Material keepMaterial = Resources.Load<Material>("Keep");
+            Shader shader = keepMaterial != null ? keepMaterial.shader : null;
+            if (!shader) shader = Shader.Find("Standard");
             if (!shader) shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (!shader)
+            {
+                Debug.LogError("[NeonStage] No included shader found. Stage materials cannot be created.");
+                return null;
+            }
             var material = new Material(shader) { name = name, color = color };
             if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", metallic);
             if (material.HasProperty("_Glossiness")) material.SetFloat("_Glossiness", smoothness);

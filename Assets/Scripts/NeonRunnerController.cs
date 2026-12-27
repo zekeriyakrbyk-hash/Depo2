@@ -24,7 +24,21 @@ namespace NeonSprint
         float targetX,vy,clock,verticalOffset,windPhase;
         bool nextJumpBoost,flightMode;
         static Color C(string h){Color c;ColorUtility.TryParseHtmlString(h,out c);return c;}
-        Material Mat(string h){var shader=Shader.Find("Standard");if(shader==null)shader=Shader.Find("Universal Render Pipeline/Lit");var m=new Material(shader);m.color=C(h);return m;}
+        Material Mat(string h)
+        {
+            Material keep = Resources.Load<Material>("Keep");
+            Shader shader = keep != null ? keep.shader : null;
+            if (shader == null) shader = Shader.Find("Standard");
+            if (shader == null) shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null)
+            {
+                Debug.LogError("[NeonRunner] No included shader is available; runner visuals are disabled safely.");
+                return null;
+            }
+            var material = new Material(shader);
+            material.color = C(h);
+            return material;
+        }
         Texture2D CreateFabricTexture(bool normalMap)
         {
             const int size=128;
@@ -90,7 +104,16 @@ namespace NeonSprint
         void Awake()
         {
             model=new GameObject("RunnerVisual").transform;model.SetParent(transform,false);
-            outfit=Mat("#dce8e3");ConfigureFabric(outfit);skin=Mat("#c99570");hairMat=Mat("#342820");hairMat.mainTexture=CreateHairStrandTexture();hairMat.SetFloat("_Glossiness",.38f);shoe=Mat("#85bca9");hat=Mat("#85bca9");
+            outfit=Mat("#dce8e3");skin=Mat("#c99570");hairMat=Mat("#342820");shoe=Mat("#85bca9");hat=Mat("#85bca9");
+            if(!outfit||!skin||!hairMat||!shoe||!hat)
+            {
+                Debug.LogError("[NeonRunner] Required materials are unavailable. Runner visuals disabled to prevent startup exceptions.");
+                enabled=false;
+                return;
+            }
+            ConfigureFabric(outfit);
+            hairMat.mainTexture=CreateHairStrandTexture();
+            hairMat.SetFloat("_Glossiness",.38f);
             Part("Body",PrimitiveType.Capsule,model,new Vector3(0,1.02f,0),new Vector3(.58f,.78f,.58f),outfit);
             clothHemL=Part("JacketHemL",PrimitiveType.Cube,model,new Vector3(-.19f,.66f,-.17f),new Vector3(.20f,.30f,.08f),outfit).transform;
             clothHemR=Part("JacketHemR",PrimitiveType.Cube,model,new Vector3(.19f,.66f,-.17f),new Vector3(.20f,.30f,.08f),outfit).transform;
@@ -187,7 +210,7 @@ namespace NeonSprint
         }
         public void ApplyAppearance(RunnerAppearance a)
         {
-            if(a==null)return;
+            if(a==null||!outfit||!skin||!shoe||!hat||!hairMat||!cap||!beanie||!board)return;
             outfit.color=C(a.character=="character_sage"?"#cdd9c8":a.character=="character_dusk"?"#dfd0c8":"#dce8e3");
             if(a.jacket=="jacket_tide")outfit.color=C("#829e9d");
             if(a.jacket=="jacket_clay")outfit.color=C("#b48f84");

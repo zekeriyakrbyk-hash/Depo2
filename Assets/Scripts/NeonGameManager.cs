@@ -286,11 +286,15 @@ namespace NeonSprint
             if (SharedMaterials.TryGetValue(kind, out Material cached) && cached)
                 return cached;
 
-            Shader shader = Shader.Find("Standard");
+            Material keepMaterial = Resources.Load<Material>("Keep");
+            Shader shader = keepMaterial != null ? keepMaterial.shader : null;
+            if (!shader) shader = Shader.Find("Standard");
+            if (!shader) shader = Shader.Find("Universal Render Pipeline/Lit");
             if (!shader)
-                shader = Shader.Find("Universal Render Pipeline/Lit");
-            if (!shader)
+            {
+                Debug.LogError("[NeonGame] No included shader found; obstacle uses Unity's default material.");
                 return null;
+            }
 
             var material = new Material(shader);
             material.name = "Neon_" + kind;
