@@ -39,7 +39,12 @@ namespace NeonSprint
             {
                 using(var req=UnityWebRequest.Get(host+path))
                 {
-                    req.timeout=10;yield return req.SendWebRequest();
+                    // Radio Browser asks API clients to identify themselves with a
+                    // descriptive User-Agent; omitting it can lead to rejected requests.
+                    req.SetRequestHeader("User-Agent","NeonSprint3D/1.1.100");
+                    req.SetRequestHeader("Accept","application/json");
+                    req.timeout=10;
+                    yield return req.SendWebRequest();
                     if(req.result==UnityWebRequest.Result.Success)
                     {
                         var data=JsonUtility.FromJson<RadioList>("{\"items\":"+req.downloadHandler.text+"}");
