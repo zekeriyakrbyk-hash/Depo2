@@ -18,13 +18,30 @@ public class SesYoneticisi : MonoBehaviour
     AudioSource kosuKaynagi;
     AudioSource efektKaynagi;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void StatikDurumuSifirla()
+    {
+        Ornek = null;
+    }
+
     void Awake()
     {
+        if (Ornek != null && Ornek != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
         Ornek = this;
         kosuKaynagi = KaynakEkle();
         kosuKaynagi.clip = kosu;
         kosuKaynagi.loop = true;
         efektKaynagi = KaynakEkle();
+    }
+
+    void OnDestroy()
+    {
+        if (Ornek == this) Ornek = null;
     }
 
     AudioSource KaynakEkle()
