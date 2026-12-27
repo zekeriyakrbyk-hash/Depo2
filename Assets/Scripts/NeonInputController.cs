@@ -19,8 +19,10 @@ namespace NeonSprint
         bool tiltArmed = true;
         float lastTiltMove;
 
+#if ENABLE_LEGACY_INPUT_MANAGER
         int activeFingerId = -1;
         Vector2 touchStart;
+#endif
 
         void Awake()
         {
@@ -41,10 +43,16 @@ namespace NeonSprint
                 else if (Input.GetMouseButtonDown(0))
                     manager.StartRun();
 #endif
+#if ENABLE_LEGACY_INPUT_MANAGER
                 activeFingerId = -1;
+#endif
                 return;
             }
+#if ENABLE_LEGACY_INPUT_MANAGER
             if (!manager.IsRunning) { activeFingerId = -1; return; }
+#else
+            if (!manager.IsRunning) return;
+#endif
 
 #if ENABLE_LEGACY_INPUT_MANAGER
             if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.A))
