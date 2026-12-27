@@ -21,8 +21,8 @@ android {
     defaultConfig {
         applicationId "com.neonsprint.threed"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 108
-        versionName "1.1.108"
+        versionCode 109
+        versionName "1.1.109"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 
         aaptOptions {

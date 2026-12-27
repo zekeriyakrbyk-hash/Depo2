@@ -112,16 +112,30 @@ public sealed class NeonGoogleMobileAdsGradleFix : IPostGenerateGradleAndroidPro
     {
         // The GMA Next-Gen SDK is hosted in Google's Maven repository.
         // Add it to centralized repositories so the generated dependency resolves.
-        string gradleRoot = Directory.GetParent(
-            Path.GetFullPath(unityLibraryPath)).FullName;
-        string settingsPath = Path.Combine(gradleRoot, "settings.gradle");
+        // Unity versions/callback implementations may pass either the Gradle
+        // project root or the unityLibrary module directory. Walk upward instead
+        // of assuming the callback path is always exactly one level below root.
+        string startDirectory = Path.GetFullPath(unityLibraryPath);
+        string gradleRoot = null;
+        DirectoryInfo current = new DirectoryInfo(startDirectory);
+        for (int depth = 0; current != null && depth <= 5; depth++, current = current.Parent)
+        {
+            string candidate = Path.Combine(current.FullName, "settings.gradle");
+            if (File.Exists(candidate))
+            {
+                gradleRoot = current.FullName;
+                break;
+            }
+        }
 
-        if (!File.Exists(settingsPath))
+        if (gradleRoot == null)
         {
             throw new BuildFailedException(
-                "[Neon Ads] Generated settings.gradle was not found; " +
-                "cannot guarantee Google's Maven repository is configured.");
+                "[Neon Ads] Could not locate generated settings.gradle from callback path: " +
+                startDirectory + ". Google's Maven repository cannot be verified.");
         }
+
+        string settingsPath = Path.Combine(gradleRoot, "settings.gradle");
 
         string settings = File.ReadAllText(settingsPath);
         int managementStart = settings.IndexOf(
