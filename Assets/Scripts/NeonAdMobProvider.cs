@@ -85,7 +85,7 @@ namespace NeonSprint
             {
                 if (finished) return;
                 finished = true;
-                ad.Destroy();
+                SafeDestroy(ad);
                 completed?.Invoke(true);
                 LoadInterstitial();
             };
@@ -94,7 +94,7 @@ namespace NeonSprint
             {
                 if (finished) return;
                 finished = true;
-                ad.Destroy();
+                SafeDestroy(ad);
                 completed?.Invoke(false);
                 LoadInterstitial();
             });
@@ -105,7 +105,7 @@ namespace NeonSprint
             catch (Exception ex)
             {
                 finished = true;
-                try { ad.Destroy(); } catch { }
+                try { SafeDestroy(ad); } catch { }
                 Debug.LogWarning("[Neon Ads] Interstitial show exception; gameplay continues: " + ex.Message);
                 completed?.Invoke(false);
                 LoadInterstitial();
@@ -133,7 +133,7 @@ namespace NeonSprint
             {
                 if (finished) return;
                 finished = true;
-                ad.Destroy();
+                SafeDestroy(ad);
                 rewardGranted?.Invoke(earned);
                 LoadRewarded();
             };
@@ -142,7 +142,7 @@ namespace NeonSprint
             {
                 if (finished) return;
                 finished = true;
-                ad.Destroy();
+                SafeDestroy(ad);
                 rewardGranted?.Invoke(false);
                 LoadRewarded();
             });
@@ -153,7 +153,7 @@ namespace NeonSprint
             catch (Exception ex)
             {
                 finished = true;
-                try { ad.Destroy(); } catch { }
+                try { SafeDestroy(ad); } catch { }
                 Debug.LogWarning("[Neon Ads] Rewarded show exception; no reward granted: " + ex.Message);
                 rewardGranted?.Invoke(false);
                 LoadRewarded();
@@ -221,6 +221,20 @@ namespace NeonSprint
 #endif
         }
 
+        static void SafeDestroy(InterstitialAd ad)
+        {
+            if (ad == null) return;
+            try { ad.Destroy(); }
+            catch (Exception ex) { Debug.LogWarning("[Neon Ads] Interstitial cleanup warning: " + ex.Message); }
+        }
+
+        static void SafeDestroy(RewardedAd ad)
+        {
+            if (ad == null) return;
+            try { ad.Destroy(); }
+            catch (Exception ex) { Debug.LogWarning("[Neon Ads] Rewarded cleanup warning: " + ex.Message); }
+        }
+
         void RunOnUnityThread(Action action)
         {
             if (action == null) return;
@@ -230,8 +244,8 @@ namespace NeonSprint
 
         void OnDestroy()
         {
-            if (interstitial != null) { interstitial.Destroy(); interstitial = null; }
-            if (rewarded != null) { rewarded.Destroy(); rewarded = null; }
+            if (interstitial != null) { SafeDestroy(interstitial); interstitial = null; }
+            if (rewarded != null) { SafeDestroy(rewarded); rewarded = null; }
         }
     }
 }
