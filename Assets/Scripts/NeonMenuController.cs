@@ -23,15 +23,15 @@ namespace NeonSprint
 
         void Awake()
         {
-            game = FindObjectOfType<NeonGameManager>();
-            store = FindObjectOfType<NeonCosmeticStore>();
-            audioSettings = FindObjectOfType<NeonAudioSettings>();
-            radio = FindObjectOfType<NeonRadioManager>();
-            monetization = FindObjectOfType<NeonMonetizationBridge>();
+            game = FindFirstObjectByType<NeonGameManager>();
+            store = FindFirstObjectByType<NeonCosmeticStore>();
+            audioSettings = FindFirstObjectByType<NeonAudioSettings>();
+            radio = FindFirstObjectByType<NeonRadioManager>();
+            monetization = FindFirstObjectByType<NeonMonetizationBridge>();
             if (monetization == null) monetization = gameObject.AddComponent<NeonMonetizationBridge>();
             monetization.StatusChanged += OnMonetizationStatus;
-            dailyChallenges = FindObjectOfType<NeonDailyChallengeManager>();
-            notifications = FindObjectOfType<NeonNotificationManager>();
+            dailyChallenges = FindFirstObjectByType<NeonDailyChallengeManager>();
+            notifications = FindFirstObjectByType<NeonNotificationManager>();
             if (notifications == null) notifications = gameObject.AddComponent<NeonNotificationManager>();
             if (audioSettings == null) audioSettings = gameObject.AddComponent<NeonAudioSettings>();
             if (radio == null) radio = gameObject.AddComponent<NeonRadioManager>();
