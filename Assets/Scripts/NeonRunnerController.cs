@@ -284,6 +284,12 @@ namespace NeonSprint
         public void Jump(){if(!Grounded)return;vy=jumpVelocity*(nextJumpBoost?1.75f:1f);nextJumpBoost=false;}
         public void Tick(float dt,bool running)
         {
+            // GameManager calls Tick directly. If startup intentionally disabled the
+            // visual rig because a required shader/material is missing, never touch
+            // uninitialized limb transforms here.
+            if (!leftLeg || !rightLeg || !leftArm || !rightArm)
+                return;
+
             isRunning=running;clock+=dt;windPhase+=dt;var p=transform.position;float roadCenter=track?track.CenterAt(3f):0f;
             if(track) targetX=track.LaneOffset(Lane);
             float laneOffset=Mathf.Lerp(p.x-roadCenter,targetX,1-Mathf.Exp(-laneChangeSpeed*dt));
