@@ -34,27 +34,35 @@ namespace NeonSprint
         void Start()
         {
 #if UNITY_ANDROID && !UNITY_EDITOR
-            var requestConfiguration = new RequestConfiguration
+            try
             {
-                AgeRestrictedTreatment = AgeRestrictedTreatment.Child,
-                MaxAdContentRating = MaxAdContentRating.G
-            };
-            MobileAds.SetRequestConfiguration(requestConfiguration);
-            MobileAds.Initialize(status =>
-            {
-                RunOnUnityThread(() =>
+                var requestConfiguration = new RequestConfiguration
                 {
-                    initialized = status != null;
-                    if (!initialized)
+                    AgeRestrictedTreatment = AgeRestrictedTreatment.Child,
+                    MaxAdContentRating = MaxAdContentRating.G
+                };
+                MobileAds.SetRequestConfiguration(requestConfiguration);
+                MobileAds.Initialize(status =>
+                {
+                    RunOnUnityThread(() =>
                     {
-                        Debug.LogError("[Neon Ads] Google Mobile Ads initialization failed.");
-                        return;
-                    }
-                    Debug.Log("[Neon Ads] Initialized with child-safe request settings; test ads only.");
-                    LoadInterstitial();
-                    LoadRewarded();
+                        initialized = status != null;
+                        if (!initialized)
+                        {
+                            Debug.LogError("[Neon Ads] Google Mobile Ads initialization failed; gameplay continues without ads.");
+                            return;
+                        }
+                        Debug.Log("[Neon Ads] Initialized with child-safe request settings; test ads only.");
+                        LoadInterstitial();
+                        LoadRewarded();
+                    });
                 });
-            });
+            }
+            catch (Exception ex)
+            {
+                initialized = false;
+                Debug.LogWarning("[Neon Ads] Initialization exception; ads disabled for this session: " + ex.Message);
+            }
 #else
             Debug.Log("[Neon Ads] Live SDK requests are disabled outside Android device builds.");
 #endif
@@ -90,7 +98,18 @@ namespace NeonSprint
                 completed?.Invoke(false);
                 LoadInterstitial();
             });
-            ad.Show();
+            try
+            {
+                ad.Show();
+            }
+            catch (Exception ex)
+            {
+                finished = true;
+                try { ad.Destroy(); } catch { }
+                Debug.LogWarning("[Neon Ads] Interstitial show exception; gameplay continues: " + ex.Message);
+                completed?.Invoke(false);
+                LoadInterstitial();
+            }
 #else
             completed?.Invoke(false);
 #endif
@@ -127,7 +146,18 @@ namespace NeonSprint
                 rewardGranted?.Invoke(false);
                 LoadRewarded();
             });
-            ad.Show(reward => earned = true);
+            try
+            {
+                ad.Show(reward => earned = true);
+            }
+            catch (Exception ex)
+            {
+                finished = true;
+                try { ad.Destroy(); } catch { }
+                Debug.LogWarning("[Neon Ads] Rewarded show exception; no reward granted: " + ex.Message);
+                rewardGranted?.Invoke(false);
+                LoadRewarded();
+            }
 #else
             rewardGranted?.Invoke(false);
 #endif
@@ -138,19 +168,27 @@ namespace NeonSprint
 #if UNITY_ANDROID && !UNITY_EDITOR
             if (!initialized || interstitialLoading || interstitial != null) return;
             interstitialLoading = true;
-            InterstitialAd.Load(InterstitialUnitId, new AdRequest(), (ad, error) =>
+            try
             {
-                RunOnUnityThread(() =>
+                InterstitialAd.Load(InterstitialUnitId, new AdRequest(), (ad, error) =>
                 {
-                    interstitialLoading = false;
-                    if (error != null || ad == null)
+                    RunOnUnityThread(() =>
                     {
-                        Debug.LogWarning("[Neon Ads] Interstitial load failed: " + (error == null ? "unknown" : error.GetMessage()));
-                        return;
-                    }
-                    interstitial = ad;
+                        interstitialLoading = false;
+                        if (error != null || ad == null)
+                        {
+                            Debug.LogWarning("[Neon Ads] Interstitial load failed: " + (error == null ? "unknown" : error.GetMessage()));
+                            return;
+                        }
+                        interstitial = ad;
+                    });
                 });
-            });
+            }
+            catch (Exception ex)
+            {
+                interstitialLoading = false;
+                Debug.LogWarning("[Neon Ads] Interstitial request exception; ignored: " + ex.Message);
+            }
 #endif
         }
 
@@ -159,19 +197,27 @@ namespace NeonSprint
 #if UNITY_ANDROID && !UNITY_EDITOR
             if (!initialized || rewardedLoading || rewarded != null) return;
             rewardedLoading = true;
-            RewardedAd.Load(RewardedUnitId, new AdRequest(), (ad, error) =>
+            try
             {
-                RunOnUnityThread(() =>
+                RewardedAd.Load(RewardedUnitId, new AdRequest(), (ad, error) =>
                 {
-                    rewardedLoading = false;
-                    if (error != null || ad == null)
+                    RunOnUnityThread(() =>
                     {
-                        Debug.LogWarning("[Neon Ads] Rewarded load failed: " + (error == null ? "unknown" : error.GetMessage()));
-                        return;
-                    }
-                    rewarded = ad;
+                        rewardedLoading = false;
+                        if (error != null || ad == null)
+                        {
+                            Debug.LogWarning("[Neon Ads] Rewarded load failed: " + (error == null ? "unknown" : error.GetMessage()));
+                            return;
+                        }
+                        rewarded = ad;
+                    });
                 });
-            });
+            }
+            catch (Exception ex)
+            {
+                rewardedLoading = false;
+                Debug.LogWarning("[Neon Ads] Rewarded request exception; ignored: " + ex.Message);
+            }
 #endif
         }
 
