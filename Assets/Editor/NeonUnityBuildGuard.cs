@@ -69,7 +69,6 @@ namespace NeonSprint.Editor
             if (sceneAsset == null)
             {
                 NeonSceneSetup.Create();
-                AssetDatabase.Refresh();
                 sceneAsset = AssetDatabase.LoadAssetAtPath<SceneAsset>(MainScene);
             }
 

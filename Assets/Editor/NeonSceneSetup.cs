@@ -9,9 +9,10 @@ public static class NeonSceneSetup
     public static void Create()
     {
         // Klasörleri oluştur ve Unity'ye tanıt
-        System.IO.Directory.CreateDirectory("Assets/Resources");
-        System.IO.Directory.CreateDirectory("Assets/Scenes");
-        AssetDatabase.Refresh();
+        if (!AssetDatabase.IsValidFolder("Assets/Resources"))
+            AssetDatabase.CreateFolder("Assets", "Resources");
+        if (!AssetDatabase.IsValidFolder("Assets/Scenes"))
+            AssetDatabase.CreateFolder("Assets", "Scenes");
 
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
