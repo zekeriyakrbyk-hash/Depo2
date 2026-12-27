@@ -44,6 +44,22 @@ namespace NeonSprint
             Application.logMessageReceivedThreaded += HandleUnityLog;
             Application.lowMemory += HandleLowMemory;
 
+            // Start conservatively on low-memory Android devices to reduce GPU pressure.
+            Application.targetFrameRate = 60;
+            QualitySettings.vSyncCount = 0;
+            int ramMb = SystemInfo.systemMemorySize;
+            int gpuMb = SystemInfo.graphicsMemorySize;
+            bool lowMemoryDevice = (ramMb > 0 && ramMb <= 3072) ||
+                (gpuMb > 0 && gpuMb <= 512);
+            if (lowMemoryDevice)
+            {
+                QualitySettings.SetQualityLevel(0, true);
+                Application.targetFrameRate = 30;
+            }
+            WriteLocal("INFO", "Device profile: RAM=" + ramMb + "MB; GPU memory=" +
+                gpuMb + "MB; quality=" + QualitySettings.GetQualityLevel() +
+                "; targetFPS=" + Application.targetFrameRate);
+
 #if UNITY_ANDROID && !UNITY_EDITOR
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
 #endif
@@ -77,7 +93,12 @@ namespace NeonSprint
 
         private void HandleLowMemory()
         {
-            WriteLocal("ERROR", "Android reported low memory.");
+            // Drop visual quality immediately and ask Unity to release unused assets.
+            QualitySettings.SetQualityLevel(0, true);
+            Application.targetFrameRate = 30;
+            Resources.UnloadUnusedAssets();
+            GC.Collect();
+            WriteLocal("WARNING", "Android reported low memory; switched to minimum quality and requested unused-asset cleanup.");
         }
 
         private void HandleUnityLog(string condition, string stackTrace, LogType type)

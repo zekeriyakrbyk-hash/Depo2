@@ -36,6 +36,12 @@ namespace NeonSprint
             Check<NeonNotificationManager>("Notification manager", errors, passed);
             Check<NeonMonetizationBridge>("Monetization bridge", errors, passed);
 
+            Material runtimeShader = Resources.Load<Material>("Keep");
+            if (runtimeShader != null && runtimeShader.shader != null)
+                passed.Add("Runtime shader resource is present.");
+            else
+                errors.Add("Runtime shader resource Keep.mat is missing; dynamically created materials may fail in the Android player.");
+
             var game = FindObjectOfType<NeonGameManager>();
             if (game != null)
             {

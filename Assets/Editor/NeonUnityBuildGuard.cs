@@ -63,7 +63,6 @@ namespace NeonSprint.Editor
                 keepMaterial = new Material(keepShader) { name = "NeonRuntimeShaderKeep" };
                 AssetDatabase.CreateAsset(keepMaterial, keepMaterialPath);
                 AssetDatabase.SaveAssets();
-                AssetDatabase.Refresh();
             }
 
             var sceneAsset = AssetDatabase.LoadAssetAtPath<SceneAsset>(MainScene);
