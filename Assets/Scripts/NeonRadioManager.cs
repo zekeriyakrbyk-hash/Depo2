@@ -229,7 +229,7 @@ namespace NeonSprint
             readonly Action<AndroidJavaObject> callback;
             public RadioPreparedListener(Action<AndroidJavaObject> onPrepared)
                 : base("android.media.MediaPlayer$OnPreparedListener"){callback=onPrepared;}
-            void onPrepared(AndroidJavaObject player){if(callback!=null)callback(player);}
+            public void onPrepared(AndroidJavaObject player){if(callback!=null)callback(player);}
         }
 
         sealed class RadioErrorListener : AndroidJavaProxy
@@ -237,7 +237,7 @@ namespace NeonSprint
             readonly Func<AndroidJavaObject,int,int,bool> callback;
             public RadioErrorListener(Func<AndroidJavaObject,int,int,bool> onError)
                 : base("android.media.MediaPlayer$OnErrorListener"){callback=onError;}
-            bool onError(AndroidJavaObject player,int what,int extra)
+            public bool onError(AndroidJavaObject player,int what,int extra)
             {return callback!=null&&callback(player,what,extra);}
         }
 
