@@ -69,12 +69,15 @@ public static class NeonSceneSetup
         root.AddComponent<NeonMenuController>();
         root.AddComponent<NeonRuntimeDiagnostics>();
 
-        if (!AssetDatabase.LoadAssetAtPath<Material>("Assets/Resources/Keep.mat"))
+        const string keepPath = "Assets/Resources/Keep.mat";
+        Material keep = AssetDatabase.LoadAssetAtPath<Material>(keepPath);
+        if (keep == null || keep.shader == null)
         {
-            var shader = Shader.Find("Standard");
+            Shader shader = ResolveRuntimeShader();
             if (shader == null)
-                throw new System.Exception("Standard shader bulunamadı");
-            AssetDatabase.CreateAsset(new Material(shader), "Assets/Resources/Keep.mat");
+                throw new System.Exception("Desteklenen bir Unity shader bulunamadı.");
+            if (keep != null) AssetDatabase.DeleteAsset(keepPath);
+            AssetDatabase.CreateAsset(new Material(shader) { name = "NeonRuntimeShaderKeep" }, keepPath);
             AssetDatabase.SaveAssets();
         }
 
@@ -96,11 +99,21 @@ public static class NeonSceneSetup
         // Stage-specific 3D scenery is built by NeonStageEnvironment at runtime.
     }
 
+    static Shader ResolveRuntimeShader()
+    {
+        Material keep = AssetDatabase.LoadAssetAtPath<Material>("Assets/Resources/Keep.mat");
+        if (keep != null && keep.shader != null) return keep.shader;
+
+        Shader shader = Shader.Find("Standard");
+        if (shader == null) shader = Shader.Find("Universal Render Pipeline/Lit");
+        return shader;
+    }
+
     static Material MakeMaterial(string name, Color color)
     {
-        var shader = Shader.Find("Standard");
+        Shader shader = ResolveRuntimeShader();
         if (shader == null)
-            throw new System.Exception("Standard shader bulunamadı");
+            throw new System.Exception("Desteklenen bir Unity shader bulunamadı.");
         var material = new Material(shader);
         material.name = name;
         material.color = color;
