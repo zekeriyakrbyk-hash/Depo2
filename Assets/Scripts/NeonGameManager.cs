@@ -60,14 +60,14 @@ namespace NeonSprint
 
         void Awake()
         {
-            if (!runner) runner = FindObjectOfType<NeonRunnerController>();
-            if (!store) store = FindObjectOfType<NeonCosmeticStore>();
+            if (!runner) runner = FindFirstObjectByType<NeonRunnerController>();
+            if (!store) store = FindFirstObjectByType<NeonCosmeticStore>();
             if (store) store.AppearanceChanged += OnAppearanceChanged;
-            if (!track) track = FindObjectOfType<NeonTrackController>();
-            if (!stageEnvironment) stageEnvironment = FindObjectOfType<NeonStageEnvironment>();
+            if (!track) track = FindFirstObjectByType<NeonTrackController>();
+            if (!stageEnvironment) stageEnvironment = FindFirstObjectByType<NeonStageEnvironment>();
             dynamicMusic = GetComponent<NeonDynamicMusicController>();
             if (!dynamicMusic) dynamicMusic = gameObject.AddComponent<NeonDynamicMusicController>();
-            dailyChallenges = FindObjectOfType<NeonDailyChallengeManager>();
+            dailyChallenges = FindFirstObjectByType<NeonDailyChallengeManager>();
             if (!dailyChallenges) dailyChallenges = gameObject.AddComponent<NeonDailyChallengeManager>();
             if (stageEnvironment) stageEnvironment.Initialize(track);
             if (runner && !abilities) abilities = runner.GetComponent<NeonRunnerAbilities>();
@@ -437,7 +437,7 @@ namespace NeonSprint
                 if (best > previousBest)
                 {
 #if UNITY_ANDROID && !UNITY_EDITOR
-                    var notificationManager = FindObjectOfType<NeonNotificationManager>();
+                    var notificationManager = FindFirstObjectByType<NeonNotificationManager>();
                     if (notificationManager != null) notificationManager.NotifyNewRecord(best);
 #endif
                 }
