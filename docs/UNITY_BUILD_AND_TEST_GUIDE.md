@@ -19,6 +19,15 @@ Depo2'nin oyun çalışma zamanı Unity 6 / C#'tır. Three.js, Vite, JavaScript 
 - Unity Editor'de **Tools → Neon Sprint → Import Existing Android Signing** aracını çalıştır.
 - Parolaları veya `key.properties` dosyasını GitHub'a yükleme. İmza ayarlarını değiştirme veya yeni anahtar üretme.
 
+## Unity Build Automation — pre-build betiği
+
+- Depodaki `BuildScripts/pre-build.sh` betiği RVM PATH uyarısını susturma ayarını build makinesinin `~/.rvmrc` dosyasına ekler; PATH sıralamasındaki gerçek bir problemi düzeltmez.
+- Unity Dashboard → **Development → Build Automation → Configurations** bölümünde Android build target'ını düzenle.
+- **Advanced Settings → Script hooks → Pre-Build Script** alanına depo köküne göre `BuildScripts/pre-build.sh` yolunu yaz ve değişiklikleri kaydet.
+- Betiğin Git dosya modu çalıştırılabilir (`100755`) olmalıdır. Bu depoda dosya modu ayrıca düzeltildi.
+- Build logunda betiğin çıktısı olan `RVM PATH mismatch warning setting prepared` satırını kontrol et. Bu satır görünmüyorsa hook çalışmamıştır.
+- Pre-build hook yapılandırmasının Unity Dashboard tarafında kaydedildiği bu depodan doğrulanamaz; Dashboard'da ayrıca kontrol edilmelidir.
+
 ## Unity AAB
 
 Kullanıcı AAB'yi kendisi oluşturacaksa bu adımı Unity Editor'de **File → Build Profiles → Android** üzerinden yapabilir. Depodaki **Tools → Neon Sprint → Build Android App Bundle (AAB)** aracı da Unity Build Pipeline'ını çağırır; ancak kullanıcı talebi olmadan derleme başlatılmaz.
@@ -31,7 +40,7 @@ Unity Editor/CLI ve gerçek Android cihaz testi bu ortamda çalıştırılmadı.
 
 ## Google Play mevcut kullanıcı uyumluluğu
 
-- Depodaki NeonProductIdentity betiği `versionCode 43` ve `versionName 1.1.3` uygular. Play Console'daki en son yayımlanmış versionCode kontrol edilmeden bu değeri artırma veya düşürme.
+- Depodaki NeonProductIdentity betiği şu anda `versionCode 98` ve `versionName 1.1.98` uygular. Yeni AAB yüklemeden önce Play Console'daki en son kullanılan versionCode değerinin daha düşük olduğunu doğrula.
 - Android minimum API seviyesi 26 olarak ayarlanır.
 - ARMv7 ve ARM64 hedef mimarileri birlikte etkinleştirilir; bu, yalnızca ARM64 üreten bir pakete göre daha geniş cihaz kapsamı sağlar.
 - Google Play Console yeni sürüm oluştururken önceki sürümdeki APK'ların dahil edilmesini önerirse, önceki sürümde kullanılan paketleri yalnızca Play Console'un sunduğu "Önceki sürümünüzden olan uygulama sürümlerini dahil edin" seçeneğiyle koruyun. Eski APK'yı yeni sürüm gibi yeniden numaralandırmayın.
