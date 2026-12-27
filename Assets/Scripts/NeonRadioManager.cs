@@ -8,10 +8,18 @@ namespace NeonSprint
 {
     [Serializable] public class RadioStation { public string stationuuid,name,url,url_resolved,country,tags; }
     [Serializable] class RadioList { public RadioStation[] items; }
+    [Serializable] class RadioServer { public string name; public string ip; }
+    [Serializable] class RadioServerList { public RadioServer[] items; }
 
     public sealed class NeonRadioManager : MonoBehaviour
     {
-        static readonly string[] Hosts={"https://all.api.radio-browser.info","https://de1.api.radio-browser.info","https://nl1.api.radio-browser.info","https://at1.api.radio-browser.info"};
+        const string DiscoveryHost="https://all.api.radio-browser.info";
+        static readonly string[] FallbackHosts={"https://de1.api.radio-browser.info","https://nl1.api.radio-browser.info","https://fi1.api.radio-browser.info"};
+#if UNITY_ANDROID && !UNITY_EDITOR
+        AndroidJavaObject nativePlayer;
+        AndroidJavaProxy preparedListener;
+        AndroidJavaProxy errorListener;
+#endif
         public AudioSource audioSource;
         public event Action<string> StatusChanged;
         public event Action<RadioStation[]> StationsLoaded;
@@ -35,44 +43,92 @@ namespace NeonSprint
         IEnumerator Fetch(string path)
         {
             busy=true;
-            foreach(var host in Hosts)
+            var hosts=new List<string>();
+
+            // Radio Browser mirrors change over time. Discover active mirrors at
+            // runtime instead of depending only on a stale, hard-coded host list.
+            using(var discovery=UnityWebRequest.Get(DiscoveryHost+"/json/servers"))
+            {
+                discovery.timeout=8;
+                discovery.SetRequestHeader("Accept","application/json");
+                yield return discovery.SendWebRequest();
+                if(discovery.result==UnityWebRequest.Result.Success)
+                {
+                    try
+                    {
+                        var mirrors=JsonUtility.FromJson<RadioServerList>("{\"items\":"+discovery.downloadHandler.text+"}");
+                        if(mirrors!=null&&mirrors.items!=null)
+                            foreach(var mirror in mirrors.items)
+                            {
+                                if(mirror==null||string.IsNullOrWhiteSpace(mirror.name))continue;
+                                string host="https://"+mirror.name.Trim();
+                                if(host.StartsWith("https://",StringComparison.OrdinalIgnoreCase)&&!hosts.Contains(host))
+                                    hosts.Add(host);
+                            }
+                    }
+                    catch(Exception ex)
+                    {
+                        Debug.LogWarning("[NeonRadio] Mirror discovery parse failed: "+ex.Message);
+                    }
+                }
+                else Debug.LogWarning("[NeonRadio] Mirror discovery failed: "+discovery.error);
+            }
+
+            foreach(var fallback in FallbackHosts)
+                if(!hosts.Contains(fallback))hosts.Add(fallback);
+
+            foreach(var host in hosts)
             {
                 using(var req=UnityWebRequest.Get(host+path))
                 {
-                    // Radio Browser asks API clients to identify themselves with a
-                    // descriptive User-Agent; omitting it can lead to rejected requests.
-                    req.SetRequestHeader("User-Agent","NeonSprint3D/1.1.100");
+                    // Unity supplies its platform User-Agent automatically. Radio Browser
+                    // documents this header, but Unity warns custom overrides may be ignored.
                     req.SetRequestHeader("Accept","application/json");
                     req.timeout=10;
                     yield return req.SendWebRequest();
                     if(req.result==UnityWebRequest.Result.Success)
                     {
-                        var data=JsonUtility.FromJson<RadioList>("{\"items\":"+req.downloadHandler.text+"}");
-                        if(data!=null&&data.items!=null)
+                        try
                         {
+                            var data=JsonUtility.FromJson<RadioList>("{\"items\":"+req.downloadHandler.text+"}");
+                            if(data==null||data.items==null)continue;
+
                             var ranked=new List<RadioStation>();
-                            foreach(var s in data.items)
-                                if(MusicPriority(s)>=0) ranked.Add(s);
+                            foreach(var station in data.items)
+                                if(MusicPriority(station)>=0)ranked.Add(station);
                             ranked.Sort((a,b)=>MusicPriority(b).CompareTo(MusicPriority(a)));
-                            // Keep arabesque as an occasional fallback, never the dominant station type.
+
                             var music=new List<RadioStation>();
                             int arabesqueCount=0;
-                            foreach(var s in ranked)
+                            foreach(var station in ranked)
                             {
-                                bool arabesque=((s.tags??"").ToLowerInvariant().Contains("arabesk")||
-                                    (s.tags??"").ToLowerInvariant().Contains("arabesque"));
-                                if(arabesque && arabesqueCount>=1) continue;
-                                if(arabesque) arabesqueCount++;
-                                music.Add(s);
+                                string tags=(station.tags??"").ToLowerInvariant();
+                                bool arabesque=tags.Contains("arabesk")||tags.Contains("arabesque");
+                                if(arabesque&&arabesqueCount>=1)continue;
+                                if(arabesque)arabesqueCount++;
+                                music.Add(station);
                             }
-                            StationsLoaded?.Invoke(music.ToArray());
-                            if(music.Count>0)yield return Play(music[0]);else StatusChanged?.Invoke("Uygun müzik istasyonu bulunamadı.");
-                            busy=false;yield break;
+
+                            if(music.Count>0)
+                            {
+                                StationsLoaded?.Invoke(music.ToArray());
+                                yield return Play(music[0]);
+                                busy=false;
+                                yield break;
+                            }
+                            Debug.LogWarning("[NeonRadio] Mirror returned no matching music stations: "+host);
+                        }
+                        catch(Exception ex)
+                        {
+                            Debug.LogWarning("[NeonRadio] Station response parse failed: "+ex.Message);
                         }
                     }
+                    else Debug.LogWarning("[NeonRadio] Station request failed ("+req.responseCode+"): "+req.error+" | "+host);
                 }
             }
-            busy=false;StatusChanged?.Invoke("Radyo sunucularına ulaşılamadı. Bağlantıyı kontrol et.");
+
+            busy=false;
+            StatusChanged?.Invoke("Müzik istasyonu bulunamadı veya radyo sunucularına ulaşılamadı.");
         }
         static readonly string[] PreferredMusicTags={
             "pop","top 40","hits","dance","electronic","house","disco",
@@ -107,8 +163,6 @@ namespace NeonSprint
         public void PlayStation(RadioStation station){if(station!=null)StartCoroutine(Play(station));}
         IEnumerator Play(RadioStation s)
         {
-            if(audioSource==null)audioSource=gameObject.AddComponent<AudioSource>();
-            StatusChanged?.Invoke("Yayın başlatılıyor…");
             string url=string.IsNullOrWhiteSpace(s.url_resolved)?s.url:s.url_resolved;
             if(string.IsNullOrWhiteSpace(url))
             {
@@ -116,6 +170,31 @@ namespace NeonSprint
                 yield break;
             }
 
+            StatusChanged?.Invoke("Canlı yayın hazırlanıyor…");
+#if UNITY_ANDROID && !UNITY_EDITOR
+            // A live radio stream is an endless HTTP response. Downloading it as a
+            // finite AudioClip waits for the response to finish and commonly times out.
+            // Android MediaPlayer supports true network streaming and asynchronous prepare.
+            StopNativePlayer();
+            try
+            {
+                nativePlayer=new AndroidJavaObject("android.media.MediaPlayer");
+                nativePlayer.Call("setAudioStreamType",3); // STREAM_MUSIC
+                nativePlayer.Call("setDataSource",url);
+                preparedListener=new RadioPreparedListener(OnNativePrepared);
+                errorListener=new RadioErrorListener(OnNativeError);
+                nativePlayer.Call("setOnPreparedListener",preparedListener);
+                nativePlayer.Call("setOnErrorListener",errorListener);
+                nativePlayer.Call("prepareAsync");
+            }
+            catch(Exception ex)
+            {
+                StopNativePlayer();
+                StatusChanged?.Invoke("Android radyo başlatılamadı: "+ex.Message);
+            }
+            yield break;
+#else
+            if(audioSource==null)audioSource=gameObject.AddComponent<AudioSource>();
             using(var req=UnityWebRequestMultimedia.GetAudioClip(url,AudioType.UNKNOWN))
             {
                 req.timeout=20;
@@ -125,14 +204,12 @@ namespace NeonSprint
                     StatusChanged?.Invoke("Yayın açılamadı: "+req.error);
                     yield break;
                 }
-
                 AudioClip nextClip=DownloadHandlerAudioClip.GetContent(req);
                 if(nextClip==null)
                 {
                     StatusChanged?.Invoke("İstasyondan ses verisi alınamadı.");
                     yield break;
                 }
-
                 AudioClip previousClip=audioSource.clip;
                 audioSource.Stop();
                 audioSource.clip=nextClip;
@@ -140,17 +217,73 @@ namespace NeonSprint
                 audioSource.playOnAwake=false;
                 audioSource.spatialBlend=0f;
                 audioSource.Play();
-
-                // UnityWebRequest-created clips are runtime assets; release the previous
-                // one after the replacement is safely installed to avoid station-switch leaks.
-                if(previousClip!=null && previousClip!=nextClip)
-                    Destroy(previousClip);
-
-                StatusChanged?.Invoke(audioSource.isPlaying
-                    ? "Canlı yayın: "+s.name
-                    : "Yayın verisi alındı ancak ses başlatılamadı.");
+                if(previousClip!=null&&previousClip!=nextClip)Destroy(previousClip);
+                StatusChanged?.Invoke(audioSource.isPlaying?"Yayın başladı: "+s.name:"Ses başlatılamadı.");
             }
+#endif
         }
-        public void StopRadio(){if(audioSource)audioSource.Stop();StatusChanged?.Invoke("Yayın durduruldu.");}
+
+#if UNITY_ANDROID && !UNITY_EDITOR
+        sealed class RadioPreparedListener : AndroidJavaProxy
+        {
+            readonly Action<AndroidJavaObject> callback;
+            public RadioPreparedListener(Action<AndroidJavaObject> onPrepared)
+                : base("android.media.MediaPlayer$OnPreparedListener"){callback=onPrepared;}
+            void onPrepared(AndroidJavaObject player){if(callback!=null)callback(player);}
+        }
+
+        sealed class RadioErrorListener : AndroidJavaProxy
+        {
+            readonly Func<AndroidJavaObject,int,int,bool> callback;
+            public RadioErrorListener(Func<AndroidJavaObject,int,int,bool> onError)
+                : base("android.media.MediaPlayer$OnErrorListener"){callback=onError;}
+            bool onError(AndroidJavaObject player,int what,int extra)
+            {return callback!=null&&callback(player,what,extra);}
+        }
+
+        void OnNativePrepared(AndroidJavaObject player)
+        {
+            try
+            {
+                player.Call("start");
+                StatusChanged?.Invoke("Canlı radyo yayını başladı.");
+            }
+            catch(Exception ex){StatusChanged?.Invoke("Radyo oynatılamadı: "+ex.Message);}
+        }
+
+        bool OnNativeError(AndroidJavaObject player,int what,int extra)
+        {
+            StatusChanged?.Invoke("Radyo yayın hatası ("+what+"/"+extra+").");
+            StopNativePlayer();
+            return true;
+        }
+
+        void StopNativePlayer()
+        {
+            if(nativePlayer==null)return;
+            try{nativePlayer.Call("stop");}catch{}
+            try{nativePlayer.Call("release");}catch{}
+            nativePlayer.Dispose();
+            nativePlayer=null;
+            preparedListener=null;
+            errorListener=null;
+        }
+#endif
+
+        public void StopRadio()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            StopNativePlayer();
+#endif
+            if(audioSource)audioSource.Stop();
+            StatusChanged?.Invoke("Yayın durduruldu.");
+        }
+
+        void OnDestroy()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            StopNativePlayer();
+#endif
+        }
     }
 }
