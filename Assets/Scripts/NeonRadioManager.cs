@@ -104,13 +104,46 @@ namespace NeonSprint
         {
             if(audioSource==null)audioSource=gameObject.AddComponent<AudioSource>();
             StatusChanged?.Invoke("Yayın başlatılıyor…");
-            string url=string.IsNullOrEmpty(s.url_resolved)?s.url:s.url_resolved;
+            string url=string.IsNullOrWhiteSpace(s.url_resolved)?s.url:s.url_resolved;
+            if(string.IsNullOrWhiteSpace(url))
+            {
+                StatusChanged?.Invoke("Bu istasyonun yayın adresi eksik.");
+                yield break;
+            }
+
             using(var req=UnityWebRequestMultimedia.GetAudioClip(url,AudioType.UNKNOWN))
             {
-                req.timeout=20;yield return req.SendWebRequest();
-                if(req.result!=UnityWebRequest.Result.Success){StatusChanged?.Invoke("Yayın açılamadı.");yield break;}
-                audioSource.Stop();audioSource.clip=DownloadHandlerAudioClip.GetContent(req);audioSource.loop=true;audioSource.Play();
-                StatusChanged?.Invoke("Canlı yayın: "+s.name);
+                req.timeout=20;
+                yield return req.SendWebRequest();
+                if(req.result!=UnityWebRequest.Result.Success)
+                {
+                    StatusChanged?.Invoke("Yayın açılamadı: "+req.error);
+                    yield break;
+                }
+
+                AudioClip nextClip=DownloadHandlerAudioClip.GetContent(req);
+                if(nextClip==null)
+                {
+                    StatusChanged?.Invoke("İstasyondan ses verisi alınamadı.");
+                    yield break;
+                }
+
+                AudioClip previousClip=audioSource.clip;
+                audioSource.Stop();
+                audioSource.clip=nextClip;
+                audioSource.loop=true;
+                audioSource.playOnAwake=false;
+                audioSource.spatialBlend=0f;
+                audioSource.Play();
+
+                // UnityWebRequest-created clips are runtime assets; release the previous
+                // one after the replacement is safely installed to avoid station-switch leaks.
+                if(previousClip!=null && previousClip!=nextClip)
+                    Destroy(previousClip);
+
+                StatusChanged?.Invoke(audioSource.isPlaying
+                    ? "Canlı yayın: "+s.name
+                    : "Yayın verisi alındı ancak ses başlatılamadı.");
             }
         }
         public void StopRadio(){if(audioSource)audioSource.Stop();StatusChanged?.Invoke("Yayın durduruldu.");}
